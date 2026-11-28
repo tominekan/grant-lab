@@ -1,37 +1,41 @@
-import type { Scheme } from './types';
+import { schemeConfig, type ReviewerType } from './config';
+import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from './types';
 
-export const POOL_SIZE = 200;
-
-/**
- * Clamp every k so it never exceeds the number of proposals coming in.
- * Returns a new scheme; the −/+ controls should call this after each change.
- */
-export function clampScheme(scheme: Scheme): Scheme {
-  let incoming = POOL_SIZE;
-  const stages = scheme.stages.map((stage) => {
-    const k = Math.max(1, Math.min(stage.ruleIn.k, incoming));
-    incoming = k;
-    return { ...stage, ruleIn: { ...stage.ruleIn, k } };
-  });
-  const fundK = Math.max(1, Math.min(scheme.fundRule.k, incoming));
-  return { ...scheme, stages, fundRule: { ...scheme.fundRule, k: fundK } };
+export function reviewer(id: string, type: ReviewerType, column = 1): ReviewerNode {
+  return {
+    id,
+    type,
+    column,
+    acceptCut: schemeConfig.defaults.acceptCut,
+    rejectCut: schemeConfig.defaults.rejectCut,
+  };
 }
 
+let lineSeq = 0;
+export function line(
+  from: string,
+  port: Port,
+  to: string,
+  kind: LineKind,
+  k = 0,
+  order = 1,
+  extra: Partial<Line> = {},
+): Line {
+  return { id: `line-${++lineSeq}`, from, port, to, kind, k, order, ...extra };
+}
+
+/** Starting scheme: experts read a random 60, a committee-style Top 8 goes to Funded. */
 export const DEFAULT_SCHEME: Scheme = {
-  source: 'applicationPool',
-  stages: [
-    {
-      id: 'stage-1',
-      ruleIn: { kind: 'random', k: 60 },
-      reviewers: [{ type: 'scienceExperts', count: 3 }],
-      sideLinks: [],
-    },
-    {
-      id: 'stage-2',
-      ruleIn: { kind: 'top', k: 25 },
-      reviewers: [{ type: 'reviewCommittee', count: 7 }],
-      sideLinks: [],
-    },
+  reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
+  lines: [
+    line(POOL_ID, 'out', 'r1', 'random', 60),
+    line('r1', 'all', 'r2', 'top', 25),
+    line('r2', 'all', FUNDED_ID, 'top', 8),
   ],
-  fundRule: { kind: 'top', k: 10 },
+  grantSlots: schemeConfig.defaults.grantSlots,
 };
+
+/** Drops every Resubmit line ("Applications are down", choice A). */
+export function withoutResubmitLines(scheme: Scheme): Scheme {
+  return { ...scheme, lines: scheme.lines.filter((l) => l.kind !== 'resubmit') };
+}

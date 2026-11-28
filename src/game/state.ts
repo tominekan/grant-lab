@@ -1,20 +1,18 @@
+import { schemeConfig } from '../sim/config';
 import { DEFAULT_SCHEME } from '../sim/scheme';
 import type { Scheme } from '../sim/types';
+import { newWorld } from '../sim/world';
+import type { LimboSlice } from './limboScenarios';
 
 export type Mission = 'fastCheap' | 'reliable' | 'boldIdeas' | 'fairInclusive';
 
 export type Screen = 'title' | 'hub' | 'scheme' | 'howTo' | 'scenario' | 'outcome' | 'results';
 
-export interface GameState {
+/** The current year is `world.year`. Money is in whole dollars. */
+export interface GameState extends LimboSlice {
   screen: Screen;
   mission: Mission | null;
   seed: number;
-  year: number;
-  publicTrust: number;
-  budget: number;
-  grantsFunded: number;
-  ideasUnlocked: string[];
-  scheme: Scheme;
   trustHistory: number[];
 }
 
@@ -23,12 +21,15 @@ export function newGame(seed = Date.now()): GameState {
     screen: 'title',
     mission: null,
     seed,
-    year: 1,
+    world: newWorld(),
     publicTrust: 70,
-    budget: 100,
+    budget: schemeConfig.budget.startingBudget,
     grantsFunded: 0,
     ideasUnlocked: [],
     scheme: DEFAULT_SCHEME,
+    firedScenarios: {},
+    pending: [],
+    forcedScenario: null,
     trustHistory: [],
   };
 }
@@ -52,7 +53,7 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-const SAVE_KEY = 'grant-lab-save-v1';
+const SAVE_KEY = 'grant-lab-save-v2';
 
 export function loadGame(): GameState {
   try {

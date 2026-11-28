@@ -11,8 +11,8 @@ export default function App() {
     <main style={{ maxWidth: 720, margin: '48px auto', padding: '0 16px' }}>
       <h1 style={{ fontSize: 36 }}>The Open Science Fund</h1>
       <hr className="double-rule" />
-      <p className="label">Screen: {state.screen} · Year {state.year}</p>
-      <p>Public trust {state.publicTrust} · Budget ${state.budget}k</p>
+      <p className="label">Screen: {state.screen} · Year {state.world.year}</p>
+      <p>Public trust {state.publicTrust} · Budget ${Math.round(state.budget / 1000)}k</p>
       <button className="btn btn-next" onClick={() => dispatch({ type: 'chooseMission', mission: 'reliable' })}>
         Start
       </button>
