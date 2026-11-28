@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     // All tests live in tests/ (mirroring src/), never next to the code.
-    include: ['tests/**/*.test.ts'],
+    // UI tests (tests/ui/**/*.test.tsx) opt into jsdom with a `// @vitest-environment jsdom` docblock.
+    include: ['tests/**/*.test.{ts,tsx}'],
+    setupFiles: ['tests/setup.ts'],
   },
 })

@@ -23,7 +23,7 @@ import {
 import { schemeConfig } from '../../src/sim/config';
 import { generateProposals } from '../../src/sim/proposals';
 import { makeRng } from '../../src/sim/rng';
-import { DEFAULT_SCHEME } from '../../src/sim/scheme';
+import { line, reviewer } from '../../src/sim/scheme';
 import { runYear } from '../../src/sim/simulate';
 import { FUNDED_ID, POOL_ID, type Line, type Port, type Scheme } from '../../src/sim/types';
 import { validateScheme } from '../../src/sim/validate';
@@ -75,10 +75,21 @@ function twoBlocks(): Scheme {
   return s;
 }
 
+/** Two reviewer columns: pool → General Scientists → Relevant Experts → Funded. */
+const TWO_COLUMNS: Scheme = {
+  reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
+  lines: [
+    line(POOL_ID, 'out', 'r1', 'random', 60),
+    line('r1', 'all', 'r2', 'top', 25),
+    line('r2', 'all', FUNDED_ID, 'top', 8),
+  ],
+  grantSlots: 8,
+};
+
 describe('maxColumn', () => {
   it('is 0 with no reviewers and the highest column otherwise', () => {
     expect(maxColumn(EMPTY)).toBe(0);
-    expect(maxColumn(DEFAULT_SCHEME)).toBe(2);
+    expect(maxColumn(TWO_COLUMNS)).toBe(2);
   });
 });
 
@@ -119,7 +130,7 @@ describe('addReviewer', () => {
   });
 
   it('puts a block past the last column into the next new column', () => {
-    const s = ok(addReviewer(DEFAULT_SCHEME, 'generalPopulation', 9));
+    const s = ok(addReviewer(TWO_COLUMNS, 'generalPopulation', 9));
     expect(s.reviewers.at(-1)!.column).toBe(3);
   });
 

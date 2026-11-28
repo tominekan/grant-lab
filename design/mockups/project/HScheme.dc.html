@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grant Lab — Edit Scheme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#ffffff;color:#111827;font-family:'Libre Franklin',sans-serif;font-size:13px">
+
+<header style="height:64px;flex-shrink:0;display:flex;align-items:center;gap:22px;padding:0 32px;border-bottom:1px solid #111827;box-shadow:0 3px 0 #ffffff,0 4px 0 #111827">
+<a href="Hub.dc.html" style="height:38px;border:1px solid #111827;display:flex;align-items:center;gap:8px;padding:0 14px;color:#111827;text-decoration:none;font-weight:500"><svg width="16" height="12" viewBox="0 0 20 14" aria-hidden="true"><path d="M20 7H3M8 2L3 7l5 5" fill="none" stroke="#111827" stroke-width="1.6"/></svg>Hub</a>
+<span style="font-family:'Newsreader',serif;font-size:28px;font-weight:500">Edit Scheme</span>
+<span style="font-size:10px;letter-spacing:.14em;color:#4b5563">YEAR 3 · CHANGES TAKE EFFECT NEXT SCENARIO</span>
+<div style="flex:1"></div>
+<div style="display:flex;flex-direction:column;gap:4px;width:230px"><div style="display:flex;justify-content:space-between"><span style="font-size:10px;letter-spacing:.12em;color:#4b5563">YEARLY COST</span><span style="font-weight:600">$8k <span style="font-weight:400;color:#4b5563">of $14k</span></span></div><div style="height:6px;background:#e5e7eb"><div style="width:57%;height:100%;background:#111827"></div></div></div>
+</header>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<aside style="width:240px;flex-shrink:0;box-sizing:border-box;border-right:1px solid #e5e7eb;padding:16px 20px;display:flex;flex-direction:column;gap:2px">
+<span style="font-family:'Newsreader',serif;font-size:19px;font-weight:500;margin-bottom:4px">Add to scheme</span>
+<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.12em;color:#4b5563;padding:6px 0 4px;border-bottom:1px solid #111827"><span>REVIEWER BLOCKS</span><span>C S Q D</span></div>
+<button style="font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:1px solid #f1f2f4;padding:7px 0;text-align:left"><span style="flex:1">General Population</span><span style="font-size:11px;color:#4b5563;letter-spacing:.06em;white-space:nowrap">2 5 3 8</span></button>
+<button style="font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:1px solid #f1f2f4;padding:7px 0;text-align:left"><span style="flex:1">General Scientists</span><span style="font-size:11px;color:#4b5563;letter-spacing:.06em;white-space:nowrap">5 5 5 5</span></button>
+<button style="font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:1px solid #f1f2f4;padding:7px 0;text-align:left"><span style="flex:1">Relevant Experts</span><span style="font-size:11px;color:#4b5563;letter-spacing:.06em;white-space:nowrap">8 4 9 3</span></button>
+<button style="font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:1px solid #f1f2f4;padding:7px 0;text-align:left"><span style="flex:1;line-height:1.3">Underrepresented General Scientists</span><span style="font-size:11px;color:#4b5563;letter-spacing:.06em;white-space:nowrap">6 4 5 9</span></button>
+<button style="font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;background:transparent;border:0;border-bottom:1px solid #f1f2f4;padding:7px 0;text-align:left"><span style="flex:1;line-height:1.3">Underrepresented Relevant Experts</span><span style="font-size:11px;color:#4b5563;letter-spacing:.06em;white-space:nowrap">9 3 9 9</span></button>
+<span style="font-size:10px;color:#4b5563;line-height:1.4;padding:6px 0 0">C cost · S speed · Q quality · D diversity (1–10)</span>
+
+<span style="font-size:10px;letter-spacing:.12em;color:#4b5563;padding:12px 0 4px;border-bottom:1px solid #111827">LINE TYPES</span>
+<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f2f4;padding:6px 0"><span style="width:18px;border-top:2px solid #111827;flex-shrink:0"></span><span style="flex:1">Top k</span><span style="font-size:11px;color:#4b5563">best k</span></div>
+<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f2f4;padding:6px 0"><span style="width:18px;border-top:2px solid #111827;flex-shrink:0"></span><span style="flex:1">Random k</span><span style="font-size:11px;color:#4b5563">any k</span></div>
+<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f2f4;padding:6px 0"><span style="width:18px;border-top:2px dotted #111827;flex-shrink:0"></span><span style="flex:1">Lottery k</span><span style="font-size:11px;color:#4b5563">from accepted</span></div>
+<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f2f4;padding:6px 0"><span style="width:18px;border-top:2px solid #6b7280;flex-shrink:0"></span><span style="flex:1">Pass all</span><span style="font-size:11px;color:#4b5563">everything</span></div>
+<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f2f4;padding:6px 0"><span style="width:18px;border-top:2px dashed #c2410c;flex-shrink:0"></span><span style="flex:1">Second chance</span><span style="font-size:11px;color:#4b5563">from Rejected</span></div>
+<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f2f4;padding:6px 0"><span style="width:18px;border-top:2px dashed #1e3a8a;flex-shrink:0"></span><span style="flex:1">Resubmit next year</span><span style="font-size:11px;color:#4b5563">back to pool</span></div>
+<span style="font-size:10px;color:#4b5563;line-height:1.4;padding:6px 0 0">Pick a line type when you connect two ports.</span>
+</aside>
+
+<main style="flex:1;min-width:0;display:flex;flex-direction:column;background-color:#fbfbfc;background-image:radial-gradient(#dfe2e7 1px,transparent 1px);background-size:22px 22px">
+<div style="flex:1;padding:18px 20px 0;min-height:0">
+<div style="position:relative;width:1000px;height:610px">
+
+<div style="position:absolute;left:0;top:28px;width:130px;height:572px;background:rgba(243,244,246,.85);border:1px solid #e5e7eb;box-sizing:border-box"></div>
+<div style="position:absolute;left:200px;top:28px;width:220px;height:572px;background:rgba(255,255,255,.75);border:1px dashed #d1d5db;box-sizing:border-box"></div>
+<div style="position:absolute;left:520px;top:28px;width:220px;height:572px;background:rgba(255,255,255,.75);border:1px dashed #d1d5db;box-sizing:border-box"></div>
+<div style="position:absolute;left:860px;top:28px;width:140px;height:572px;background:rgba(243,244,246,.85);border:1px solid #e5e7eb;box-sizing:border-box"></div>
+<span style="position:absolute;left:10px;top:4px;font-size:10px;letter-spacing:.14em;color:#4b5563">POOL</span>
+<span style="position:absolute;left:210px;top:4px;font-size:10px;letter-spacing:.14em;color:#4b5563">COLUMN 1</span>
+<span style="position:absolute;left:530px;top:4px;font-size:10px;letter-spacing:.14em;color:#4b5563">COLUMN 2</span>
+<button style="position:absolute;left:756px;top:0;font:inherit;font-size:11px;color:#111827;cursor:pointer;height:22px;padding:0 8px;background:#ffffff;border:1px dashed #111827">+ Column</button>
+<span style="position:absolute;left:870px;top:4px;font-size:10px;letter-spacing:.14em;color:#4b5563">FUNDED</span>
+
+<svg style="position:absolute;left:120px;top:255px;overflow:visible" width="90" height="30" viewBox="0 0 90 30" aria-hidden="true"><path d="M0 20 C45 20 45 10 90 10" fill="none" stroke="#111827" stroke-width="2"/></svg>
+<span style="position:absolute;left:118px;top:230px;font-family:'Newsreader',serif;font-style:italic;font-size:12px;background:#ffffff;border:1px solid #111827;padding:1px 5px">random, k = 80</span>
+
+<svg style="position:absolute;left:410px;top:140px;overflow:visible" width="120" height="110" viewBox="0 0 120 110" aria-hidden="true"><path d="M0 110 C60 110 60 0 120 0" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+<span style="position:absolute;left:444px;top:184px;font-family:'Newsreader',serif;font-style:italic;font-size:12px;background:#ffffff;border:1px solid #6b7280;padding:1px 5px">pass all</span>
+
+<svg style="position:absolute;left:410px;top:270px;overflow:visible" width="120" height="110" viewBox="0 0 120 110" aria-hidden="true"><path d="M0 0 C60 0 60 110 120 110" fill="none" stroke="#6b7280" stroke-width="2"/></svg>
+<span style="position:absolute;left:444px;top:314px;font-family:'Newsreader',serif;font-style:italic;font-size:12px;background:#ffffff;border:1px solid #6b7280;padding:1px 5px">pass all</span>
+
+<svg style="position:absolute;left:40px;top:285px;overflow:visible" width="410" height="200" viewBox="0 0 410 200" aria-hidden="true"><path d="M370 5 C420 5 420 175 300 175 L120 175 C40 175 20 120 20 28" fill="none" stroke="#1e3a8a" stroke-width="2" stroke-dasharray="6 4"/><path d="M14 36 L20 26 L26 36" fill="none" stroke="#1e3a8a" stroke-width="2"/></svg>
+<span style="position:absolute;left:172px;top:450px;font-family:'Newsreader',serif;font-style:italic;font-size:12px;color:#1e3a8a;background:#ffffff;border:1px dashed #1e3a8a;padding:1px 6px">next year · random, k = 10</span>
+
+<svg style="position:absolute;left:730px;top:110px;overflow:visible" width="140" height="145" viewBox="0 0 140 145" aria-hidden="true"><path d="M0 0 C70 0 70 145 140 145" fill="none" stroke="#111827" stroke-width="2"/></svg>
+<span style="position:absolute;left:768px;top:170px;font-family:'Newsreader',serif;font-style:italic;font-size:12px;background:#ffffff;border:1px solid #111827;padding:1px 5px">top, k = 6</span>
+
+<svg style="position:absolute;left:730px;top:295px;overflow:visible" width="140" height="85" viewBox="0 0 140 85" aria-hidden="true"><path d="M0 85 C70 85 70 0 140 0" fill="none" stroke="#111827" stroke-width="2" stroke-dasharray="2 3"/></svg>
+<span style="position:absolute;left:758px;top:327px;font-family:'Newsreader',serif;font-style:italic;font-size:12px;background:#ffffff;border:1px solid #111827;padding:1px 5px">lottery, k = 2</span>
+
+<div style="position:absolute;left:0;top:240px;width:120px;height:70px;box-sizing:border-box;border:1px solid #111827;background:#ffffff;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px">
+<span style="display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;color:#4b5563"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5" width="8" height="6" fill="none" stroke="#4b5563" stroke-width="1.2"/><path d="M4 5V3.5a2 2 0 0 1 4 0V5" fill="none" stroke="#4b5563" stroke-width="1.2"/></svg>FIXED</span>
+<span style="font-weight:500">Application pool</span>
+<span style="color:#4b5563;font-size:11px">200 new + 10 back</span>
+</div>
+
+<div style="position:absolute;left:210px;top:210px;width:200px;height:110px;box-sizing:border-box;border:1px solid #111827;background:#ffffff;box-shadow:3px 3px 0 #e5e7eb">
+<div style="position:absolute;left:12px;top:12px;width:104px;display:flex;flex-direction:column;gap:4px"><span style="font-weight:500;line-height:1.25">General Scientists</span><span style="font-size:11px;color:#4b5563;letter-spacing:.04em">C5 S5 Q5 D5</span><span style="font-size:11px;color:#4b5563">reviews 80 · $4k</span></div>
+<span style="position:absolute;right:12px;top:13px;font-size:10px;color:#9ca3af">All</span><span style="position:absolute;right:-5px;top:16px;width:8px;height:8px;border-radius:50%;border:1.5px solid #9ca3af;background:#fff;box-sizing:border-box"></span>
+<span style="position:absolute;right:12px;top:33px;font-size:10px;color:#111827">Accepted</span><span style="position:absolute;right:-5px;top:36px;width:8px;height:8px;border-radius:50%;background:#111827"></span>
+<span style="position:absolute;right:12px;top:53px;font-size:10px;color:#111827">Needs review</span><span style="position:absolute;right:-5px;top:56px;width:8px;height:8px;border-radius:50%;background:#111827"></span>
+<span style="position:absolute;right:12px;top:73px;font-size:10px;color:#1e3a8a">Rejected</span><span style="position:absolute;right:-5px;top:76px;width:8px;height:8px;border-radius:50%;background:#1e3a8a"></span>
+</div>
+
+<div style="position:absolute;left:530px;top:90px;width:200px;height:100px;box-sizing:border-box;border:1px solid #111827;background:#ffffff;box-shadow:3px 3px 0 #e5e7eb">
+<div style="position:absolute;left:12px;top:12px;width:104px;display:flex;flex-direction:column;gap:4px"><span style="font-weight:500;line-height:1.25">Relevant Experts</span><span style="font-size:11px;color:#4b5563;letter-spacing:.04em">C8 S4 Q9 D3</span><span style="font-size:11px;color:#4b5563">reviews 25 · $2k</span></div>
+<span style="position:absolute;right:12px;top:13px;font-size:10px;color:#111827;font-weight:600">All</span><span style="position:absolute;right:-5px;top:16px;width:8px;height:8px;border-radius:50%;background:#111827"></span>
+<span style="position:absolute;right:12px;top:33px;font-size:10px;color:#9ca3af">Accepted</span><span style="position:absolute;right:-5px;top:36px;width:8px;height:8px;border-radius:50%;border:1.5px solid #9ca3af;background:#fff;box-sizing:border-box"></span>
+<span style="position:absolute;right:12px;top:53px;font-size:10px;color:#9ca3af">Needs review</span><span style="position:absolute;right:-5px;top:56px;width:8px;height:8px;border-radius:50%;border:1.5px solid #9ca3af;background:#fff;box-sizing:border-box"></span>
+<span style="position:absolute;right:12px;top:73px;font-size:10px;color:#9ca3af">Rejected</span><span style="position:absolute;right:-5px;top:76px;width:8px;height:8px;border-radius:50%;border:1.5px solid #9ca3af;background:#fff;box-sizing:border-box"></span>
+</div>
+
+<div style="position:absolute;left:530px;top:340px;width:200px;height:100px;box-sizing:border-box;border:1px solid #111827;background:#ffffff;box-shadow:3px 3px 0 #e5e7eb">
+<div style="position:absolute;left:12px;top:10px;width:104px;display:flex;flex-direction:column;gap:3px"><span style="font-weight:500;line-height:1.2">Underrep. General Scientists</span><span style="font-size:11px;color:#4b5563;letter-spacing:.04em">C6 S4 Q5 D9</span><span style="font-size:11px;color:#4b5563">reviews 30 · $2k</span></div>
+<span style="position:absolute;right:12px;top:13px;font-size:10px;color:#9ca3af">All</span><span style="position:absolute;right:-5px;top:16px;width:8px;height:8px;border-radius:50%;border:1.5px solid #9ca3af;background:#fff;box-sizing:border-box"></span>
+<span style="position:absolute;right:12px;top:33px;font-size:10px;color:#111827;font-weight:600">Accepted</span><span style="position:absolute;right:-5px;top:36px;width:8px;height:8px;border-radius:50%;background:#111827"></span>
+<span style="position:absolute;right:12px;top:53px;font-size:10px;color:#9ca3af">Needs review</span><span style="position:absolute;right:-5px;top:56px;width:8px;height:8px;border-radius:50%;border:1.5px solid #9ca3af;background:#fff;box-sizing:border-box"></span>
+<span style="position:absolute;right:12px;top:73px;font-size:10px;color:#1e3a8a;font-weight:600">Rejected</span><span style="position:absolute;right:-6px;top:75px;width:10px;height:10px;border-radius:50%;background:#ffffff;border:2px solid #1e3a8a;box-sizing:border-box;box-shadow:0 0 0 3px #dbe3f3"></span>
+</div>
+
+<div style="position:absolute;left:870px;top:225px;width:120px;height:100px;box-sizing:border-box;background:#111827;color:#ffffff;padding:12px;display:flex;flex-direction:column;justify-content:center;gap:4px">
+<span style="display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;color:#cbd5e1"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5" width="8" height="6" fill="none" stroke="#cbd5e1" stroke-width="1.2"/><path d="M4 5V3.5a2 2 0 0 1 4 0V5" fill="none" stroke="#cbd5e1" stroke-width="1.2"/></svg>FIXED</span>
+<span style="font-family:'Newsreader',serif;font-size:20px;font-weight:500">Funded</span>
+<span style="font-size:12px;color:#cbd5e1">8 of 8 slots</span>
+</div>
+
+<div role="dialog" aria-label="Connect from Rejected port" style="position:absolute;left:744px;top:432px;width:256px;box-sizing:border-box;background:#ffffff;border:2px solid #1e3a8a;box-shadow:4px 4px 0 #dbe3f3;display:flex;flex-direction:column">
+<div style="display:flex;flex-direction:column;gap:1px;padding:7px 12px;background:#1e3a8a;color:#ffffff"><span style="font-size:10px;letter-spacing:.16em;font-weight:600">CONNECT FROM</span><span style="font-size:11px;color:#dbe3f3">Underrep. General Scientists · Rejected</span></div>
+<div style="padding:8px 12px 4px;display:flex;flex-direction:column;gap:5px">
+<span style="font-size:10px;letter-spacing:.12em;color:#4b5563">SEND TO</span>
+<button style="font:inherit;color:#111827;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left;background:#eff3fb;border:1px solid #1e3a8a;padding:6px 8px"><span style="width:10px;height:10px;border-radius:50%;border:3px solid #1e3a8a;box-sizing:border-box;flex-shrink:0"></span><span style="flex:1">Application pool <span style="color:#1e3a8a">· next year</span></span></button>
+<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #e5e7eb;color:#6b7280"><span style="width:10px;height:10px;border-radius:50%;border:1px solid #9ca3af;box-sizing:border-box;flex-shrink:0"></span><span style="flex:1;font-size:12px">Funded · rejected can’t be funded</span></div>
+</div>
+<div style="display:flex;justify-content:flex-end;gap:8px;padding:6px 12px 10px"><button style="font:inherit;color:#111827;cursor:pointer;height:30px;padding:0 12px;background:#fff;border:1px solid #111827">Cancel</button><button style="font:inherit;color:#ffffff;cursor:pointer;height:30px;padding:0 12px;background:#1e3a8a;border:0">Connect</button></div>
+</div>
+
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:20px;padding:12px 28px;font-size:12px;color:#4b5563;border-top:1px solid #e5e7eb;background:#ffffff"><span style="line-height:1.5">Blocks snap into columns · Drag from a port, or click it and press Connect<br>Lines run left to right. Only <span style="color:#1e3a8a">Resubmit next year</span> goes back.</span><button style="font:inherit;cursor:pointer;background:transparent;border:0;color:#111827;font-weight:500;text-decoration:underline">Undo</button><div style="flex:1"></div><button onClick="{{ openForecast }}" style="font:inherit;cursor:pointer;height:60px;min-width:240px;box-sizing:border-box;background:#111827;color:#ffffff;border:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 24px;box-shadow:5px 5px 0 #1e3a8a"><span style="font-family:'Newsreader',serif;font-size:24px;font-weight:500">Save scheme</span><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1 7.5l4.5 4.5L15 2" fill="none" stroke="#ffffff" stroke-width="1.8"/></svg></button></div>
+</main>
+</div>
+
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center">
+<div role="dialog" aria-modal="true" aria-labelledby="forecast-title" style="width:600px;background:#ffffff;border:2px solid #111827;box-shadow:8px 8px 0 #111827;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 22px;background:#111827;color:#ffffff"><span style="font-size:11px;letter-spacing:.18em;font-weight:600">FORECAST</span><span style="font-size:11px;color:#cbd5e1">Average of 20 simulated years</span></div>
+<div style="padding:22px 24px 8px;display:flex;flex-direction:column;gap:6px">
+<span id="forecast-title" style="font-family:'Newsreader',serif;font-size:32px;font-weight:500;line-height:1.05">Here’s what your new scheme should do</span>
+<span style="color:#4b5563">Estimates only. Scenarios can still surprise you.</span>
+</div>
+<div style="padding:8px 24px 0;display:flex;flex-direction:column">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 24px 90px;gap:10px;padding:6px 0;border-bottom:1.5px solid #111827;font-size:10px;letter-spacing:.14em;color:#4b5563"><span></span><span style="text-align:right">NOW</span><span></span><span style="text-align:right">AFTER</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 24px 90px;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid #e5e7eb"><span style="font-size:15px">Time to decide</span><span style="text-align:right;color:#4b5563">6 wk</span><span style="text-align:center;color:#6b7280">→</span><span style="font-family:'Newsreader',serif;font-size:22px;font-weight:500;text-align:right">5 wk</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 24px 90px;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid #e5e7eb"><span style="font-size:15px">Cost per year</span><span style="text-align:right;color:#4b5563">$11k</span><span style="text-align:center;color:#6b7280">→</span><span style="font-family:'Newsreader',serif;font-size:22px;font-weight:500;text-align:right">$8k</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 24px 90px;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid #e5e7eb"><span style="font-size:15px">Grant quality</span><span style="text-align:right;color:#4b5563">6 / 10</span><span style="text-align:center;color:#6b7280">→</span><span style="font-family:'Newsreader',serif;font-size:22px;font-weight:500;text-align:right">7 / 10</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 24px 90px;gap:10px;align-items:baseline;margin:0 -10px;padding:10px;border-bottom:1px solid #e5e7eb;background:#eff3fb"><span style="font-size:15px;color:#1e3a8a">Diversity of ideas</span><span style="text-align:right;color:#4b5563">3 / 10</span><span style="text-align:center;color:#6b7280">→</span><span style="font-family:'Newsreader',serif;font-size:22px;font-weight:500;text-align:right;color:#1e3a8a">6 / 10</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 24px 90px;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1.5px solid #111827"><span style="font-size:15px">Proposals in limbo</span><span style="text-align:right;color:#4b5563">0</span><span style="text-align:center;color:#6b7280">→</span><span style="font-family:'Newsreader',serif;font-size:22px;font-weight:500;text-align:right">10</span></div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px 22px">
+<span style="color:#4b5563">Budget left after this year: <span style="color:#111827;font-weight:600">$6k</span></span>
+<div style="display:flex;gap:12px">
+<button onClick="{{ closeForecast }}" style="font:inherit;color:#111827;cursor:pointer;height:48px;background:#ffffff;border:1px solid #111827;padding:0 18px;font-weight:500">Keep editing</button>
+<a href="Hub.dc.html" style="height:48px;box-sizing:border-box;background:#111827;color:#ffffff;text-decoration:none;display:flex;align-items:center;gap:14px;padding:0 20px;box-shadow:4px 4px 0 #1e3a8a"><span style="font-family:'Newsreader',serif;font-size:19px;font-weight:500">Confirm and return to hub</span></a>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"forecastOpen":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { open: null };
+}
+renderVals() {
+const open = this.state.open === null ? !!this.props.forecastOpen : this.state.open;
+return {
+open,
+openForecast: () => this.setState({ open: true }),
+closeForecast: () => this.setState({ open: false })
+};
+}
+}
+</script>
+</body>
+</html>

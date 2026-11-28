@@ -201,10 +201,9 @@ Seven are designed: the six numbered cards plus "Feedback beats a flat no". Eigh
 
 ## Example scenario (designed)
 
-**Year 3, "Elite-schools exposé."** 80% of last year's grants went to five elite universities, and five of the seven committee members come from those schools.
-- **A. Redesign the process** (−$4k): bring in outside reviewers and publish what went wrong.
-  - Outcome: public trust drops 72 → 70 now and is expected to reach about 78 by year 5. Diversity of ideas rises from D to C. Unlocks idea 06.
-- **B. Say nothing** ($0): the outcome isn't designed yet. Public trust should hold at first, then drain as the pattern repeats.
+**"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: Relevant Experts read a random 50, Top 8 funded, ~$8k/yr) is narrow on purpose, about 62% elite, so the story breaks in most games; a player who already diversified never sees it.
+- **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin (elite share falls to ~43%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
+- **B. Say nothing** ($0): trust holds now, then −4 and −6 over the next two years as the pattern repeats.
 
 ## Visual design tokens
 
@@ -259,5 +258,5 @@ The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) 
 - Outcomes for "Say nothing" and for the remaining scenarios.
 - Contents of the Reviewers, Idea Collection and Newsroom pages, and of the final-results screen in the hub layout.
 - Which proposed idea card "Feedback beats a flat no" replaces.
-- The new block palette drops Review committee, Journalists, Affected community, the citizen jury and side links. The Year 3 exposé (seven-person committee) and idea 09 ("advises, no vote") relied on them; rework them or bring them back as scenario-driven add-ons.
+- The new block palette drops Review committee, Journalists, Affected community, the citizen jury and side links. Idea 09 ("advises, no vote") relied on them; rework them or bring them back as scenario-driven add-ons.
 - Scenario list: there are 10 years, so about 10 scenarios. Each should hit at least one idea card.

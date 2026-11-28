@@ -25,6 +25,8 @@ export interface YearRecord {
   weeks: number;
   quality: number;
   diversity: number;
+  /** Share of this year's funded proposals from the elite schools (0 if none funded). */
+  fundedEliteShare: number;
 }
 
 /** Everything the simulation carries from one year to the next. */
@@ -119,6 +121,9 @@ export function playYear(
     weeks: result.weeks,
     quality: result.quality,
     diversity: result.diversity,
+    fundedEliteShare: result.funded.length
+      ? result.funded.filter((p) => p.elite).length / result.funded.length
+      : 0,
   };
   return {
     result,

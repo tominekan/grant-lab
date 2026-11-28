@@ -22,7 +22,8 @@ export interface LimboSlice {
   budget: number;
   grantsFunded: number;
   ideasUnlocked: IdeaId[];
-  firedScenarios: Partial<Record<LimboScenarioId, number>>;
+  /** Times each scenario has fired, by id (limbo and story scenarios share this record). */
+  firedScenarios: Partial<Record<string, number>>;
   pending: PendingEffect[];
   forcedScenario: LimboScenarioId | null;
 }

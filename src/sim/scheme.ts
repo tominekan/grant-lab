@@ -24,14 +24,14 @@ export function line(
   return { id: `line-${++lineSeq}`, from, port, to, kind, k, order, ...extra };
 }
 
-/** Starting scheme: experts read a random 60, a committee-style Top 8 goes to Funded. */
+/**
+ * Starting scheme: mainstream experts read a random 50 and their Top 8 are funded. Accurate but
+ * narrow on purpose (~62% of grants go to elite schools, which send ~40% of applications), so the
+ * elite-schools exposé grows out of the simulation. Costs ~$8k a year, leaving room to redesign.
+ */
 export const DEFAULT_SCHEME: Scheme = {
-  reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
-  lines: [
-    line(POOL_ID, 'out', 'r1', 'random', 60),
-    line('r1', 'all', 'r2', 'top', 25),
-    line('r2', 'all', FUNDED_ID, 'top', 8),
-  ],
+  reviewers: [reviewer('r1', 'relevantExperts', 1)],
+  lines: [line(POOL_ID, 'out', 'r1', 'random', 50), line('r1', 'all', FUNDED_ID, 'top', 8)],
   grantSlots: schemeConfig.defaults.grantSlots,
 };
 

@@ -1,28 +1,61 @@
+import { IDEAS } from '../content/ideas';
 import { schemeConfig } from '../sim/config';
 import { DEFAULT_SCHEME } from '../sim/scheme';
 import type { Scheme } from '../sim/types';
+import { validateScheme } from '../sim/validate';
 import { newWorld } from '../sim/world';
 import type { LimboSlice } from './limboScenarios';
+import { chooseOption, estimateCost, finishOutcome, startYear, type CurrentScenario, type LastOutcome } from './loop';
+import type { NewsItem } from './views';
 
 export type Mission = 'fastCheap' | 'reliable' | 'boldIdeas' | 'fairInclusive';
 
-export type Screen = 'title' | 'hub' | 'scheme' | 'howTo' | 'scenario' | 'outcome' | 'results';
+export type Screen =
+  | 'title'
+  | 'mission'
+  | 'hub'
+  | 'scheme'
+  | 'howTo'
+  | 'reviewers'
+  | 'ideas'
+  | 'newsroom'
+  | 'scenario'
+  | 'outcome'
+  | 'results';
+
+const SCREENS: Screen[] = [
+  'title', 'mission', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom', 'scenario', 'outcome', 'results',
+];
+
+/** Screens `goTo` may open: the ones that need no scenario or outcome data behind them. */
+const NAVIGABLE: Screen[] = ['title', 'mission', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom'];
 
 /** The current year is `world.year`. Money is in whole dollars. */
 export interface GameState extends LimboSlice {
   screen: Screen;
   mission: Mission | null;
   seed: number;
+  /** Public trust at the end of each year played. */
   trustHistory: number[];
+  /** The scenario on screen (only while `screen` is 'scenario'). */
+  current: CurrentScenario | null;
+  /** The year that just ran, for the outcome screen. */
+  lastOutcome: LastOutcome | null;
+  /** One news item per year played, oldest first. */
+  news: NewsItem[];
+  ended: 'won' | 'lost' | null;
+  /** Estimated yearly cost of the current scheme, for the hub (a few-run average). */
+  schemeCost: number;
 }
 
 export function newGame(seed = Date.now()): GameState {
+  const world = newWorld();
   return {
     screen: 'title',
     mission: null,
     seed,
-    world: newWorld(),
-    publicTrust: 70,
+    world,
+    publicTrust: schemeConfig.game.startingTrust,
     budget: schemeConfig.budget.startingBudget,
     grantsFunded: 0,
     ideasUnlocked: [],
@@ -31,6 +64,11 @@ export function newGame(seed = Date.now()): GameState {
     pending: [],
     forcedScenario: null,
     trustHistory: [],
+    current: null,
+    lastOutcome: null,
+    news: [],
+    ended: null,
+    schemeCost: estimateCost(world, DEFAULT_SCHEME),
   };
 }
 
@@ -38,6 +76,9 @@ export type Action =
   | { type: 'chooseMission'; mission: Mission }
   | { type: 'goTo'; screen: Screen }
   | { type: 'saveScheme'; scheme: Scheme }
+  | { type: 'next' }
+  | { type: 'choose'; choice: 0 | 1 }
+  | { type: 'continue' }
   | { type: 'restart' };
 
 export function reducer(state: GameState, action: Action): GameState {
@@ -45,20 +86,76 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'chooseMission':
       return { ...state, mission: action.mission, screen: 'hub' };
     case 'goTo':
-      return { ...state, screen: action.screen };
-    case 'saveScheme':
-      return { ...state, scheme: action.scheme, screen: 'hub' };
+      return NAVIGABLE.includes(action.screen) ? { ...state, screen: action.screen } : state;
+    case 'saveScheme': {
+      if (!validateScheme(action.scheme).ok) return state;
+      return {
+        ...state,
+        scheme: action.scheme,
+        schemeCost: estimateCost(state.world, action.scheme),
+        screen: 'hub',
+      };
+    }
+    case 'next':
+      return startYear(state);
+    case 'choose':
+      return chooseOption(state, action.choice);
+    case 'continue':
+      return finishOutcome(state);
     case 'restart':
-      return newGame();
+      // A different seed each time, but derived from this one so the reducer stays pure.
+      return newGame(Math.imul(state.seed, 1664525) + 1013904223 >>> 0);
   }
 }
 
-const SAVE_KEY = 'grant-lab-save-v2';
+const SAVE_KEY = 'grant-lab-save-v3';
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+
+/** True when a parsed save has every field the game reads. */
+function looksLikeGameState(x: unknown): x is GameState {
+  if (!isObject(x)) return false;
+  const world = x.world;
+  const scheme = x.scheme;
+  return (
+    SCREENS.includes(x.screen as Screen) &&
+    (x.mission === null || (typeof x.mission === 'string' && x.mission in schemeConfig.missions)) &&
+    isNum(x.seed) &&
+    isObject(world) &&
+    isNum(world.year) &&
+    Array.isArray(world.backlog) &&
+    Array.isArray(world.history) &&
+    isNum(x.publicTrust) &&
+    isNum(x.budget) &&
+    isNum(x.grantsFunded) &&
+    isNum(x.schemeCost) &&
+    Array.isArray(x.ideasUnlocked) &&
+    x.ideasUnlocked.every((i) => typeof i === 'string' && i in IDEAS) &&
+    isObject(x.firedScenarios) &&
+    Array.isArray(x.pending) &&
+    'forcedScenario' in x &&
+    Array.isArray(x.trustHistory) &&
+    Array.isArray(x.news) &&
+    'current' in x &&
+    'lastOutcome' in x &&
+    (x.ended === null || x.ended === 'won' || x.ended === 'lost') &&
+    isObject(scheme) &&
+    Array.isArray(scheme.reviewers) &&
+    Array.isArray(scheme.lines) &&
+    isNum(scheme.grantSlots) &&
+    (x.screen !== 'scenario' || isObject(x.current)) &&
+    (x.screen !== 'outcome' || isObject(x.lastOutcome))
+  );
+}
 
 export function loadGame(): GameState {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return JSON.parse(raw) as GameState;
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (looksLikeGameState(parsed)) return parsed;
+    }
   } catch {
     /* storage unavailable or corrupt: start fresh */
   }
@@ -72,3 +169,4 @@ export function saveGame(state: GameState): void {
     /* ignore */
   }
 }
+

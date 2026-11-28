@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grant Lab — Choose a mission</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.sf{font-family:'Newsreader',serif}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#1e3a8a}a:hover{color:#111827}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;display:flex;flex-direction:column;background:#ffffff;color:#111827;font-family:'Libre Franklin',sans-serif;font-size:13px">
+
+<header style="height:60px;flex-shrink:0;display:flex;align-items:center;gap:24px;padding:0 56px;border-bottom:1px solid #111827;box-shadow:0 3px 0 #ffffff,0 4px 0 #111827">
+<a href="JStart.dc.html" class="sf" style="font-size:26px;font-weight:600;letter-spacing:-.01em;color:#111827;text-decoration:none">Grant Lab</a>
+<span style="font-size:10px;letter-spacing:.16em;color:#4b5563">NEW GAME</span>
+<div style="flex:1"></div>
+<div style="display:flex;align-items:center;gap:8px"><span style="font-size:10px;letter-spacing:.16em;color:#4b5563">STEP 1 OF 2</span><span style="width:28px;height:4px;background:#1e3a8a"></span><span style="width:28px;height:4px;background:#e5e7eb"></span></div>
+</header>
+
+<div style="flex:1;display:flex;flex-direction:column;padding:32px 56px 0;gap:24px;min-height:0">
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 class="sf" style="margin:0;font-size:52px;font-weight:500;letter-spacing:-.015em;line-height:1">Choose your mission</h1>
+<p class="sf" style="margin:0;font-size:20px;font-style:italic;color:#374151">What should your funder care about most? It decides how you’re scored.</p>
+</div>
+<span style="font-size:10px;letter-spacing:.16em;color:#4b5563;padding-bottom:6px">PICK ONE</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.pressed }}" style="{{ o.style }}">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e5e7eb">
+<span class="sf" style="font-size:18px;color:#1e3a8a">{{ o.num }}</span>
+<span style="{{ o.tagStyle }}">{{ o.tag }}</span>
+</div>
+<div style="padding:16px 16px 6px;display:flex;flex-direction:column;gap:8px">
+<span class="sf" style="font-size:28px;font-weight:500;line-height:1.05">{{ o.title }}</span>
+<span style="font-size:13.5px;line-height:1.5;color:#374151;min-height:62px">{{ o.desc }}</span>
+</div>
+<div style="padding:8px 16px 16px;display:flex;flex-direction:column;gap:7px">
+<span style="font-size:10px;letter-spacing:.14em;color:#4b5563;border-top:1px solid #e5e7eb;padding-top:10px">SCORED ON</span>
+<sc-for list="{{ o.stats }}" as="s" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12.5px">{{ s.label }}</span><span style="display:flex;gap:3px"><sc-for list="{{ s.pips }}" as="p" hint-placeholder-count="3"><span style="{{ p.style }}"></span></sc-for></span></div>
+</sc-for>
+</div>
+</button>
+</sc-for>
+</div>
+</div>
+
+<footer style="flex-shrink:0;margin:0 56px 28px;border-top:1px solid #111827;padding-top:16px;display:flex;align-items:center;gap:28px">
+<p style="margin:0;max-width:640px;line-height:1.55;color:#374151"><span class="sf" style="font-weight:600;color:#111827;font-size:15px">There’s no neutral choice.</span> Deciding what counts as “good enough” science always means deciding which mistakes matter most. Your mission is part of how your system does science.</p>
+<div style="flex:1"></div>
+<a href="JBuilder.dc.html" style="height:56px;background:#111827;color:#ffffff;text-decoration:none;display:flex;align-items:center;gap:28px;padding:0 24px"><span class="sf" style="font-size:21px;font-weight:500">Start round 1</span><span style="font-size:11px;color:#cbd5e1;letter-spacing:.1em">{{ chosenTitle }}</span><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M0 7h17M12 2l5 5-5 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg></a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { picked: 'bold' };
+}
+renderVals() {
+const labels = ['Speed', 'Cost', 'Quality', 'Diversity of ideas', 'Trustworthiness'];
+const base = [
+{ id: 'fast', num: 'I.', title: 'Fast & cheap', desc: 'Decide quickly and keep review costs low, so more money reaches research.', w: [3, 3, 1, 1, 1] },
+{ id: 'reliable', num: 'II.', title: 'Reliable', desc: 'Avoid funding work that turns out to be wrong or useless.', w: [1, 1, 3, 1, 1] },
+{ id: 'bold', num: 'III.', title: 'Bold ideas', desc: 'Take chances on risky, unusual proposals that experts might pass over.', w: [1, 1, 1, 3, 1] },
+{ id: 'fair', num: 'IV.', title: 'Fair & inclusive', desc: 'Spread funding widely and give affected communities a real say.', w: [1, 1, 1, 2, 3] }
+];
+const picked = this.state.picked;
+const options = base.map((o) => {
+const on = o.id === picked;
+return {
+num: o.num, title: o.title, desc: o.desc,
+pressed: on ? 'true' : 'false',
+tag: on ? 'SELECTED' : 'SELECT',
+tagStyle: 'font-size:10px;letter-spacing:.14em;padding:3px 7px;' + (on ? 'background:#1e3a8a;color:#ffffff;' : 'color:#4b5563;border:1px solid #d1d5db;'),
+style: 'display:flex;flex-direction:column;text-align:left;padding:0;background:#ffffff;' + (on ? 'border:2px solid #1e3a8a;transform:translateY(-8px);box-shadow:0 10px 0 -2px #dbe3f3;' : 'border:1px solid #111827;margin:1px;'),
+stats: labels.map((label, i) => ({
+label,
+pips: [0, 1, 2].map((k) => ({ style: 'width:14px;height:8px;' + (k < o.w[i] ? (on ? 'background:#1e3a8a;' : 'background:#111827;') : 'background:#e5e7eb;') }))
+})),
+pick: () => this.setState({ picked: o.id })
+};
+});
+const chosen = base.find((o) => o.id === picked);
+return { options, chosenTitle: chosen ? chosen.title.toUpperCase() : '' };
+}
+}
+</script>
+</body>
+</html>
