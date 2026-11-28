@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { series } from '../test/helpers';
-import { DEFAULT_SCHEME, line, reviewer } from './scheme';
-import { FUNDED_ID, POOL_ID, type Scheme } from './types';
-import { validateScheme } from './validate';
+import { series } from '../helpers';
+import { DEFAULT_SCHEME, line, reviewer } from '../../src/sim/scheme';
+import { FUNDED_ID, POOL_ID, type Scheme } from '../../src/sim/types';
+import { validateScheme } from '../../src/sim/validate';
 
 const withLines = (base: Scheme, ...extra: Scheme['lines']): Scheme => ({ ...base, lines: [...base.lines, ...extra] });
 
@@ -60,5 +60,36 @@ describe('validateScheme', () => {
   it('rejects Top k straight from the unscored pool', () => {
     const s: Scheme = { reviewers: [], lines: [line(POOL_ID, 'out', FUNDED_ID, 'top', 8)], grantSlots: 8 };
     expect(validateScheme(s).ok).toBe(false);
+  });
+
+  it('rejects cut-offs outside 0–1 or with Reject above Accept', () => {
+    const base = series('generalScientists');
+    const withCuts = (acceptCut: number, rejectCut: number): Scheme => ({
+      ...base,
+      reviewers: [{ ...base.reviewers[0], acceptCut, rejectCut }],
+    });
+    expect(validateScheme(withCuts(0.7, 0.4)).ok).toBe(true);
+    expect(validateScheme(withCuts(0.5, 0.5)).ok).toBe(true);
+    expect(validateScheme(withCuts(0.4, 0.6)).errors.join(' ')).toMatch(/cut-off/i);
+    expect(validateScheme(withCuts(1.2, 0.4)).ok).toBe(false);
+    expect(validateScheme(withCuts(0.7, -0.1)).ok).toBe(false);
+  });
+
+  it('requires ordinary lines to point to a later column', () => {
+    const s: Scheme = {
+      reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 1)],
+      lines: [
+        line(POOL_ID, 'out', 'r1', 'passAll'),
+        line('r1', 'all', 'r2', 'passAll'),
+        line('r2', 'all', FUNDED_ID, 'top', 8),
+      ],
+      grantSlots: 8,
+    };
+    expect(validateScheme(s).errors.join(' ')).toMatch(/right/);
+  });
+
+  it('rejects a column below 1', () => {
+    const s = series('generalScientists');
+    expect(validateScheme({ ...s, reviewers: [{ ...s.reviewers[0], column: 0 }] }).ok).toBe(false);
   });
 });

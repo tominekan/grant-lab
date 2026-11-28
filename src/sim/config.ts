@@ -77,6 +77,16 @@ export const schemeConfig = {
     weeksPerDisplayPoint: 2,
   },
 
+  /** Edit Scheme controls. */
+  editor: {
+    defaultK: 10,
+    kMin: 1,
+    kMax: 200,
+    kStep: 1,
+    minGrantSlots: 1,
+    maxGrantSlots: 20,
+  },
+
   budget: {
     // Set from a sweep of all 1–2 block chain schemes: $10k/yr affords the default scheme
     // (tenable) or a clever triage scheme (Q≈7.5, D≈9); "strong" (Q≥8) needs ~$14–20k, so

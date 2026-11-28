@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { makeRng } from '../sim/rng';
-import type { Proposal } from '../sim/types';
-import { applyPendingEffects, nextLimboScenario, resolveLimboScenario } from './limboScenarios';
-import { newGame, type GameState } from './state';
+import { makeRng } from '../../src/sim/rng';
+import type { Proposal } from '../../src/sim/types';
+import { applyPendingEffects, nextLimboScenario, resolveLimboScenario } from '../../src/game/limboScenarios';
+import { newGame, type GameState } from '../../src/game/state';
 
 const waiting = (n: number): Proposal[] =>
   Array.from({ length: n }, (_, i) => ({

@@ -1,9 +1,9 @@
-import type { ReviewerType } from '../sim/config';
-import { generateProposals } from '../sim/proposals';
-import { makeRng } from '../sim/rng';
-import { line, reviewer } from '../sim/scheme';
-import { runYear, type YearResult } from '../sim/simulate';
-import { FUNDED_ID, POOL_ID, type Scheme } from '../sim/types';
+import type { ReviewerType } from '../src/sim/config';
+import { generateProposals } from '../src/sim/proposals';
+import { makeRng } from '../src/sim/rng';
+import { line, reviewer } from '../src/sim/scheme';
+import { runYear, type YearResult } from '../src/sim/simulate';
+import { FUNDED_ID, POOL_ID, type Scheme } from '../src/sim/types';
 
 /** Average a stat over many seeded years, each with a fresh pool. */
 export function averageOver(scheme: Scheme, pick: (r: YearResult) => number, runs = 60, seed = 1): number {

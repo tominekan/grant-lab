@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { schemeConfig } from './config';
-import { makeRng } from './rng';
-import { line, reviewer } from './scheme';
-import { runYear } from './simulate';
-import { FUNDED_ID, POOL_ID, type Proposal, type Scheme } from './types';
-import { buildYearPool, newWorld, playYear, type WorldState } from './world';
+import { schemeConfig } from '../../src/sim/config';
+import { makeRng } from '../../src/sim/rng';
+import { line, reviewer } from '../../src/sim/scheme';
+import { runYear } from '../../src/sim/simulate';
+import { FUNDED_ID, POOL_ID, type Proposal, type Scheme } from '../../src/sim/types';
+import { buildYearPool, newWorld, playYear, type WorldState } from '../../src/sim/world';
 
 /** General Scientists; Accepted → Funded; Needs Review optionally resubmitted. */
 function limboScheme(resubmit: boolean): Scheme {

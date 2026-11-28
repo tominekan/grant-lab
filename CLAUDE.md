@@ -46,6 +46,15 @@ Every tunable number lives in ONE module, `src/sim/config.ts` (`schemeConfig`), 
 ### Core idea
 Don't add up fixed stat scores. Each year, run a small simulation: generate proposals, send them through the player's graph of blocks and lines, and measure what actually got funded. A block's 1–10 stats are inputs to that simulation. A line is a rule about which proposals move on; it never carries its own quality score.
 
+### Editor vs. simulation, and the data format
+The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme()` (on Save) and `forecast()` / `runYear()` only read it. Neither side knows about the other. A `Scheme` is plain JSON (`src/sim/types.ts`):
+- `reviewers: ReviewerNode[]`. Each node has `id`, `type` (one of the five block types), `column` (used only for layout), `acceptCut` and `rejectCut`. Its stats come from `type` via config, not from the node.
+- `lines: Line[]`. Each line has `id`, `from` and `to` (a reviewer id, or the fixed ids `'pool'` and `'funded'`), `port` (`'out'` for the pool, otherwise `'all' | 'accepted' | 'needsReview' | 'rejected'`), `kind`, `k`, `order` (the fan-out claim order), and `take` (`'all' | 'random'`, used only by Resubmit lines).
+- `grantSlots: number`.
+- Application pool and Funded are never stored as nodes.
+
+**Editing** goes through the pure functions in `src/game/schemeEditor.ts` (`applyEdit(scheme, action)` for the UI reducer). They refuse any line that breaks a rule, using the same `lineErrors()` that `validateScheme` uses. They keep cut-offs at 0 ≤ Reject ≤ Accept ≤ 1 (moving one slider past the other pushes it along), renumber fan-out orders, and close empty columns. Ids are derived from what's on the board, so a removed block's id can be reused; the UI must clear selections that point at removed items.
+
 ### Board layout (settled): column grid
 - Blocks snap into **columns**: Application pool on the far left, Funded on the far right, and any number of reviewer columns in between. A column can hold any number of blocks.
 - Ordinary lines only go **rightward**, to a later column, so same-year cycles can't be drawn. The only line that goes left is **Resubmit next year** (see below).
@@ -53,13 +62,9 @@ Don't add up fixed stat scores. Each year, run a small simulation: generate prop
 - Connecting works by dragging from a port, or by clicking "Connect" on a port and picking a target from a list (keyboard- and phone-friendly).
 
 ### Proposals (generated each year)
-- 200 proposals per year (config).
-- Each has hidden values:
-  - `trueQuality` ~ Normal(0.5, 0.15), clamped to [0, 1]
-  - `novelty` ~ Uniform(0, 1)
-  - `elite`: true for 40% (config), meaning "from one of the five elite schools"
+- About 200 per year. Each has hidden `trueQuality`, `novelty`, and `elite` (from one of the five elite schools, ~40%). The distributions are in config.
 - `trueQuality` does NOT depend on `elite`. Any advantage elite proposals get comes from reviewer bias, not from merit.
-- Each proposal keeps a `scores[]` list and a `panelScore` = the average of every score it has received so far. Selection lines and flags always use `panelScore`.
+- `panelScore` = the average of every score a proposal has received so far. Selection lines and flags always use it.
 
 ### Blocks (reviewers)
 Each block has C, S, Q, D on a 1–10 scale.
@@ -76,27 +81,17 @@ Fixed blocks, always present and not deletable:
 - **Application pool**: the source. No stats.
 - **Funded**: the sink. It has `grantSlots` (default 8).
 
-UI tooltip for the "Underrepresented" blocks: "Reviewers from outside the usual elite institutions and from groups often left off review panels." They have the same accuracy (Q) as their mainstream counterparts. Their small cost and time premium comes from a smaller recruiting pool and from these reviewers often being overloaded with requests. Explain this in the tooltip so it doesn't read as "diversity is a burden."
+The "Underrepresented" blocks are as accurate (Q) as their mainstream counterparts. Their tooltip (text in config) explains the small cost and time premium as a smaller, overloaded recruiting pool, so it never reads as "diversity is a burden."
 
-#### How stats map to simulation parameters (all constants in config)
-- **Cost (C)**: `costPerProposal = C × $20`. A block's yearly cost = costPerProposal × the number of proposals it actually reviews. This is how k matters: cutting proposals before an expensive block makes that block cheaper.
-- **Speed (S)**: `baseWeeks = (11 − S) × 0.5`. Stage time = `baseWeeks × (0.5 + 0.5 × reviewed / 200)`.
-- **Quality (Q)**: noise standard deviation = `0.30 × (11 − Q) / 10`. So Q 9 → 0.06 and Q 3 → 0.24.
-- **Diversity (D)**: bias strength `b = 0.15 × (10 − D) / 9`.
-- **Shared blind spot** (added after review of the spec): each block TYPE has its own blind spot, one extra error per proposal per year, `blindSpot[type] ~ Normal(0, blindSpotSD)` (config, default 0.08). Every reviewer of that type repeats the same blind spot for that proposal; a different type has an independent one. This stands for a community's shared assumptions.
-- Each score:
-  `score = trueQuality + Normal(0, noiseSD) + blindSpot[type] + b × (elite ? 1 : 0) − b × novelty`, then clamp to [0, 1].
-  - Low-D blocks favor elite schools and penalize novel ideas.
-  - High-D blocks show little of either bias.
+#### How stats drive the simulation (formulas in `src/sim/simulate.ts`, constants in config)
+- **Cost (C):** paid per proposal actually reviewed, so cutting proposals before an expensive block makes it cheaper.
+- **Speed (S):** sets a block's stage time, which also grows with how many it reviews.
+- **Quality (Q):** sets random scoring noise.
+- **Diversity (D):** low D means scores lean toward elite schools and against novel ideas.
+- **Shared blind spot:** each block TYPE adds one extra error per proposal per year. Every reviewer of that type repeats it; a different type has its own. This stands for a community's shared assumptions.
 
 #### Mixing bonus (emergent, no special case)
-Because `panelScore` averages the scores from every block that reviewed a proposal, a scheme where mainstream AND underrepresented reviewers both score the same proposals partly cancels the mainstream bias, lowers the noise, and averages out two independent blind spots. Two blocks of the SAME type only average away noise; their blind spot stays. Don't hard-code a bonus; the averaging produces it.
-
-What the model actually guarantees (and the tests check):
-- Relevant Experts + Underrepresented Relevant Experts beats Relevant Experts alone on Quality AND Diversity.
-- The mixed panel beats Underrepresented Relevant Experts alone on Quality.
-- The mixed panel beats two Underrepresented Relevant Experts blocks in series on Quality (different backgrounds beat more of the same).
-- It does NOT beat Underrepresented Relevant Experts alone on Diversity: a nearly unbiased block already funds a near-representative set, and the Diversity ratios cap at 1.
+Because `panelScore` averages every block's score, mixing mainstream and underrepresented reviewers on the same proposals cancels part of the bias, lowers noise, and averages out two independent blind spots. Two blocks of the same type only average away noise. Don't hard-code a bonus. Result: a mixed panel wins on Quality, but it can't beat Underrepresented Relevant Experts alone on Diversity (the Diversity ratios cap at 1).
 
 ### Output ports on a reviewer block
 Every reviewer block has these outputs:
@@ -129,16 +124,12 @@ Lines have NO stats of their own: no cost, no time, no quality.
   - Enforce these when the player saves, with clear error messages.
 - **Funded**: if more proposals arrive than `grantSlots`, fund the top `grantSlots` by `panelScore` and show "N proposals over capacity" in the forecast. Proposals that were never scored (e.g. a Random k line straight from the pool) rank below scored ones and are drawn at random among themselves.
 
-### Yearly outputs (what the forecast and the outcome screens show)
-- **Cost ($)**: sum over all blocks of costPerProposal × proposals reviewed. Shown in dollars. Saving is blocked if this exceeds budget left. The 1–10 display: `C = clamp(round(cost / budget × 10), 1, 10)`.
-- **Time (weeks)**: the longest path from Application pool to Funded, adding stage times along each path (parallel branches → take the max). Speed display: `S = clamp(round(10 − (weeks − 2) / 2), 1, 10)`.
-- **Quality**: `1 + 9 × (meanQ(funded) − meanQ(pool)) / (meanQ(best N in pool) − meanQ(pool))`, clamped to 1–10, where N = number funded.
-- **Diversity (representativeness)**: compare the funded set to the applicant pool:
-  - `instRatio = min(1, nonEliteShare(funded) / nonEliteShare(pool))`
-  - `novRatio = min(1, meanNovelty(funded) / meanNovelty(pool))`
-  - `D = 1 + 9 × (0.5 × instRatio + 0.5 × novRatio)`
-  - So 10 means "the funded grants are as varied as the people who applied." Random selection lands near 10 by design; biased Top-k pipelines land lower.
-- **Budget units:** all money is stored in whole dollars and displayed as "$32k". **Budget (set):** `startingBudget` $12k and `yearlyIncome` $10k. A sweep of every 1–2 block chain scheme showed Quality levels off around 8 by ~$14k/yr. $10k affords the default scheme (Q≈6, D≈8) or a smart triage scheme (Q≈7.5, D≈9). Reaching Q≥8 needs ~$14–20k, so it takes saving up, and scenario costs ($2–4k) are felt.
+### Yearly outputs (what the forecast and the outcome screens show; formulas in `simulate.ts`)
+- **Cost ($):** the sum over blocks of cost per proposal × proposals reviewed. Saving is blocked if it exceeds budget left.
+- **Time (weeks):** the longest path from Application pool to Funded (parallel branches take the max).
+- **Quality (1–10):** how close the funded set comes to the best possible: 1 = no better than the pool average, 10 = the true best N.
+- **Diversity (1–10):** how representative the funded set is of the applicant pool, by non-elite share and novelty. 10 = as varied as the people who applied. Random selection lands near 10; biased Top-k pipelines land lower.
+- **Money** is stored in whole dollars and shown as "$32k". **Budget:** $12k start, $10k a year. That affords a tenable scheme or a smart triage scheme; strong schemes (Q ≥ 8) take saving up.
 
 ### Forecast dialog
 When the player presses Save scheme:
@@ -148,7 +139,7 @@ When the player presses Save scheme:
 4. Keep the existing dialog design (Keep editing / Confirm and return to hub; no text below the table).
 
 ### Public trust
-Scenarios are still the main driver of public trust. As a small yearly drift (config, default ±3 max): `Δtrust = 0.3 × (Quality − 5) + 0.3 × (Diversity − 5)`, rounded.
+Scenarios are the main driver. The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
 
 ### Edit Scheme UI changes
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
@@ -169,15 +160,10 @@ Scenarios are still the main driver of public trust. As a small yearly drift (co
 - **Cost:** no money or time this year. Resubmitted proposals cost money again next year when reviewers score them again.
 
 **Resubmitted proposals**
-- Each proposal tracks `resubmissions` (starts at 0) and `yearsWaiting` (starts at 0).
-- When a proposal goes down a Resubmit line: `resubmissions += 1`, `yearsWaiting += 1`, and its `scores[]` and `panelScore` are cleared so it gets reviewed fresh.
-- **Cap:** at most `maxResubmissions = 2` resubmissions. A third attempt sends it to Rejected automatically and counts it in `autoRejected`.
-- A proposal that is funded in the same year it was also sent down a Resubmit line counts as funded and never enters the backlog.
-- At the start of next year, before review, each waiting proposal goes through:
-  - **Improvement:** `trueQuality += 0.05`, clamped to 1 (stands in for using reviewer feedback).
-  - **Drop-out:** it leaves the game with probability `dropOut`: 0.20 for elite, 0.35 for non-elite (less-resourced applicants can't afford to wait as long).
-- Proposals that remain join that year's application pool alongside the new ones.
-- **Pool size:** fresh proposals per year = `200 × applicantMultiplier`, split 40/60 elite/non-elite, with the non-elite part also multiplied by `nonEliteMultiplier`. Both start at 1.0 and can be changed by scenarios.
+- A Resubmit line adds 1 to the proposal's `resubmissions` and `yearsWaiting` and clears its scores so it's reviewed fresh. It is capped at `maxResubmissions` (2); a further attempt is auto-rejected (`autoRejected`).
+- Funded wins: a proposal funded in the same year it was resubmitted never enters the backlog.
+- At the start of next year, waiting proposals improve slightly (standing in for using feedback), and some drop out. Non-elite applicants drop out more often, because less-resourced applicants can't afford to wait as long. The rest join the new applications.
+- Scenarios can shrink the pool through `applicantMultiplier` and `nonEliteMultiplier`.
 
 **New tracked stats:** `backlog`, `avgWait`, `longestWait`, `droppedOut` (elite / non-elite), `resubmitSuccesses`, `autoRejected`, and `poolNonEliteShare` per year. Show `backlog` as "Proposals in limbo" in the forecast dialog, and on the hub only when it's above 0.
 
@@ -185,20 +171,11 @@ Scenarios are still the main driver of public trust. As a small yearly drift (co
 
 **Diversity interaction (intentional):** non-elite applicants drop out more often, so a scheme with lots of limbo slowly shrinks the non-elite share of the applicant pool. Diversity is still measured against that year's pool, so `poolNonEliteShare` is tracked year to year and shown in the "Applications are down" and "Early-career exodus" scenarios. Diverse reviewers can't fix a pool that has already lost its diverse applicants.
 
-**Triggered scenarios** (in `src/game/limboScenarios.ts`). Checked at the start of each year, in priority order. Each fires at most once per game unless noted. Two choices each.
-1. **"Stuck in review"** — trigger: `backlog ≥ 60` OR `longestWait ≥ 2`. The Daily Ledger reports researchers waiting years for an answer.
-   - A. "Clear the backlog by lottery" (−$3k): fund 3 at random from the backlog, then cut the backlog in half. Public trust −1 now, +4 next year. Unlocks "Trust is earned by responding".
-   - B. "Promise faster reviews" ($0): public trust +2 now. If the backlog is still ≥ 60 next year, public trust −8, the scenario repeats (once), and "A voice without a vote" unlocks ("promising to listen isn't listening").
-2. **"Early-career exodus"** — trigger: non-elite drop-outs ≥ 15 in a single year. A promising young researcher leaves science for industry after two rejections.
-   - A. "Give first-time applicants a fast track" (−$2k): proposals with `resubmissions ≥ 1` skip the cap this year, and non-elite `dropOut` is 0.25 for 2 years.
-   - B. "Say nothing" ($0): `nonEliteMultiplier` = 0.8 next year.
-3. **"Applications are down"** — trigger: `backlog ≥ 40` for 2 years in a row. Fewer people bother to apply.
-   - A. "Simplify and shorten the process" (no cost): delete all Resubmit lines; the backlog gets a single decision this year.
-   - B. "Stay the course" ($0): `applicantMultiplier = 0.85` from now on, and public trust −3.
-4. **"Resubmission success story"** (a reward) — trigger: last year a resubmitted proposal was funded AND its `trueQuality ≥ 0.8`. A project rejected twice produces a major result.
-   - A. "Publicize your feedback process": public trust +5.
-   - B. "Keep it quiet": public trust +1.
-   - Either way, unlocks **"Feedback beats a flat no"**.
+**Triggered scenarios** (`src/game/limboScenarios.ts`; thresholds and effects in config). Checked at the start of each year in priority order; each fires once per game unless noted.
+1. **"Stuck in review"** (big backlog or long waits). A: clear the backlog by lottery, costing a little trust now and more back next year; unlocks "Trust is earned by responding". B: promise faster reviews, a small gain now; if the backlog is still big next year, a large loss, the scenario repeats once, and "A voice without a vote" unlocks.
+2. **"Early-career exodus"** (many non-elite drop-outs). A: a paid fast track that lowers non-elite drop-out for 2 years. B: say nothing, and fewer non-elite applicants come next year.
+3. **"Applications are down"** (backlog high 2 years running). A: delete all Resubmit lines. B: stay the course, with fewer applicants from then on and a trust hit.
+4. **"Resubmission success story"** (a reward: a resubmitted proposal was funded and was truly excellent). A: publicize, big trust gain. B: keep it quiet, small gain. Either way, unlocks "Feedback beats a flat no".
 
 ## Idea cards (14 total)
 
@@ -212,7 +189,7 @@ Seven are designed: the six numbered cards plus "Feedback beats a flat no". Eigh
 | 07 | Trust is earned by responding | Owning a mistake and explaining the fix builds trust that is deserved | Schipani: responsiveness model of trust |
 | 09 | A voice without a vote | Input that can't change outcomes is only a gesture | Longino's responsiveness-to-criticism norm; tokenism and bounded recognition (Santana & Lopez-Huertas) |
 | 11 | Disagreement isn't failure | Reporting a split along with the evidence on each side can keep trust | Schipani: reporting disagreement framed by scientific process |
-| — | Feedback beats a flat no | Telling applicants why and letting them try again can find good work a single yes/no would miss — but only if the wait doesn't drive them away | Unlocked by "Resubmission success story". Replaces one proposed card (which one is still open) so the total stays 14 |
+| — | Feedback beats a flat no | Telling applicants why and letting them try again can find good work a single yes/no would miss — but only if the wait doesn't drive them away | — |
 | — | *Proposed:* The pipeline promise | "Basic research always pays off later" is an assumption with little systematic evidence behind it | Douglas & Branch: critique of the linear model |
 | — | *Proposed:* Freedom with responsibility | Researchers are responsible for the foreseeable impacts of their work, even in "pure" research | Douglas & Branch: dual-use research, freedom from vs. with responsibility |
 | — | *Proposed:* What would change your mind? | A trustworthy expert can say what evidence would change their view | Schipani, borrowing Douglas's test |
@@ -275,7 +252,7 @@ The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) 
 - **Charts and the pipeline:** hand-drawn SVG, no chart library.
 - **Save:** game state goes in `localStorage` (wrap it in try/catch).
 - **Fonts:** Google Fonts `<link>` in `index.html`.
-- **Tests:** Vitest. Mainly balance tests that play many automated runs, e.g. "always redesign" vs. "always say nothing", to check that the core asymmetry really holds.
+- **Tests:** Vitest. **All tests live in `tests/`**, mirroring `src/` (`tests/sim/`, `tests/game/`, shared helpers in `tests/helpers.ts`); never put test files next to the code. Vitest only looks in `tests/`. Mainly balance tests that play many automated runs, e.g. "always redesign" vs. "always say nothing", to check that the core asymmetry really holds.
 
 ## Open questions
 

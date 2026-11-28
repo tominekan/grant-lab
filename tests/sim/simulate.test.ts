@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { averageOver, series } from '../test/helpers';
-import { generateProposals } from './proposals';
-import { makeRng } from './rng';
-import { line, reviewer } from './scheme';
-import { runYear } from './simulate';
-import { FUNDED_ID, POOL_ID, type Scheme } from './types';
+import { averageOver, series } from '../helpers';
+import { generateProposals } from '../../src/sim/proposals';
+import { makeRng } from '../../src/sim/rng';
+import { line, reviewer } from '../../src/sim/scheme';
+import { runYear } from '../../src/sim/simulate';
+import { FUNDED_ID, POOL_ID, type Scheme } from '../../src/sim/types';
 
 describe('makeRng', () => {
   it('replays the same sequence for the same seed', () => {
@@ -84,7 +84,7 @@ describe('fan-out and fan-in', () => {
 
   it('fans in as a union without duplicates', () => {
     const scheme: Scheme = {
-      reviewers: [reviewer('a', 'generalScientists'), reviewer('b', 'relevantExperts')],
+      reviewers: [reviewer('a', 'generalScientists', 1), reviewer('b', 'relevantExperts', 2)],
       lines: [
         line(POOL_ID, 'out', 'a', 'passAll'),
         line('a', 'all', 'b', 'top', 30),
