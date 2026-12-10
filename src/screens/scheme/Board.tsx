@@ -1,7 +1,7 @@
-import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, POOL_ID, type Line, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
-import { maxColumn } from '../../game/schemeEditor';
+import { connectTargets, maxColumn } from '../../game/schemeEditor';
 import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName, orderBadge } from './labels';
 
 export interface Selection {
@@ -19,6 +19,8 @@ interface Props {
   onSelectBlock: (id: string) => void;
   onSelectLine: (id: string) => void;
   onConnect: (from: string, port: Port) => void;
+  /** A line drawn by dragging from a port and releasing over block `to`. */
+  onWire: (from: string, port: Port, to: string) => void;
   onGrantSlots: (delta: number) => void;
 }
 
@@ -34,6 +36,14 @@ interface Geometry {
   /** block id -> left-edge midpoint and bottom-centre */
   left: Record<string, Pt>;
   bottom: Record<string, Pt>;
+}
+
+/** How far the pointer must move after pressing a port before the press becomes a drag. */
+const WIRE_START_PX = 6;
+
+/** The block under a viewport point, if any. */
+function blockAt(x: number, y: number): string | null {
+  return document.elementFromPoint?.(x, y)?.closest<HTMLElement>('[data-block]')?.dataset.block ?? null;
 }
 
 const EMPTY: Geometry = { width: 0, height: 0, ports: {}, left: {}, bottom: {} };
@@ -68,13 +78,61 @@ const DASH: Partial<Record<Line['kind'], string>> = {
   resubmit: '7 4',
 };
 
-export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSelectBlock, onSelectLine, onConnect, onGrantSlots }: Props) {
+export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots }: Props) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<Geometry>(EMPTY);
   const [hover, setHover] = useState<string | null>(null);
   // A drag that ends without a drop (Esc, or released off the board) must not leave a slot highlighted.
   if (!dragging && hover) setHover(null);
+  const [wire, setWire] = useState<{ from: string; port: Port; at: Pt; over: string | null } | null>(null);
+  const stopWire = useRef<(() => void) | null>(null);
+  const suppressClick = useRef(false);
   const labels = blockLabels(scheme);
+  useEffect(() => () => stopWire.current?.(), []);
+
+  /** Press on a port: a click if the pointer stays put, a wire to whatever block it is released over otherwise. */
+  const pressPort = (e: React.PointerEvent<HTMLElement>, from: string, port: Port) => {
+    if (e.button !== 0) return;
+    // Touch captures the pointer to the port; release it so moves report the element underneath.
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < WIRE_START_PX) return;
+      moved = true;
+      const base = innerRef.current!.getBoundingClientRect();
+      setWire({ from, port, at: { x: ev.clientX - base.left, y: ev.clientY - base.top }, over: blockAt(ev.clientX, ev.clientY) });
+    };
+    const up = (ev: PointerEvent) => {
+      stop();
+      if (!moved) return;
+      // The browser may follow this with a click on the port; it belongs to the drag, not to the list.
+      suppressClick.current = true;
+      setTimeout(() => (suppressClick.current = false));
+      const to = blockAt(ev.clientX, ev.clientY);
+      if (to && to !== from) onWire(from, port, to);
+    };
+    const key = (ev: KeyboardEvent) => ev.key === 'Escape' && stop();
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('keydown', key);
+      stopWire.current = null;
+      setWire(null);
+    };
+    stopWire.current?.();
+    stopWire.current = stop;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('keydown', key);
+  };
+  const wireTargets = wire ? connectTargets(scheme, wire.from, wire.port) : [];
+  const wireStart = wire ? geo.ports[`${wire.from}:${wire.port}`] : undefined;
+  const wireClass = (id: string) =>
+    !wireTargets.includes(id) ? '' : wire!.over === id ? ' is-wire-target is-wire-over' : ' is-wire-target';
 
   const remeasure = useCallback(() => {
     if (!innerRef.current) return;
@@ -141,7 +199,8 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
         aria-label={label}
         aria-pressed={active}
         className={`se-port se-port--${port}${used ? ' is-used' : ''}${active ? ' is-active' : ''}`}
-        onClick={() => onConnect(id, port)}
+        onPointerDown={(e) => pressPort(e, id, port)}
+        onClick={() => !suppressClick.current && onConnect(id, port)}
       >
         <span className="se-port__label" aria-hidden="true">
           {port === 'out' ? 'Send out' : PORT_LABEL[port]}
@@ -182,7 +241,7 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
   }
 
   return (
-    <div className={`se-board${dragging ? ' se-board--dragging' : ''}`} tabIndex={-1}>
+    <div className={`se-board${dragging ? ' se-board--dragging' : ''}${wire ? ' se-board--wiring' : ''}`} tabIndex={-1}>
       <div className="se-board__inner" ref={innerRef}>
         <svg className="se-lines" width={geo.width} height={geo.height} aria-hidden="true">
           <defs>
@@ -207,6 +266,7 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
               </g>
             );
           })}
+          {wireStart && <path className="se-wire" d={`M ${wireStart.x} ${wireStart.y} L ${wire!.at.x} ${wire!.at.y}`} />}
         </svg>
         {drawn.map(({ line: l, mid, fan }) => (
           <button
@@ -225,7 +285,7 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
 
         <section className="se-col se-col--fixed">
           <span className="label">Pool</span>
-          <div role="group" aria-label="Application pool" data-block={POOL_ID} className="se-block se-block--pool">
+          <div role="group" aria-label="Application pool" data-block={POOL_ID} className={`se-block se-block--pool${wireClass(POOL_ID)}`}>
             <span className="se-block__fixed label">Fixed</span>
             <span className="se-block__name">Application pool</span>
             <span className="se-block__meta">New applications each year</span>
@@ -248,6 +308,7 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
                     label={labels[r.id]!}
                     warnings={warnings[r.id] ?? []}
                     selected={selection.block === r.id}
+                    wireClass={wireClass(r.id)}
                     onSettings={() => onSelectBlock(r.id)}
                     portRow={portRow}
                   />
@@ -260,7 +321,7 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
 
         <section className="se-col se-col--fixed">
           <span className="label">Funded</span>
-          <div role="group" aria-label="Funded" data-block={FUNDED_ID} className="se-block se-block--funded">
+          <div role="group" aria-label="Funded" data-block={FUNDED_ID} className={`se-block se-block--funded${wireClass(FUNDED_ID)}`}>
             <span className="se-block__fixed label">Fixed</span>
             <span className="se-block__name">Funded</span>
             <div className="se-slots">
@@ -286,13 +347,14 @@ function BlockNode(props: {
   label: string;
   warnings: string[];
   selected: boolean;
+  wireClass: string;
   onSettings: () => void;
   portRow: (id: string, port: Port, label: string) => React.ReactNode;
 }) {
-  const { node, label, warnings, selected, onSettings, portRow } = props;
+  const { node, label, warnings, selected, wireClass, onSettings, portRow } = props;
   const t = schemeConfig.blocks[node.type];
   return (
-    <div role="group" aria-label={label} data-block={node.id} className={`se-block${selected ? ' is-selected' : ''}`}>
+    <div role="group" aria-label={label} data-block={node.id} className={`se-block${selected ? ' is-selected' : ''}${wireClass}`}>
       <div className="se-block__top">
         <span className="se-block__name">{label}</span>
         <button type="button" className="se-block__gear" aria-label={`${label} settings`} aria-expanded={selected} onClick={onSettings}>

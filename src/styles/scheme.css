@@ -287,6 +287,23 @@
 .se-col--fixed {
   width: 150px;
 }
+.se-board--wiring {
+  user-select: none;
+}
+.se-wire {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.se-block.is-wire-target {
+  outline: 1px dashed var(--navy);
+  outline-offset: 3px;
+}
+.se-block.is-wire-over {
+  outline: 2px solid var(--navy);
+  background: var(--navy-tint);
+}
 
 .se-block {
   position: relative;
@@ -380,6 +397,11 @@
   border: 0;
   color: var(--muted);
   font-size: 11px;
+}
+.se-port {
+  /* A touch drag on a port draws a line instead of scrolling the board. */
+  touch-action: none;
+  cursor: crosshair;
 }
 .se-port.is-used {
   color: var(--ink);
