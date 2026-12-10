@@ -131,7 +131,7 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
         </div>
         {tip.tooltip && <p className="se-panel__tip">{tip.tooltip}</p>}
         <div className="se-panel__actions">
-          <button type="button" className="se-btn se-btn--danger" onClick={() => dispatch({ type: 'removeReviewer', id })}>
+          <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'removeReviewer', id })}>
             Remove block
           </button>
         </div>
@@ -225,7 +225,7 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
           </div>
         )}
         <div className="se-panel__actions">
-          <button type="button" className="se-btn se-btn--danger" onClick={() => dispatch({ type: 'disconnect', lineId: id })}>
+          <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'disconnect', lineId: id })}>
             Delete line
           </button>
         </div>

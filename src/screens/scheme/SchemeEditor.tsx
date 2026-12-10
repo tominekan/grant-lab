@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BackButton } from '../../components/BackButton';
 import { formatMoney } from '../../components/format';
 import { applyEdit, blockWarnings, maxColumn, type EditAction } from '../../game/schemeEditor';
@@ -34,6 +34,13 @@ function estimateCost(world: WorldState, scheme: Scheme, budget: number): number
   } catch {
     return null;
   }
+}
+
+/** True while the user is typing text, where Backspace must keep its usual meaning. */
+function isTyping(t: EventTarget | null): boolean {
+  if (!(t instanceof HTMLElement)) return false;
+  if (t.isContentEditable || t.tagName === 'TEXTAREA') return true;
+  return t instanceof HTMLInputElement && !['range', 'checkbox', 'radio', 'button'].includes(t.type);
 }
 
 export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Props) {
@@ -83,6 +90,25 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
         break;
     }
   };
+
+  // Backspace / Delete removes the selected block or line, wherever focus is.
+  const toDelete: EditAction | null = result || askDiscard
+    ? null
+    : sel.line
+      ? { type: 'disconnect', lineId: sel.line }
+      : sel.block
+        ? { type: 'removeReviewer', id: sel.block }
+        : null;
+  useEffect(() => {
+    if (!toDelete) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== 'Backspace' && e.key !== 'Delete') || e.defaultPrevented || isTyping(e.target)) return;
+      e.preventDefault();
+      dispatch(toDelete);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const save = () => {
     const f = forecast(world, scheme, draft, budget);
