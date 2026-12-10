@@ -47,7 +47,6 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
   const [draft, setDraft] = useState<Scheme>(scheme);
   const [selection, setSelection] = useState<Selection>({});
   const [messages, setMessages] = useState<string[]>([]);
-  const [placeIn, setPlaceIn] = useState(0);
   const [result, setResult] = useState<Ok | null>(null);
   const [askDiscard, setAskDiscard] = useState(false);
   const [dragging, setDragging] = useState<ReviewerType | null>(null);
@@ -167,10 +166,7 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
 
       <div className="se-body">
         <Palette
-          maxColumn={maxColumn(draft)}
-          column={placeIn}
-          onColumn={setPlaceIn}
-          onAdd={(reviewerType) => dispatch({ type: 'addReviewer', reviewerType, column: placeIn > 0 ? placeIn : maxColumn(draft) + 1 })}
+          onAdd={(reviewerType) => dispatch({ type: 'addReviewer', reviewerType, column: maxColumn(draft) + 1 })}
           onDragStart={setDragging}
           onDragEnd={() => setDragging(null)}
         />

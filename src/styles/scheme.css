@@ -150,13 +150,6 @@
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
-.se-palette__where {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 8px;
-}
-.se-palette select,
 .se-panel select,
 .se-panel input[type='number'] {
   font: inherit;
@@ -170,7 +163,7 @@
 .se-palette__note {
   font-size: 11px;
   color: var(--muted);
-  margin: 4px 0 0;
+  margin: 0 0 6px;
   line-height: 1.4;
 }
 .se-legend {
