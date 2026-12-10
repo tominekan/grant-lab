@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { schemeConfig } from '../../sim/config';
+import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, POOL_ID, type Line, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
 import { maxColumn } from '../../game/schemeEditor';
 import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName, orderBadge } from './labels';
@@ -12,6 +12,8 @@ export interface Selection {
 
 interface Props {
   scheme: Scheme;
+  dragging: ReviewerType | null;
+  onDropBlock: (column: number, insert: boolean) => void;
   warnings: Record<string, string[]>;
   selection: Selection;
   onSelectBlock: (id: string) => void;
@@ -66,9 +68,12 @@ const DASH: Partial<Record<Line['kind'], string>> = {
   resubmit: '7 4',
 };
 
-export function Board({ scheme, warnings, selection, onSelectBlock, onSelectLine, onConnect, onGrantSlots }: Props) {
+export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSelectBlock, onSelectLine, onConnect, onGrantSlots }: Props) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<Geometry>(EMPTY);
+  const [hover, setHover] = useState<string | null>(null);
+  // A drag that ends without a drop (Esc, or released off the board) must not leave a slot highlighted.
+  if (!dragging && hover) setHover(null);
   const labels = blockLabels(scheme);
 
   const remeasure = useCallback(() => {
@@ -91,6 +96,34 @@ export function Board({ scheme, warnings, selection, onSelectBlock, onSelectLine
       ro?.disconnect();
     };
   }, [remeasure]);
+
+  /** Shared drag-and-drop props for a column (n) or the gap before column n. */
+  const dropProps = (n: number, isGap: boolean) => {
+    const key = `${isGap ? 'gap' : 'col'}${n}`;
+    return {
+      className: hover === key ? ' is-drop-over' : '',
+      onDragOver: (e: React.DragEvent) => {
+        if (!dragging) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        setHover(key);
+      },
+      onDragLeave: (e: React.DragEvent) => {
+        if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+        setHover((h) => (h === key ? null : h));
+      },
+      onDrop: (e: React.DragEvent) => {
+        if (!dragging) return;
+        e.preventDefault();
+        setHover(null);
+        onDropBlock(n, isGap);
+      },
+    };
+  };
+  const gapZone = (n: number) => {
+    const { className, ...handlers } = dropProps(n, true);
+    return <div className={`se-gap${className}`} data-drop-gap={n} aria-hidden="true" {...handlers} />;
+  };
 
   const cols = maxColumn(scheme);
   const columns = Array.from({ length: cols }, (_, i) => scheme.reviewers.filter((r) => r.column === i + 1));
@@ -149,7 +182,7 @@ export function Board({ scheme, warnings, selection, onSelectBlock, onSelectLine
   }
 
   return (
-    <div className="se-board" tabIndex={-1}>
+    <div className={`se-board${dragging ? ' se-board--dragging' : ''}`} tabIndex={-1}>
       <div className="se-board__inner" ref={innerRef}>
         <svg className="se-lines" width={geo.width} height={geo.height} aria-hidden="true">
           <defs>
@@ -200,22 +233,30 @@ export function Board({ scheme, warnings, selection, onSelectBlock, onSelectLine
           </div>
         </section>
 
-        {columns.map((blocks, i) => (
-          <section className="se-col" key={i}>
-            <span className="label">Column {i + 1}</span>
-            {blocks.map((r) => (
-              <BlockNode
-                key={r.id}
-                node={r}
-                label={labels[r.id]!}
-                warnings={warnings[r.id] ?? []}
-                selected={selection.block === r.id}
-                onSettings={() => onSelectBlock(r.id)}
-                portRow={portRow}
-              />
-            ))}
-          </section>
-        ))}
+        {dragging && cols === 0 && gapZone(1)}
+        {columns.map((blocks, i) => {
+          const { className, ...handlers } = dropProps(i + 1, false);
+          return (
+            <Fragment key={i}>
+              {dragging && gapZone(i + 1)}
+              <section className={`se-col${className}`} data-drop-column={i + 1} {...handlers}>
+                <span className="label">Column {i + 1}</span>
+                {blocks.map((r) => (
+                  <BlockNode
+                    key={r.id}
+                    node={r}
+                    label={labels[r.id]!}
+                    warnings={warnings[r.id] ?? []}
+                    selected={selection.block === r.id}
+                    onSettings={() => onSelectBlock(r.id)}
+                    portRow={portRow}
+                  />
+                ))}
+              </section>
+            </Fragment>
+          );
+        })}
+        {dragging && cols > 0 && gapZone(cols + 1)}
 
         <section className="se-col se-col--fixed">
           <span className="label">Funded</span>

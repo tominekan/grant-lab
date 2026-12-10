@@ -15,9 +15,11 @@ interface Props {
   column: number;
   onColumn: (c: number) => void;
   onAdd: (type: ReviewerType) => void;
+  onDragStart: (type: ReviewerType) => void;
+  onDragEnd: () => void;
 }
 
-export function Palette({ maxColumn, column, onColumn, onAdd }: Props) {
+export function Palette({ maxColumn, column, onColumn, onAdd, onDragStart, onDragEnd }: Props) {
   const types = Object.entries(schemeConfig.blocks) as [ReviewerType, (typeof schemeConfig.blocks)[ReviewerType]][];
   const target = column > maxColumn ? 0 : column;
   return (
@@ -31,7 +33,20 @@ export function Palette({ maxColumn, column, onColumn, onAdd }: Props) {
           </span>
         </div>
         {types.map(([type, t]) => (
-          <button key={type} type="button" className="se-palette__btn" aria-label={`Add ${t.label}`} onClick={() => onAdd(type)}>
+          <button
+            key={type}
+            type="button"
+            className="se-palette__btn"
+            aria-label={`Add ${t.label}`}
+            draggable
+            onClick={() => onAdd(type)}
+            onDragStart={(e) => {
+              e.dataTransfer?.setData('text/plain', type);
+              if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+              onDragStart(type);
+            }}
+            onDragEnd={onDragEnd}
+          >
             <span className="se-palette__name">{t.label}</span>
             <span className="se-palette__stats" aria-hidden="true">
               {t.C} {t.S} {t.Q} {t.D}

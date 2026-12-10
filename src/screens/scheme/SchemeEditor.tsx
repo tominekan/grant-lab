@@ -4,7 +4,7 @@ import { formatMoney } from '../../components/format';
 import { applyEdit, blockWarnings, maxColumn, type EditAction } from '../../game/schemeEditor';
 import { forecast, type ForecastResult } from '../../sim/forecast';
 import { makeRng } from '../../sim/rng';
-import { schemeConfig } from '../../sim/config';
+import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { POOL_ID, type Port, type Scheme } from '../../sim/types';
 import { validateScheme } from '../../sim/validate';
 import { playYear, type WorldState } from '../../sim/world';
@@ -43,6 +43,7 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
   const [placeIn, setPlaceIn] = useState(0);
   const [result, setResult] = useState<Ok | null>(null);
   const [askDiscard, setAskDiscard] = useState(false);
+  const [dragging, setDragging] = useState<ReviewerType | null>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
 
   const deferred = useDeferredValue(draft);
@@ -144,10 +145,17 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
           column={placeIn}
           onColumn={setPlaceIn}
           onAdd={(reviewerType) => dispatch({ type: 'addReviewer', reviewerType, column: placeIn > 0 ? placeIn : maxColumn(draft) + 1 })}
+          onDragStart={setDragging}
+          onDragEnd={() => setDragging(null)}
         />
         <main className="se-main">
           <Board
             scheme={draft}
+            dragging={dragging}
+            onDropBlock={(column, insert) => {
+              if (dragging) dispatch({ type: 'addReviewer', reviewerType: dragging, column, insertColumn: insert });
+              setDragging(null);
+            }}
             warnings={warnings}
             selection={sel}
             onSelectBlock={(id) => setSelection({ block: id })}
@@ -195,7 +203,7 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
 
           <footer className="se-footer">
             <p className="se-footer__hint">
-              Blocks snap into columns. Click a port, then pick where it sends proposals. Lines run left to right; only{' '}
+              Drag a block from the left into a column, or between columns for a new one. Click a port, then pick where it sends proposals. Lines run left to right; only{' '}
               <span className="se-footer__navy">Resubmit next year</span> goes back.
             </p>
             <button type="button" ref={saveRef} className="se-save" onClick={save}>
