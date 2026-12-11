@@ -375,7 +375,14 @@ function BlockNode(props: {
   const { node, label, warnings, selected, wireClass, onSettings, portRow } = props;
   const t = schemeConfig.blocks[node.type];
   return (
-    <div role="group" aria-label={label} data-block={node.id} className={`se-block${selected ? ' is-selected' : ''}${wireClass}`}>
+    <div
+      role="group"
+      aria-label={label}
+      data-block={node.id}
+      className={`se-block${selected ? ' is-selected' : ''}${wireClass}`}
+      // Clicking the block itself selects it (keyboard users have the Edit button); its buttons keep their own jobs.
+      onClick={(e) => !(e.target as Element).closest('button') && onSettings()}
+    >
       <div className="se-block__top">
         <span className="se-block__name">{label}</span>
         <button type="button" className="se-block__gear" aria-label={`${label} settings`} aria-expanded={selected} onClick={onSettings}>

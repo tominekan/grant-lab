@@ -318,6 +318,9 @@
   flex-direction: column;
   gap: 4px;
 }
+.se-block:not(.se-block--pool, .se-block--funded) {
+  cursor: pointer;
+}
 .se-block.is-selected {
   outline: 2px solid var(--navy);
   outline-offset: 2px;

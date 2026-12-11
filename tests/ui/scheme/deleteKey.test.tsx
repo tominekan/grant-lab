@@ -5,7 +5,7 @@
  *  - never while typing in a text-like input (the k box), and never while a dialog (Forecast) is open.
  *  - removal goes through applyEdit (removeReviewer / disconnect), so a block's lines go with it.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
@@ -32,6 +32,32 @@ describe('deleting with the keyboard', () => {
     expect(lineBtn(/→ Funded/)).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Block settings' })).toBeNull();
     expect(group('General Scientists')).toBeInTheDocument();
+  });
+
+  it('clicking a block itself selects it, so Backspace removes it', async () => {
+    const user = setup();
+    await user.click(within(group('Relevant Experts')!).getByText('Relevant Experts'));
+    expect(screen.getByRole('dialog', { name: 'Block settings' })).toBeInTheDocument();
+    await user.keyboard('{Backspace}');
+    expect(group('Relevant Experts')).toBeNull();
+  });
+
+  it('clicking a port on a block does not select the block', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Accepted' }));
+    expect(screen.queryByRole('dialog', { name: 'Block settings' })).toBeNull();
+    await user.keyboard('{Backspace}');
+    expect(group('Relevant Experts')).toBeInTheDocument();
+  });
+
+  it('clicking Application pool or Funded selects nothing to delete', async () => {
+    const user = setup();
+    await user.click(within(group('Funded')!).getByText('Funded'));
+    await user.click(within(group('Application pool')!).getByText('Application pool'));
+    await user.keyboard('{Backspace}');
+    expect(group('Funded')).toBeInTheDocument();
+    expect(group('Application pool')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Block settings' })).toBeNull();
   });
 
   it('removes the selected line and nothing else', async () => {
