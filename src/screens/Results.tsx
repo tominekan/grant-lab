@@ -15,8 +15,6 @@ export function Results({ view, onPlayAgain }: { view: ResultsView; onPlayAgain:
             ? `Game complete · ${view.yearsPlayed} of ${view.totalYears} years`
             : `Game over · year ${view.yearsPlayed} of ${view.totalYears}`}
         </span>
-        <span className="scene__spacer" />
-        <span className="results__chip">Mission · {view.mission.title}</span>
       </header>
       <main className="results__grid">
         <section className="results__left">
@@ -54,28 +52,6 @@ export function Results({ view, onPlayAgain }: { view: ResultsView; onPlayAgain:
                 <span className="avgs__value">{view.grantsFunded}</span>
               </div>
             </div>
-          </div>
-
-          <div className="missions">
-            <div className="avgs__head">
-              <h2 className="results__h2">Same system, other missions</h2>
-              <span className="label">Grade</span>
-            </div>
-            <ul className="missions__list">
-              <li className="missions__row missions__row--yours">
-                <span>
-                  {view.mission.title} <span className="missions__yours">· yours</span>
-                </span>
-                <span className="missions__grade">{view.grade}</span>
-              </li>
-              {view.otherMissions.map((o) => (
-                <li className="missions__row" key={o.mission.id}>
-                  <span>{o.mission.title}</span>
-                  <span className="missions__grade">{o.grade}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="missions__note">Same design, four grades. What counts as “good” depends on what you value.</p>
           </div>
         </section>
 

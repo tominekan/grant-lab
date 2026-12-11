@@ -28,11 +28,11 @@ describe('Results screen', () => {
     expect(wonText).not.toMatch(/foundation (has )?closed|closed its doors/i);
   });
 
-  it('shows grade, rank and mission title', () => {
+  it('shows grade and rank, and no mission', () => {
     const { view } = setup();
     expect(screen.getAllByText(view.grade).length).toBeGreaterThan(0);
     expect(screen.getByText(view.rank)).toBeInTheDocument();
-    expect(screen.getAllByText(new RegExp(view.mission.title, 'i')).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/mission/i)).toBeNull();
   });
 
   it('trust chart is a line chart with yearsPlayed+1 points', () => {
@@ -42,17 +42,6 @@ describe('Results screen', () => {
       .find((e) => /trust/i.test(e.getAttribute('aria-label') ?? ''));
     expect(chart).toBeDefined();
     expect(chart!.getAttribute('aria-label')).toMatch(/11/);
-  });
-
-  it('lists the other missions with their grades', () => {
-    const { view } = setup();
-    expect(view.otherMissions).toHaveLength(3);
-    for (const o of view.otherMissions) {
-      const el = screen.getByText(o.mission.title, { exact: false });
-      expect(el).toBeInTheDocument();
-      const row = el.closest('li, tr, div') as HTMLElement;
-      expect(row.textContent).toContain(o.grade);
-    }
   });
 
   it('lists the averages', () => {

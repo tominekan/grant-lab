@@ -4,7 +4,6 @@ import { schemeConfig } from '../../src/sim/config';
 import {
   hubView,
   ideaViews,
-  missionViews,
   newsItems,
   outcomeView,
   resultsView,
@@ -32,7 +31,7 @@ const atExpose = () => playToScenario(startGame(1), 'eliteExpose')!;
 
 describe('hubView', () => {
   it('mirrors the state', () => {
-    const g = startGame(1, 'fairInclusive');
+    const g = startGame(1);
     const v = hubView(g);
     expect(v.year).toBe(g.world.year);
     expect(v.totalYears).toBe(schemeConfig.game.totalYears);
@@ -41,7 +40,6 @@ describe('hubView', () => {
     expect(v.grantsFunded).toBe(g.grantsFunded);
     expect(v.schemeYearlyCost).toBe(g.schemeCost);
     expect(v.reviewerBlocks).toBe(g.scheme.reviewers.length);
-    expect(v.mission?.id).toBe('fairInclusive');
     expect(v.ideasFound).toBe(g.ideasUnlocked.length);
     expect(v.ideasTotal).toBe(Object.keys(IDEAS).length);
     expect(v.upNext.length).toBeGreaterThan(0);
@@ -126,14 +124,13 @@ describe('outcomeView', () => {
 });
 
 describe('resultsView', () => {
-  const end = playToEnd(startGame(3, 'reliable'));
+  const end = playToEnd(startGame(3));
   const v = resultsView(end);
 
   it('reports the outcome, years and grade', () => {
     expect(v.outcome).toBe(end.ended);
     expect(v.yearsPlayed).toBe(end.world.history.length);
     expect(v.totalYears).toBe(schemeConfig.game.totalYears);
-    expect(v.mission.id).toBe('reliable');
     expect(v.grade).toMatch(/^[A-DF][+-]?$/);
     expect(v.rank.length).toBeGreaterThan(0);
     expect(v.grantsFunded).toBe(end.grantsFunded);
@@ -145,32 +142,9 @@ describe('resultsView', () => {
     expect(v.trustSeries[v.trustSeries.length - 1]).toBe(end.publicTrust);
   });
 
-  it('grades the other three missions', () => {
-    expect(v.otherMissions).toHaveLength(3);
-    expect(v.otherMissions.map((o) => o.mission.id).sort()).toEqual(['boldIdeas', 'fairInclusive', 'fastCheap']);
-    for (const o of v.otherMissions) expect(o.grade).toMatch(/^[A-DF][+-]?$/);
-  });
-
   it('lists the idea collection and averages', () => {
     expect(v.ideas.filter((i) => i.unlocked)).toHaveLength(end.ideasUnlocked.length);
     expect(v.averages.length).toBeGreaterThan(0);
-  });
-});
-
-describe('missionViews', () => {
-  const views = missionViews(startGame(1));
-
-  it('has the four missions', () => {
-    expect(views.map((m) => m.id).sort()).toEqual(['boldIdeas', 'fairInclusive', 'fastCheap', 'reliable']);
-  });
-
-  it('weights are 1-3 pips and nothing is labelled Trustworthiness', () => {
-    for (const m of views) {
-      expect(m.weights.length).toBeGreaterThan(0);
-      for (const w of m.weights) expect([1, 2, 3]).toContain(w.pips);
-    }
-    expect(JSON.stringify(views)).not.toMatch(/trustworthiness/i);
-    expect(views.some((m) => m.weights.some((w) => w.label === 'Public trust'))).toBe(true);
   });
 });
 

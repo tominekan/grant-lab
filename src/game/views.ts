@@ -6,7 +6,6 @@
  * Money is whole dollars (format with formatMoney from src/components/format.ts).
  */
 import type { ReviewerType } from '../sim/config';
-import type { Mission } from './state';
 
 export interface IdeaCardView {
   id: string;
@@ -17,20 +16,9 @@ export interface IdeaCardView {
   unlocked: boolean;
 }
 
-export interface MissionView {
-  id: Mission;
-  /** Roman numeral, e.g. "I." */
-  numeral: string;
-  title: string;
-  description: string;
-  /** What the grade weighs, 1–3 pips each. */
-  weights: { label: string; pips: 1 | 2 | 3 }[];
-}
-
 export interface HubView {
   year: number;
   totalYears: number;
-  mission: MissionView | null;
   publicTrust: number;
   budget: number;
   /** Forecast cost of the current scheme for one year, for the split budget bar. */
@@ -125,15 +113,12 @@ export interface ResultsView {
   outcome: 'won' | 'lost';
   yearsPlayed: number;
   totalYears: number;
-  mission: MissionView;
   /** Letter grade, e.g. "B+" */
   grade: string;
   /** e.g. "Trusted Institution" */
   rank: string;
   /** Public trust at the end of each year played, starting with the opening value. */
   trustSeries: number[];
-  /** The same run graded under each of the other missions. */
-  otherMissions: { mission: MissionView; grade: string }[];
   /** Averages over the years played, 1–10. */
   averages: { label: string; value: number }[];
   grantsFunded: number;

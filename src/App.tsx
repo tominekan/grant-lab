@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useReducer } from 'react';
+import { useEffect, useReducer } from 'react';
 import { IDEAS } from './content/ideas';
 import {
   hubView,
   ideaViews,
-  missionViews,
   newsItems,
   outcomeView,
   resultsView,
@@ -14,7 +13,6 @@ import { loadGame, reducer, saveGame } from './game/state';
 import { HowTo } from './screens/HowTo';
 import { Hub } from './screens/Hub';
 import { IdeaCollection } from './screens/IdeaCollection';
-import { MissionSelect } from './screens/MissionSelect';
 import { Newsroom } from './screens/Newsroom';
 import { Outcome } from './screens/Outcome';
 import { Results } from './screens/Results';
@@ -36,32 +34,23 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [state.screen]);
 
-  const missions = useMemo(() => missionViews(), []);
   const ideasTotal = Object.keys(IDEAS).length;
   const toHub = () => dispatch({ type: 'goTo', screen: 'hub' });
   const newGame = () => {
     dispatch({ type: 'restart' });
-    dispatch({ type: 'goTo', screen: 'mission' });
+    dispatch({ type: 'start' });
   };
 
   switch (state.screen) {
     case 'title':
       return (
         <Title
-          canContinue={state.mission !== null && state.ended === null}
+          canContinue={state.started && state.ended === null}
           continueYear={state.world.year}
           ideasFound={state.ideasUnlocked.length}
           ideasTotal={ideasTotal}
           onNewGame={newGame}
           onContinue={toHub}
-        />
-      );
-    case 'mission':
-      return (
-        <MissionSelect
-          missions={missions}
-          onStart={(mission) => dispatch({ type: 'chooseMission', mission })}
-          onBack={() => dispatch({ type: 'goTo', screen: 'title' })}
         />
       );
     case 'hub':

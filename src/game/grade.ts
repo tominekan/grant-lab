@@ -1,6 +1,5 @@
 import { schemeConfig } from '../sim/config';
 import type { YearRecord } from '../sim/world';
-import type { Mission } from './state';
 
 export interface GradeInput {
   history: YearRecord[];
@@ -20,7 +19,7 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const rise = (value: number, worst: number, best: number) => clamp01((value - worst) / (best - worst));
 
-/** How well the run did on each thing a mission can weigh, each 0–1. */
+/** How well the run did on each thing the grade weighs, each 0–1. */
 export function runScores(run: Pick<GradeInput, 'history' | 'trustHistory'>) {
   return {
     speed: rise(mean(run.history.map((r) => r.weeks)), G.worstWeeks, G.bestWeeks),
@@ -31,9 +30,9 @@ export function runScores(run: Pick<GradeInput, 'history' | 'trustHistory'>) {
   };
 }
 
-export function gradeRun(run: GradeInput, mission: Mission): Grade {
+export function gradeRun(run: GradeInput): Grade {
   const scores = runScores(run);
-  const weights = schemeConfig.missions[mission].weights;
+  const weights = G.weights;
   let total = 0;
   let sum = 0;
   for (const key of Object.keys(weights) as (keyof typeof weights)[]) {

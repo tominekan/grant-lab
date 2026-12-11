@@ -8,11 +8,8 @@ import type { LimboSlice } from './limboScenarios';
 import { chooseOption, estimateCost, finishOutcome, startYear, type CurrentScenario, type LastOutcome } from './loop';
 import type { NewsItem } from './views';
 
-export type Mission = 'fastCheap' | 'reliable' | 'boldIdeas' | 'fairInclusive';
-
 export type Screen =
   | 'title'
-  | 'mission'
   | 'hub'
   | 'scheme'
   | 'howTo'
@@ -24,16 +21,17 @@ export type Screen =
   | 'results';
 
 const SCREENS: Screen[] = [
-  'title', 'mission', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom', 'scenario', 'outcome', 'results',
+  'title', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom', 'scenario', 'outcome', 'results',
 ];
 
 /** Screens `goTo` may open: the ones that need no scenario or outcome data behind them. */
-const NAVIGABLE: Screen[] = ['title', 'mission', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom'];
+const NAVIGABLE: Screen[] = ['title', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom'];
 
 /** The current year is `world.year`. Money is in whole dollars. */
 export interface GameState extends LimboSlice {
   screen: Screen;
-  mission: Mission | null;
+  /** True once the player has pressed New game; the title screen then offers Continue. */
+  started: boolean;
   seed: number;
   /** Public trust at the end of each year played. */
   trustHistory: number[];
@@ -52,7 +50,7 @@ export function newGame(seed = Date.now()): GameState {
   const world = newWorld();
   return {
     screen: 'title',
-    mission: null,
+    started: false,
     seed,
     world,
     publicTrust: schemeConfig.game.startingTrust,
@@ -73,7 +71,7 @@ export function newGame(seed = Date.now()): GameState {
 }
 
 export type Action =
-  | { type: 'chooseMission'; mission: Mission }
+  | { type: 'start' }
   | { type: 'goTo'; screen: Screen }
   | { type: 'saveScheme'; scheme: Scheme }
   | { type: 'next' }
@@ -83,8 +81,8 @@ export type Action =
 
 export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
-    case 'chooseMission':
-      return { ...state, mission: action.mission, screen: 'hub' };
+    case 'start':
+      return { ...state, started: true, screen: 'hub' };
     case 'goTo':
       return NAVIGABLE.includes(action.screen) ? { ...state, screen: action.screen } : state;
     case 'saveScheme': {
@@ -108,7 +106,7 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-const SAVE_KEY = 'grant-lab-save-v3';
+const SAVE_KEY = 'grant-lab-save-v4';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -120,7 +118,7 @@ function looksLikeGameState(x: unknown): x is GameState {
   const scheme = x.scheme;
   return (
     SCREENS.includes(x.screen as Screen) &&
-    (x.mission === null || (typeof x.mission === 'string' && x.mission in schemeConfig.missions)) &&
+    typeof x.started === 'boolean' &&
     isNum(x.seed) &&
     isObject(world) &&
     isNum(world.year) &&

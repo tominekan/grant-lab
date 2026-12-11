@@ -120,7 +120,7 @@ export function HowTo({ onBack }: { onBack: () => void }) {
         <div className="rules">
           <div className="rules__cell">
             <span className="label">How you win</span>
-            <p>Finish ten years. Your grade weighs each stat by the mission you chose.</p>
+            <p>Finish ten years. Your grade weighs quality, diversity of ideas and public trust most, then speed and cost.</p>
           </div>
           <div className="rules__cell">
             <span className="label">How you lose</span>

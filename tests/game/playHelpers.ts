@@ -1,9 +1,9 @@
-import { newGame, reducer, type Action, type GameState, type Mission } from '../../src/game/state';
+import { newGame, reducer, type Action, type GameState } from '../../src/game/state';
 
 export const run = (s: GameState, ...actions: Action[]): GameState => actions.reduce(reducer, s);
 
-export function startGame(seed = 1, mission: Mission = 'reliable'): GameState {
-  return reducer(newGame(seed), { type: 'chooseMission', mission });
+export function startGame(seed = 1): GameState {
+  return reducer(newGame(seed), { type: 'start' });
 }
 
 /**

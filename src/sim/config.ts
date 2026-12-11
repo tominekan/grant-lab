@@ -125,36 +125,10 @@ export const schemeConfig = {
     baseSeed: 500,
   },
 
-  /** Each mission sets what the final grade weighs (1–3 pips, shown on the mission card). */
-  missions: {
-    fastCheap: {
-      numeral: 'I.',
-      title: 'Fast & cheap',
-      description: 'Decide quickly and keep review costs low, so more money reaches research.',
-      weights: { speed: 3, cost: 3, quality: 1, diversity: 1, trust: 1 },
-    },
-    reliable: {
-      numeral: 'II.',
-      title: 'Reliable',
-      description: 'Avoid funding work that turns out to be wrong or useless.',
-      weights: { speed: 1, cost: 1, quality: 3, diversity: 1, trust: 2 },
-    },
-    boldIdeas: {
-      numeral: 'III.',
-      title: 'Bold ideas',
-      description: 'Take chances on risky, unusual proposals that experts might pass over.',
-      weights: { speed: 1, cost: 1, quality: 1, diversity: 3, trust: 1 },
-    },
-    fairInclusive: {
-      numeral: 'IV.',
-      title: 'Fair & inclusive',
-      description: 'Spread funding widely, so the people who get funded look like the people who applied, and keep the public on side.',
-      weights: { speed: 1, cost: 1, quality: 1, diversity: 2, trust: 3 },
-    },
-  },
-
   /** How yearly records become a 0–100 score and a letter. */
   grade: {
+    /** How much each stat counts toward the final grade (relative weights). */
+    weights: { speed: 1, cost: 1, quality: 2, diversity: 2, trust: 2 },
     /** Speed score: 1 at bestWeeks or faster, 0 at worstWeeks or slower. */
     bestWeeks: 4,
     worstWeeks: 30,

@@ -6,12 +6,9 @@ import { playToEnd, playToScenario, run, startGame, step } from './playHelpers';
 const snapshot = <T,>(x: T): T => structuredClone(x);
 
 describe('game config', () => {
-  it('has the game constants and four missions', () => {
+  it('has the game constants and one grade weighting', () => {
     expect(schemeConfig.game).toEqual({ totalYears: 10, startingTrust: 70 });
-    expect(Object.keys(schemeConfig.missions).sort()).toEqual(['boldIdeas', 'fairInclusive', 'fastCheap', 'reliable']);
-    for (const m of Object.values(schemeConfig.missions)) {
-      expect(Object.keys(m.weights).sort()).toEqual(['cost', 'diversity', 'quality', 'speed', 'trust']);
-    }
+    expect(Object.keys(schemeConfig.grade.weights).sort()).toEqual(['cost', 'diversity', 'quality', 'speed', 'trust']);
   });
 });
 
@@ -33,10 +30,11 @@ describe('new game and navigation', () => {
     expect(g.schemeCost).toBeGreaterThan(0);
   });
 
-  it('chooseMission goes to the hub; goTo switches screens', () => {
-    const g = startGame(1, 'boldIdeas');
+  it('start goes to the hub and marks the game started; goTo switches screens', () => {
+    expect(newGame(1).started).toBe(false);
+    const g = startGame(1);
     expect(g.screen).toBe('hub');
-    expect(g.mission).toBe('boldIdeas');
+    expect(g.started).toBe(true);
     for (const screen of ['scheme', 'howTo', 'reviewers', 'ideas', 'newsroom'] as const) {
       expect(reducer(g, { type: 'goTo', screen }).screen).toBe(screen);
     }

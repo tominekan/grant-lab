@@ -7,12 +7,11 @@ import { costDisplay, speedDisplay } from '../sim/simulate';
 import { gradeRun } from './grade';
 import { LIMBO_SCENARIOS, nextLimboScenario, poolShareSeries } from './limboScenarios';
 import { choiceCost } from './loop';
-import type { GameState, Mission } from './state';
+import type { GameState } from './state';
 import type {
   ChartSpec,
   HubView,
   IdeaCardView,
-  MissionView,
   NewsItem,
   OutcomeView,
   ResultsView,
@@ -22,33 +21,9 @@ import type {
 } from './views';
 
 const { totalYears } = schemeConfig.game;
-const MISSION_ORDER: Mission[] = ['fastCheap', 'reliable', 'boldIdeas', 'fairInclusive'];
-const WEIGHT_LABELS = {
-  speed: 'Speed',
-  cost: 'Cost',
-  quality: 'Quality',
-  diversity: 'Diversity of ideas',
-  trust: 'Public trust',
-} as const;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const QUIET = 'A quiet year, as far as anyone knows.';
-
-function missionView(id: Mission): MissionView {
-  const m = schemeConfig.missions[id];
-  return {
-    id,
-    numeral: m.numeral,
-    title: m.title,
-    description: m.description,
-    weights: (Object.keys(WEIGHT_LABELS) as (keyof typeof WEIGHT_LABELS)[]).map((k) => ({
-      label: WEIGHT_LABELS[k],
-      pips: m.weights[k] as 1 | 2 | 3,
-    })),
-  };
-}
-
-export const missionViews = (_state?: GameState): MissionView[] => MISSION_ORDER.map(missionView);
 
 function ideaView(id: keyof typeof IDEAS, unlocked: boolean): IdeaCardView {
   const i = IDEAS[id];
@@ -94,7 +69,6 @@ export function hubView(state: GameState): HubView {
   return {
     year: state.world.year,
     totalYears,
-    mission: state.mission ? missionView(state.mission) : null,
     publicTrust: state.publicTrust,
     budget: state.budget,
     schemeYearlyCost: state.schemeCost,
@@ -264,24 +238,18 @@ export function outcomeView(state: GameState): OutcomeView {
 }
 
 export function resultsView(state: GameState): ResultsView {
-  const mission: Mission = state.mission ?? 'reliable';
   const ended = state.ended ?? (state.publicTrust > 0 ? 'won' : 'lost');
   const run = { history: state.world.history, trustHistory: state.trustHistory, ended };
-  const g = gradeRun(run, mission);
+  const g = gradeRun(run);
   const hist = state.world.history;
   const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   return {
     outcome: ended,
     yearsPlayed: hist.length,
     totalYears,
-    mission: missionView(mission),
     grade: g.letter,
     rank: g.rank,
     trustSeries: [schemeConfig.game.startingTrust, ...state.trustHistory],
-    otherMissions: MISSION_ORDER.filter((m) => m !== mission).map((m) => ({
-      mission: missionView(m),
-      grade: gradeRun(run, m).letter,
-    })),
     averages: [
       { label: 'Speed', value: speedDisplay(mean(hist.map((r) => r.weeks))) },
       { label: 'Cost', value: costDisplay(mean(hist.map((r) => r.cost)), schemeConfig.budget.yearlyIncome) },

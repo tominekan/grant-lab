@@ -139,7 +139,6 @@ export function Hub({
         <h1 className="top-header__name">Grant Lab</h1>
         <span className="label top-header__hide-sm">The Open Science Fund</span>
         <span className="top-header__spacer" />
-        {view.mission && <span className="mission-badge">Mission · {view.mission.title}</span>}
         <div className="year-box">
           <span className="label">
             Year {view.year} of {view.totalYears}

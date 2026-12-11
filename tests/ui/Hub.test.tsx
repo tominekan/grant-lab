@@ -56,13 +56,10 @@ describe('Hub stats', () => {
     expect(screen.getByText('10')).toBeInTheDocument();
   });
 
-  it('shows the mission badge title, and copes with no mission', () => {
-    const { unmount } = setup();
-    expect(screen.getByText(/bold ideas/i)).toBeInTheDocument();
-    unmount();
-    setup({ mission: null });
+  it('shows the year and no mission badge', () => {
+    setup();
     expect(screen.getByText(/year 3 of 10/i)).toBeInTheDocument();
-    expect(screen.queryByText(/bold ideas/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/mission/i)).not.toBeInTheDocument();
   });
 
   it('shows last-year summary only when present', () => {

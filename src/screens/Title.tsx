@@ -79,7 +79,7 @@ export function Title({ canContinue, continueYear, ideasFound, ideasTotal, onNew
         </section>
       </div>
       <div className="title-foot label">
-        <span>Four missions to choose from</span>
+        <span>14 ideas to collect</span>
         <span>10 years · about 20 minutes</span>
       </div>
     </div>

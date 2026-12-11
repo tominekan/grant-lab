@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gradeRun } from '../../src/game/grade';
-import type { Mission } from '../../src/game/state';
+import { schemeConfig } from '../../src/sim/config';
 import type { YearRecord } from '../../src/sim/world';
 
 const rec = (year: number, over: Partial<YearRecord> = {}): YearRecord => ({
@@ -29,66 +29,62 @@ const run = (over: Partial<YearRecord> = {}, trust = 70, ended: 'won' | 'lost' =
 
 const LETTER = /^(A\+|A|A-|B\+|B|B-|C\+|C|C-|D\+|D|D-|F)$/;
 const ORDER = ['F', 'D-', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+'];
-const missions: Mission[] = ['fastCheap', 'reliable', 'boldIdeas', 'fairInclusive'];
 
 describe('gradeRun', () => {
   it('returns a 0-100 score, a letter and a rank', () => {
-    for (const m of missions) {
-      const g = gradeRun(run(), m);
-      expect(g.score).toBeGreaterThanOrEqual(0);
-      expect(g.score).toBeLessThanOrEqual(100);
-      expect(g.letter).toMatch(LETTER);
-      expect(g.rank.length).toBeGreaterThan(0);
-    }
+    const g = gradeRun(run());
+    expect(g.score).toBeGreaterThanOrEqual(0);
+    expect(g.score).toBeLessThanOrEqual(100);
+    expect(g.letter).toMatch(LETTER);
+    expect(g.rank.length).toBeGreaterThan(0);
   });
 
   it('letters rise with score', () => {
-    const lo = gradeRun(run({ quality: 2, diversity: 2 }, 20), 'reliable');
-    const hi = gradeRun(run({ quality: 9, diversity: 9 }, 90), 'reliable');
+    const lo = gradeRun(run({ quality: 2, diversity: 2 }, 20));
+    const hi = gradeRun(run({ quality: 9, diversity: 9 }, 90));
     expect(hi.score).toBeGreaterThan(lo.score);
     expect(ORDER.indexOf(hi.letter)).toBeGreaterThan(ORDER.indexOf(lo.letter));
   });
 
-  it('better quality raises the score of a reliable mission', () => {
-    const a = gradeRun(run({ quality: 4 }), 'reliable').score;
-    const b = gradeRun(run({ quality: 8 }), 'reliable').score;
+  it('better quality raises the score', () => {
+    const a = gradeRun(run({ quality: 4 })).score;
+    const b = gradeRun(run({ quality: 8 })).score;
     expect(b).toBeGreaterThan(a);
   });
 
   it('higher public trust raises the score', () => {
-    expect(gradeRun(run({}, 90), 'reliable').score).toBeGreaterThan(gradeRun(run({}, 40), 'reliable').score);
+    expect(gradeRun(run({}, 90)).score).toBeGreaterThan(gradeRun(run({}, 40)).score);
   });
 
-  it('diversity matters more for bold-ideas and fair-inclusive than for reliable', () => {
-    const gain = (m: Mission) => gradeRun(run({ diversity: 9 }), m).score - gradeRun(run({ diversity: 3 }), m).score;
-    expect(gain('boldIdeas')).toBeGreaterThan(gain('reliable'));
-    expect(gain('fairInclusive')).toBeGreaterThan(gain('reliable'));
+  it('better diversity raises the score', () => {
+    expect(gradeRun(run({ diversity: 9 })).score).toBeGreaterThan(gradeRun(run({ diversity: 3 })).score);
   });
 
-  it('speed and cost matter more for fast-and-cheap than for reliable', () => {
-    const lean = run({ weeks: 4, cost: 3000 });
-    const heavy = run({ weeks: 30, cost: 15000 });
-    const gap = (m: Mission) => gradeRun(lean, m).score - gradeRun(heavy, m).score;
-    expect(gap('fastCheap')).toBeGreaterThan(gap('reliable'));
+  it('a faster, cheaper scheme scores higher', () => {
+    expect(gradeRun(run({ weeks: 4, cost: 3000 })).score).toBeGreaterThan(gradeRun(run({ weeks: 30, cost: 15000 })).score);
   });
 
-  it('the same run can score differently under different missions', () => {
-    const lopsided = run({ quality: 9, diversity: 2, weeks: 30, cost: 15000 });
-    const scores = new Set(missions.map((m) => gradeRun(lopsided, m).score));
-    expect(scores.size).toBeGreaterThan(1);
+  it('quality, diversity and trust count more than speed and cost', () => {
+    const base = gradeRun(run()).score;
+    const betterQuality = gradeRun(run({ quality: 10 })).score - base;
+    const betterSpeed = gradeRun(run({ weeks: 4 })).score - gradeRun(run({ weeks: 30 })).score;
+    expect(betterQuality).toBeGreaterThan(0);
+    expect(betterSpeed).toBeGreaterThan(0);
+    const w = schemeConfig.grade.weights;
+    expect(w.quality).toBeGreaterThan(w.speed);
+    expect(w.diversity).toBeGreaterThan(w.cost);
+    expect(w.trust).toBeGreaterThan(w.speed);
   });
 
   it('a lost game never grades above D', () => {
     const perfect = run({ quality: 10, diversity: 10, weeks: 2, cost: 1000 }, 100, 'lost');
-    for (const m of missions) {
-      const g = gradeRun(perfect, m);
-      expect(ORDER.indexOf(g.letter)).toBeLessThanOrEqual(ORDER.indexOf('D'));
-    }
+    const g = gradeRun(perfect);
+    expect(ORDER.indexOf(g.letter)).toBeLessThanOrEqual(ORDER.indexOf('D'));
   });
 
   it('copes with a game lost after only a few years', () => {
     const short = { history: [rec(1), rec(2)], trustHistory: [40, 0], ended: 'lost' as const };
-    const g = gradeRun(short, 'reliable');
+    const g = gradeRun(short);
     expect(g.letter).toMatch(LETTER);
     expect(Number.isFinite(g.score)).toBe(true);
   });

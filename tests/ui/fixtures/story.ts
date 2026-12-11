@@ -1,6 +1,5 @@
 import type {
   IdeaCardView,
-  MissionView,
   OutcomeView,
   ResultsView,
   ScenarioView,
@@ -15,17 +14,6 @@ export function ideaCardView(over: Partial<IdeaCardView> = {}): IdeaCardView {
     unlocked: true,
     ...over,
   };
-}
-
-export function missionView(over: Partial<MissionView> = {}): MissionView {
-  return {
-    id: 'boldIdeas',
-    numeral: 'III.',
-    title: 'Bold ideas',
-    description: 'Back risky, original work.',
-    weights: [{ label: 'Diversity of ideas', pips: 3 }],
-    ...over,
-  } as MissionView;
 }
 
 export function scenarioView(over: Partial<ScenarioView> = {}): ScenarioView {
@@ -96,7 +84,6 @@ export function outcomeView(over: Partial<OutcomeView> = {}): OutcomeView {
   };
 }
 
-const TITLES = ['Fast & cheap', 'Reliable', 'Fair & inclusive'];
 
 export function resultsView(over: Partial<ResultsView> = {}): ResultsView {
   const ideas: IdeaCardView[] = Array.from({ length: 14 }, (_, i) =>
@@ -112,15 +99,9 @@ export function resultsView(over: Partial<ResultsView> = {}): ResultsView {
     outcome: 'won',
     yearsPlayed: 10,
     totalYears: 10,
-    mission: missionView(),
     grade: 'A−',
     rank: 'Trusted Editor',
     trustSeries: [60, 62, 65, 63, 66, 70, 72, 75, 77, 79, 81],
-    otherMissions: [
-      { mission: missionView({ id: 'fastCheap', numeral: 'I.', title: TITLES[0] }), grade: 'B' },
-      { mission: missionView({ id: 'reliable', numeral: 'II.', title: TITLES[1] }), grade: 'C+' },
-      { mission: missionView({ id: 'fairInclusive', numeral: 'IV.', title: TITLES[2] }), grade: 'D' },
-    ],
     averages: [
       { label: 'Speed', value: 7 },
       { label: 'Cost', value: 5 },

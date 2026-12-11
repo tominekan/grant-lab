@@ -1,72 +1,13 @@
-import type { HubView, IdeaCardView, MissionView, NewsItem, ReviewerTypeView } from '../../../src/game/views';
+import type { HubView, IdeaCardView, NewsItem, ReviewerTypeView } from '../../../src/game/views';
 
 const UNDERREP_TIP =
   'Reviewers from outside the usual elite institutions. They are just as accurate as their mainstream counterparts. ' +
   'They cost a little more only because there are fewer of them to recruit.';
 
-export function missionViews(overrides: Partial<MissionView>[] = []): MissionView[] {
-  const base: MissionView[] = [
-    {
-      id: 'fastCheap',
-      numeral: 'I.',
-      title: 'Fast & cheap',
-      description: 'Decide quickly and keep review costs low, so more money reaches research.',
-      weights: [
-        { label: 'Speed', pips: 3 },
-        { label: 'Cost', pips: 3 },
-        { label: 'Quality', pips: 1 },
-        { label: 'Diversity of ideas', pips: 1 },
-        { label: 'Public trust', pips: 1 },
-      ],
-    },
-    {
-      id: 'reliable',
-      numeral: 'II.',
-      title: 'Reliable',
-      description: 'Avoid funding work that turns out to be wrong or useless.',
-      weights: [
-        { label: 'Speed', pips: 1 },
-        { label: 'Cost', pips: 1 },
-        { label: 'Quality', pips: 3 },
-        { label: 'Diversity of ideas', pips: 1 },
-        { label: 'Public trust', pips: 1 },
-      ],
-    },
-    {
-      id: 'boldIdeas',
-      numeral: 'III.',
-      title: 'Bold ideas',
-      description: 'Take chances on risky, unusual proposals that experts might pass over.',
-      weights: [
-        { label: 'Speed', pips: 1 },
-        { label: 'Cost', pips: 1 },
-        { label: 'Quality', pips: 1 },
-        { label: 'Diversity of ideas', pips: 3 },
-        { label: 'Public trust', pips: 1 },
-      ],
-    },
-    {
-      id: 'fairInclusive',
-      numeral: 'IV.',
-      title: 'Fair & inclusive',
-      description: 'Spread funding widely and give affected communities a real say.',
-      weights: [
-        { label: 'Speed', pips: 1 },
-        { label: 'Cost', pips: 1 },
-        { label: 'Quality', pips: 1 },
-        { label: 'Diversity of ideas', pips: 2 },
-        { label: 'Public trust', pips: 3 },
-      ],
-    },
-  ];
-  return base.map((m, i) => ({ ...m, ...(overrides[i] ?? {}) }));
-}
-
 export function hubView(overrides: Partial<HubView> = {}): HubView {
   return {
     year: 3,
     totalYears: 10,
-    mission: missionViews()[2],
     publicTrust: 72,
     budget: 14000,
     schemeYearlyCost: 8000,

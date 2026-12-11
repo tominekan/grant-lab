@@ -118,8 +118,6 @@
 .results__headline,
 .results__rank,
 .results__blurb,
-.results__chip,
-.missions__row > span:first-child,
 .mini-card__title,
 .mini-card__text,
 .bar-chart__label {
@@ -520,14 +518,6 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.results__chip {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--navy);
-  border: 1px solid var(--navy);
-  padding: 3px 7px;
-}
 .results__grid {
   flex: 1;
   display: grid;
@@ -665,37 +655,6 @@
   font-size: 26px;
   font-weight: 500;
   color: var(--ink);
-}
-.missions__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.missions__row {
-  display: flex;
-  justify-content: space-between;
-  padding: 7px 8px;
-  border-bottom: 1px solid var(--rule);
-}
-.missions__row--yours {
-  background: var(--navy-tint);
-}
-.missions__row:last-child {
-  border-bottom: 1.5px solid var(--ink);
-}
-.missions__yours {
-  color: var(--muted);
-}
-.missions__grade {
-  font-weight: 600;
-}
-.missions__note {
-  margin: 0;
-  padding-top: 8px;
-  font-family: var(--font-serif);
-  font-size: 14px;
-  font-style: italic;
-  color: var(--muted);
 }
 .trustchart {
   display: flex;

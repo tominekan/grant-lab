@@ -26,16 +26,16 @@ Implications for the build:
 - **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars.
 - **Each scenario has exactly two choices.** For example: redesign the process, or say nothing.
 - **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it opens a forecast dialog that shows each stat now vs. after the change, plus budget left. The dialog has two buttons: Keep editing, and Confirm and return to hub. There is no extra text below the forecast table.
-- **Lose condition:** public trust reaches 0 and the foundation closes. **Win:** finish 10 years. The final grade weighs stats according to the player's chosen mission.
+- **Lose condition:** public trust reaches 0 and the foundation closes. **Win:** finish 10 years. The final grade uses one fixed weighting (`schemeConfig.grade.weights`: quality, diversity and public trust ×2; speed and cost ×1). There is no mission choice (the mission-select screen was removed on purpose).
 - **Responding to criticism must not always cost trust.** A real redesign can dip public trust briefly but raises it over time. Saying nothing or making a token fix looks fine at first, then backfires later. This asymmetry is the core lesson of the game.
 
 ## Game loop
 
-1. (Optional) Title screen → choose a mission: Fast & cheap / Reliable / Bold ideas / Fair & inclusive. The mission sets the scoring weights.
+1. Title screen → **New game** goes straight to the hub.
 2. **Hub**: shows stats and menu. Tiles: Edit Scheme (large), Reviewers, Idea Collection, Newsroom, How to Play. The bottom bar previews the next scenario; **Next** starts it.
 3. **Scenario** (full page): a newspaper clipping (fictional paper: "The Daily Ledger") with a small chart, then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
 4. **Outcome** (full page): a stamp, the next-morning headline, changes to each stat, and often a **New idea unlocked** card. **Next** returns to the hub.
-5. Repeat for 10 years, then show the final results: grade, rank, a public-trust chart over the 10 years, "same system, other missions" grades, and the idea collection.
+5. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the idea collection.
 
 The foundation's name in the mockups is "The Open Science Fund" (a placeholder).
 
@@ -238,7 +238,7 @@ The design canvas (Claude Design) is at https://claude.ai/artifact/MShRf3c3gLtEy
 - `HEvent.dc.html`: scenario
 - `HResult.dc.html`: outcome
 
-The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) are earlier explorations. Use them only for reference. For example, the Research Journal flow has the mission-select screen and the final-results screen in this style.
+The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) are earlier explorations. Use them only for reference. For example, the Research Journal flow has the final-results screen in this style (ignore its mission-select screen).
 
 ## Tech stack (settled)
 

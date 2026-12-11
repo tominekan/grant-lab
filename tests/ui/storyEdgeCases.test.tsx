@@ -222,14 +222,9 @@ describe('Results edge cases', () => {
     expect(screen.getByRole('heading', { name: 'Ideas collected' })).toBeInTheDocument();
   });
 
-  it('handles very long rank and mission names', () => {
-    render(
-      <Results
-        view={resultsView({ rank: LONG, mission: { ...resultsView().mission, title: LONG } })}
-        onPlayAgain={vi.fn()}
-      />,
-    );
-    expect(screen.getAllByText(LONG).length).toBeGreaterThanOrEqual(2);
+  it('handles a very long rank name', () => {
+    render(<Results view={resultsView({ rank: LONG })} onPlayAgain={vi.fn()} />);
+    expect(screen.getAllByText(LONG).length).toBeGreaterThanOrEqual(1);
   });
 
   it('play again button is a real button with a name', () => {

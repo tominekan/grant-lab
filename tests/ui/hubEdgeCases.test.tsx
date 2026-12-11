@@ -5,13 +5,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Hub } from '../../src/screens/Hub';
 import { Title } from '../../src/screens/Title';
-import { MissionSelect } from '../../src/screens/MissionSelect';
 import { HowTo } from '../../src/screens/HowTo';
 import { Reviewers } from '../../src/screens/Reviewers';
 import { IdeaCollection } from '../../src/screens/IdeaCollection';
 import { Newsroom } from '../../src/screens/Newsroom';
 import type { HubView, IdeaCardView, NewsItem } from '../../src/game/views';
-import { hasEmoji, hubView, ideaViews, missionViews, newsItems, reviewerTypeViews } from './fixtures/hub';
+import { hasEmoji, hubView, ideaViews, newsItems, reviewerTypeViews } from './fixtures/hub';
 
 function setup(over: Partial<HubView> = {}) {
   const props = { onNext: vi.fn(), onOpen: vi.fn(), onRestart: vi.fn() };
@@ -111,19 +110,11 @@ describe('Hub numbers at the extremes', () => {
     expect(full.container.textContent).toMatch(/14\s*\/\s*14/);
   });
 
-  it('copes with a very long mission title and teaser', () => {
-    const long = 'Z'.repeat(200);
-    const mission = { ...missionViews()[0], title: long };
+  it('copes with a very long teaser', () => {
     const upNext = 'A very long teaser '.repeat(30);
-    setup({ mission, upNext });
-    expect(screen.getByText(`Mission · ${long}`)).toBeInTheDocument();
+    setup({ upNext });
     expect(screen.getByText(upNext.trim())).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
-  });
-
-  it('works without a mission', () => {
-    setup({ mission: null });
-    expect(screen.queryByText(/mission ·/i)).toBeNull();
   });
 
   it('uses singular wording for one reviewer block and handles zero', () => {
@@ -236,7 +227,6 @@ describe('Headings: one h1 per screen, no skipped levels', () => {
   const noop = () => {};
   const screens: [string, () => ReturnType<typeof render>][] = [
     ['Title', () => render(<Title canContinue ideasFound={0} ideasTotal={14} continueYear={2} onNewGame={noop} onContinue={noop} />)],
-    ['MissionSelect', () => render(<MissionSelect missions={missionViews()} onStart={noop} onBack={noop} />)],
     ['Hub', () => render(<Hub view={hubView()} onNext={noop} onOpen={noop} onRestart={noop} />)],
     ['HowTo', () => render(<HowTo onBack={noop} />)],
     ['Reviewers', () => render(<Reviewers types={reviewerTypeViews()} onBack={noop} onEditScheme={noop} />)],
@@ -316,24 +306,6 @@ describe('Other screens at the extremes', () => {
   it('Reviewers copes with an empty type list', () => {
     render(<Reviewers types={[]} onBack={() => {}} onEditScheme={() => {}} />);
     expect(screen.getByRole('button', { name: 'Edit Scheme' })).toBeInTheDocument();
-  });
-
-  it('Mission select keeps Start disabled until a pick, then enables it', async () => {
-    const onStart = vi.fn();
-    render(<MissionSelect missions={missionViews()} onStart={onStart} onBack={() => {}} />);
-    const start = screen.getByRole('button', { name: /start year 1/i });
-    expect(start).toBeDisabled();
-    await userEvent.click(start);
-    expect(onStart).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: /reliable/i }));
-    expect(screen.getByRole('button', { name: /start year 1/i })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: /start year 1/i }));
-    expect(onStart).toHaveBeenCalledWith('reliable');
-  });
-
-  it('Mission select never mentions trustworthiness', () => {
-    const { container } = render(<MissionSelect missions={missionViews()} onStart={() => {}} onBack={() => {}} />);
-    expect(container.textContent).not.toMatch(/trustworth/i);
   });
 });
 
