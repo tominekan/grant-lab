@@ -202,10 +202,11 @@ export function setGrantSlots(s: Scheme, n: number): EditResult {
   return done({ ...s, grantSlots: clamp(Math.round(n), E.minGrantSlots, E.maxGrantSlots) });
 }
 
-export function connectTargets(s: Scheme, from: string, port: Port): string[] {
+/** Blocks a new line from this port could go to (as a line of `kind`, if given). */
+export function connectTargets(s: Scheme, from: string, port: Port, kind?: LineKind): string[] {
   if (columnOf(s, from) === undefined || from === FUNDED_ID) return [];
   const candidates = [POOL_ID, ...s.reviewers.map((r) => r.id), FUNDED_ID];
-  return candidates.filter((to) => connect(s, { from, port, to }).ok);
+  return candidates.filter((to) => connect(s, { from, port, to, kind }).ok);
 }
 
 export function blockWarnings(s: Scheme): Record<string, string[]> {

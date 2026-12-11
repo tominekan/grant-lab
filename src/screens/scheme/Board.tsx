@@ -1,19 +1,27 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { schemeConfig, type ReviewerType } from '../../sim/config';
-import { FUNDED_ID, POOL_ID, type Line, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
-import { connectTargets, maxColumn } from '../../game/schemeEditor';
+import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
+import { connectTargets, maxColumn, setLineKind } from '../../game/schemeEditor';
 import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName, orderBadge } from './labels';
 
 export interface Selection {
   block?: string;
   line?: string;
-  connect?: { from: string; port: Port };
+  /** A port whose "Send to" list is open; `kind` when a line type was dropped on it. */
+  connect?: { from: string; port: Port; kind?: LineKind };
 }
+
+/** What is being dragged from the palette: a reviewer block or a line type. */
+export type Drag = { what: 'block'; type: ReviewerType } | { what: 'line'; kind: LineKind };
 
 interface Props {
   scheme: Scheme;
-  dragging: ReviewerType | null;
+  dragging: Drag | null;
   onDropBlock: (column: number, insert: boolean) => void;
+  /** A line type dropped on an existing line. */
+  onRetypeLine: (lineId: string) => void;
+  /** A line type dropped on a port. */
+  onStartLine: (from: string, port: Port) => void;
   warnings: Record<string, string[]>;
   selection: Selection;
   onSelectBlock: (id: string) => void;
@@ -78,7 +86,7 @@ const DASH: Partial<Record<Line['kind'], string>> = {
   resubmit: '7 4',
 };
 
-export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots }: Props) {
+export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots }: Props) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<Geometry>(EMPTY);
   const [hover, setHover] = useState<string | null>(null);
@@ -155,13 +163,15 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
     };
   }, [remeasure]);
 
-  /** Shared drag-and-drop props for a column (n) or the gap before column n. */
-  const dropProps = (n: number, isGap: boolean) => {
-    const key = `${isGap ? 'gap' : 'col'}${n}`;
+  const blockDrag = dragging?.what === 'block';
+  const lineKind = dragging?.what === 'line' ? dragging.kind : null;
+
+  /** Shared drag-and-drop props for anything on the board that can take a palette drop. */
+  const dropProps = (key: string, accepts: boolean, drop: () => void) => {
     return {
-      className: hover === key ? ' is-drop-over' : '',
+      className: accepts ? ` is-drop-target${hover === key ? ' is-drop-over' : ''}` : '',
       onDragOver: (e: React.DragEvent) => {
-        if (!dragging) return;
+        if (!accepts) return;
         e.preventDefault();
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
         setHover(key);
@@ -171,17 +181,20 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
         setHover((h) => (h === key ? null : h));
       },
       onDrop: (e: React.DragEvent) => {
-        if (!dragging) return;
+        if (!accepts) return;
         e.preventDefault();
         setHover(null);
-        onDropBlock(n, isGap);
+        drop();
       },
     };
   };
   const gapZone = (n: number) => {
-    const { className, ...handlers } = dropProps(n, true);
+    const { className, ...handlers } = dropProps(`gap${n}`, true, () => onDropBlock(n, true));
     return <div className={`se-gap${className}`} data-drop-gap={n} aria-hidden="true" {...handlers} />;
   };
+
+  const lineDrop = (id: string) =>
+    dropProps(`line:${id}`, lineKind !== null && setLineKind(scheme, id, lineKind).ok, () => onRetypeLine(id));
 
   const cols = maxColumn(scheme);
   const columns = Array.from({ length: cols }, (_, i) => scheme.reviewers.filter((r) => r.column === i + 1));
@@ -192,13 +205,16 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
     const label = port === 'out' ? `Connect from ${ownerLabel}` : `Connect from ${ownerLabel} · ${PORT_LABEL[port]}`;
     const active = selection.connect?.from === id && selection.connect.port === port;
     const used = portUsed(id, port);
+    const canStart = lineKind !== null && connectTargets(scheme, id, port, lineKind).length > 0;
+    const { className: dropClass, ...drop } = dropProps(`port:${id}:${port}`, canStart, () => onStartLine(id, port));
     return (
       <button
         key={port}
         type="button"
         aria-label={label}
         aria-pressed={active}
-        className={`se-port se-port--${port}${used ? ' is-used' : ''}${active ? ' is-active' : ''}`}
+        className={`se-port se-port--${port}${used ? ' is-used' : ''}${active ? ' is-active' : ''}${dropClass}`}
+        {...drop}
         onPointerDown={(e) => pressPort(e, id, port)}
         onClick={() => !suppressClick.current && onConnect(id, port)}
       >
@@ -241,7 +257,7 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
   }
 
   return (
-    <div className={`se-board${dragging ? ' se-board--dragging' : ''}${wire ? ' se-board--wiring' : ''}`} tabIndex={-1}>
+    <div className={`se-board${wire ? ' se-board--wiring' : ''}`} tabIndex={-1}>
       <div className="se-board__inner" ref={innerRef}>
         <svg className="se-lines" width={geo.width} height={geo.height} aria-hidden="true">
           <defs>
@@ -251,9 +267,10 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
           </defs>
           {drawn.map(({ line: l, d, arrowTip }) => {
             const color = COLORS[l.kind];
+            const { className: _, ...drop } = lineDrop(l.id);
             return (
               <g key={l.id}>
-                <path d={d} fill="none" stroke="transparent" strokeWidth="14" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} onClick={() => onSelectLine(l.id)} />
+                <path d={d} fill="none" stroke="transparent" strokeWidth="14" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} onClick={() => onSelectLine(l.id)} {...drop} />
                 <path
                   d={d}
                   fill="none"
@@ -268,20 +285,24 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
           })}
           {wireStart && <path className="se-wire" d={`M ${wireStart.x} ${wireStart.y} L ${wire!.at.x} ${wire!.at.y}`} />}
         </svg>
-        {drawn.map(({ line: l, mid, fan }) => (
-          <button
-            key={l.id}
-            type="button"
-            className={`se-linelabel se-linelabel--${l.kind}${selection.line === l.id ? ' is-selected' : ''}`}
-            style={{ left: mid.x, top: mid.y }}
-            aria-label={`${lineName(scheme, l, labels)}, ${lineCaption(l)}`}
-            aria-expanded={selection.line === l.id}
-            onClick={() => onSelectLine(l.id)}
-          >
-            {fan && <span className="se-linelabel__order">{orderBadge(l.order)}</span>}
-            <span>{lineCaption(l)}</span>
-          </button>
-        ))}
+        {drawn.map(({ line: l, mid, fan }) => {
+          const { className: dropClass, ...drop } = lineDrop(l.id);
+          return (
+            <button
+              key={l.id}
+              type="button"
+              className={`se-linelabel se-linelabel--${l.kind}${selection.line === l.id ? ' is-selected' : ''}${dropClass}`}
+              style={{ left: mid.x, top: mid.y }}
+              aria-label={`${lineName(scheme, l, labels)}, ${lineCaption(l)}`}
+              aria-expanded={selection.line === l.id}
+              onClick={() => onSelectLine(l.id)}
+              {...drop}
+            >
+              {fan && <span className="se-linelabel__order">{orderBadge(l.order)}</span>}
+              <span>{lineCaption(l)}</span>
+            </button>
+          );
+        })}
 
         <section className="se-col se-col--fixed">
           <span className="label">Pool</span>
@@ -293,12 +314,12 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
           </div>
         </section>
 
-        {dragging && cols === 0 && gapZone(1)}
+        {blockDrag && cols === 0 && gapZone(1)}
         {columns.map((blocks, i) => {
-          const { className, ...handlers } = dropProps(i + 1, false);
+          const { className, ...handlers } = dropProps(`col${i + 1}`, blockDrag, () => onDropBlock(i + 1, false));
           return (
             <Fragment key={i}>
-              {dragging && gapZone(i + 1)}
+              {blockDrag && gapZone(i + 1)}
               <section className={`se-col${className}`} data-drop-column={i + 1} {...handlers}>
                 <span className="label">Column {i + 1}</span>
                 {blocks.map((r) => (
@@ -317,7 +338,7 @@ export function Board({ scheme, dragging, onDropBlock, warnings, selection, onSe
             </Fragment>
           );
         })}
-        {dragging && cols > 0 && gapZone(cols + 1)}
+        {blockDrag && cols > 0 && gapZone(cols + 1)}
 
         <section className="se-col se-col--fixed">
           <span className="label">Funded</span>

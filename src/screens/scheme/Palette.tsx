@@ -1,4 +1,5 @@
 import { schemeConfig, type ReviewerType } from '../../sim/config';
+import type { Drag } from './Board';
 import { KIND_LABEL } from './labels';
 
 const LEGEND: { kind: keyof typeof KIND_LABEL; note: string }[] = [
@@ -12,7 +13,7 @@ const LEGEND: { kind: keyof typeof KIND_LABEL; note: string }[] = [
 
 interface Props {
   onAdd: (type: ReviewerType) => void;
-  onDragStart: (type: ReviewerType) => void;
+  onDragStart: (drag: Drag) => void;
   onDragEnd: () => void;
 }
 
@@ -40,7 +41,7 @@ export function Palette({ onAdd, onDragStart, onDragEnd }: Props) {
             onDragStart={(e) => {
               e.dataTransfer?.setData('text/plain', type);
               if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
-              onDragStart(type);
+              onDragStart({ what: 'block', type });
             }}
             onDragEnd={onDragEnd}
           >
@@ -55,7 +56,17 @@ export function Palette({ onAdd, onDragStart, onDragEnd }: Props) {
         <span className="label">Line types</span>
         <ul>
           {LEGEND.map((l) => (
-            <li key={l.kind}>
+            <li
+              key={l.kind}
+              draggable
+              title="Drag onto a line to change its type, or onto a port to start one"
+              onDragStart={(e) => {
+                e.dataTransfer?.setData('text/plain', l.kind);
+                if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+                onDragStart({ what: 'line', kind: l.kind });
+              }}
+              onDragEnd={onDragEnd}
+            >
               <span className={`se-swatch se-swatch--${l.kind}`} aria-hidden="true" />
               <span className="se-legend__name">{KIND_LABEL[l.kind]}</span>
               <span className="se-legend__note">{l.note}</span>

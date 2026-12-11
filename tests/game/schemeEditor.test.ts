@@ -537,6 +537,15 @@ describe('connectTargets', () => {
     expect(connectTargets(s, 'r1', 'all')).not.toContain(POOL_ID);
   });
 
+  it('with a line type, only targets that type can reach', () => {
+    const s = twoBlocks();
+    expect(connectTargets(s, 'r1', 'rejected', 'resubmit')).toEqual([POOL_ID]);
+    expect(connectTargets(s, 'r1', 'rejected', 'secondChance')).toEqual(['r2']);
+    expect(connectTargets(s, 'r1', 'accepted', 'secondChance')).toEqual([]);
+    expect(connectTargets(s, POOL_ID, 'out', 'top')).toEqual([]);
+    expect(connectTargets(s, 'r1', 'accepted', 'top').sort()).toEqual([FUNDED_ID, 'r2'].sort());
+  });
+
   it('leaves out targets this port is already connected to', () => {
     expect(connectTargets(twoBlocks(), 'r1', 'all')).not.toContain('r2');
   });

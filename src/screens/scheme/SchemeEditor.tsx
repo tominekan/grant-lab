@@ -1,14 +1,14 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BackButton } from '../../components/BackButton';
 import { formatMoney } from '../../components/format';
-import { applyEdit, blockWarnings, maxColumn, type EditAction } from '../../game/schemeEditor';
+import { applyEdit, blockWarnings, connectTargets, maxColumn, type EditAction } from '../../game/schemeEditor';
 import { forecast, type ForecastResult } from '../../sim/forecast';
 import { makeRng } from '../../sim/rng';
-import { schemeConfig, type ReviewerType } from '../../sim/config';
+import { schemeConfig } from '../../sim/config';
 import { POOL_ID, type Port, type Scheme } from '../../sim/types';
 import { validateScheme } from '../../sim/validate';
 import { playYear, type WorldState } from '../../sim/world';
-import { Board, type Selection } from './Board';
+import { Board, type Drag, type Selection } from './Board';
 import { DiscardDialog } from './DiscardDialog';
 import { ForecastDialog } from './ForecastDialog';
 import { Palette } from './Palette';
@@ -49,7 +49,7 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
   const [messages, setMessages] = useState<string[]>([]);
   const [result, setResult] = useState<Ok | null>(null);
   const [askDiscard, setAskDiscard] = useState(false);
-  const [dragging, setDragging] = useState<ReviewerType | null>(null);
+  const [dragging, setDragging] = useState<Drag | null>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
 
   const deferred = useDeferredValue(draft);
@@ -86,6 +86,9 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
         break;
       case 'connect':
         setSelection({ line: res.id });
+        break;
+      case 'setLineKind':
+        setSelection({ line: action.lineId });
         break;
     }
   };
@@ -175,7 +178,20 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
             scheme={draft}
             dragging={dragging}
             onDropBlock={(column, insert) => {
-              if (dragging) dispatch({ type: 'addReviewer', reviewerType: dragging, column, insertColumn: insert });
+              if (dragging?.what === 'block') dispatch({ type: 'addReviewer', reviewerType: dragging.type, column, insertColumn: insert });
+              setDragging(null);
+            }}
+            onRetypeLine={(lineId) => {
+              if (dragging?.what === 'line') dispatch({ type: 'setLineKind', lineId, kind: dragging.kind });
+              setDragging(null);
+            }}
+            onStartLine={(from, port) => {
+              if (dragging?.what === 'line') {
+                const { kind } = dragging;
+                const targets = connectTargets(draft, from, port, kind);
+                if (targets.length === 1) dispatch({ type: 'connect', from, port, to: targets[0]!, kind });
+                else setSelection({ connect: { from, port, kind } });
+              }
               setDragging(null);
             }}
             warnings={warnings}
@@ -207,12 +223,13 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
             <div className="se-panel-strip">
               {panel === 'connect' && connect && (
                 <ConnectPanel
-                  key={`${connect.from}:${connect.port}`}
+                  key={`${connect.from}:${connect.port}:${connect.kind ?? ''}`}
                   scheme={draft}
                   from={connect.from}
                   port={connect.port}
+                  kind={connect.kind}
                   onClose={() => setSelection({})}
-                  onPick={(to) => dispatch({ type: 'connect', from: connect.from, port: connect.port, to })}
+                  onPick={(to) => dispatch({ type: 'connect', from: connect.from, port: connect.port, to, kind: connect.kind })}
                 />
               )}
               {panel === 'line' && sel.line && (

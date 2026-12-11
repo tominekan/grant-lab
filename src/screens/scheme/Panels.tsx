@@ -25,13 +25,15 @@ export function ConnectPanel(props: {
   scheme: Scheme;
   from: string;
   port: Port;
+  /** Only offer targets a line of this type can reach. */
+  kind?: LineKind;
   onPick: (to: string) => void;
   onClose: () => void;
 }) {
-  const { scheme, from, port, onPick, onClose } = props;
+  const { scheme, from, port, kind, onPick, onClose } = props;
   const labels = blockLabels(scheme);
-  const targets = connectTargets(scheme, from, port);
-  const title = `${labels[from] ?? from}${port === 'out' ? '' : ` · ${PORT_LABEL[port]}`}`;
+  const targets = connectTargets(scheme, from, port, kind);
+  const title = `${labels[from] ?? from}${port === 'out' ? '' : ` · ${PORT_LABEL[port]}`}${kind ? ` · ${KIND_LABEL[kind]}` : ''}`;
   const ref = usePanelFocus<HTMLDivElement>();
   return (
     <div ref={ref} tabIndex={-1} role="group" aria-label={`Connect panel for ${title}`} className="se-panel se-panel--connect">

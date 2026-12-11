@@ -186,6 +186,7 @@
   padding: 5px 0;
   border-bottom: 1px solid var(--rule);
   font-size: 12px;
+  cursor: grab;
 }
 .se-legend__name {
   flex: 1;
@@ -255,7 +256,7 @@
   left: 0;
   font-size: 10px;
 }
-.se-board--dragging .se-col:not(.se-col--fixed) {
+.se-col.is-drop-target {
   outline: 1px dashed var(--muted);
   outline-offset: -1px;
 }
@@ -274,6 +275,16 @@
 }
 .se-gap.is-drop-over {
   border-color: var(--navy);
+  background: var(--navy-tint);
+}
+.se-port.is-drop-target,
+.se-linelabel.is-drop-target {
+  outline: 1px dashed var(--navy);
+  outline-offset: 1px;
+}
+.se-port.is-drop-over,
+.se-linelabel.is-drop-over {
+  outline: 2px solid var(--navy);
   background: var(--navy-tint);
 }
 .se-col--fixed {
