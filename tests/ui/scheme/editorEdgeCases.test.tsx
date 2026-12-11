@@ -289,3 +289,10 @@ describe('document structure and scale', () => {
     }
   });
 });
+
+describe('application pool', () => {
+  it('says how many applications arrive each year, from config', () => {
+    setup();
+    expect(within(group('Application pool')).getByText(`About ${schemeConfig.proposals.basePerYear} new applications each year`)).toBeInTheDocument();
+  });
+});

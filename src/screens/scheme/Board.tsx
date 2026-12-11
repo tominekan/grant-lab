@@ -309,7 +309,7 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
           <div role="group" aria-label="Application pool" data-block={POOL_ID} className={`se-block se-block--pool${wireClass(POOL_ID)}`}>
             <span className="se-block__fixed label">Fixed</span>
             <span className="se-block__name">Application pool</span>
-            <span className="se-block__meta">New applications each year</span>
+            <span className="se-block__meta">About {schemeConfig.proposals.basePerYear} new applications each year</span>
             <div className="se-ports">{portRow(POOL_ID, 'out', 'Application pool')}</div>
           </div>
         </section>

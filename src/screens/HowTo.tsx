@@ -1,4 +1,5 @@
 import { NextButton } from '../components/NextButton';
+import { schemeConfig } from '../sim/config';
 import { SubHeader } from './SubHeader';
 import '../styles/hub.css';
 
@@ -82,8 +83,9 @@ export function HowTo({ onBack }: { onBack: () => void }) {
               <span className="howto-step__num">1</span>
               <h2>Build your scheme</h2>
               <p>
-                In <strong>Edit Scheme</strong>, connect reviewers and selection rules. Every block costs money each
-                year.
+                In <strong>Edit Scheme</strong>, connect reviewers and selection rules. Each year about{' '}
+                {schemeConfig.proposals.basePerYear} applications run through it, and your results come from what
+                actually gets funded.
               </p>
             </div>
           </li>

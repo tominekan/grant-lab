@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { HowTo } from '../../src/screens/HowTo';
+import { schemeConfig } from '../../src/sim/config';
 import { hasEmoji } from './fixtures/hub';
 
 function setup() {
@@ -15,6 +16,13 @@ describe('HowTo', () => {
   it('has the How to Play heading', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1, name: /how to play/i })).toBeInTheDocument();
+  });
+
+  it('explains that each year a batch of applications runs through the scheme', () => {
+    const { container } = setup();
+    const text = container.textContent ?? '';
+    expect(text).toContain(`${schemeConfig.proposals.basePerYear} applications`);
+    expect(text).toMatch(/actually (get|gets) funded/i);
   });
 
   it('has four numbered steps', () => {
