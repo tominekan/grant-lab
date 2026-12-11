@@ -12,22 +12,21 @@
  *    schemeConfig label; the first of a type is plain, later ones get " 2", " 3" ... ("General Scientists 2").
  *  - Pool and Funded have no remove button.
  *  - each reviewer group has a button "<label> settings"; opens non-modal role="dialog" named "Block settings"
- *    containing: range inputs "Accept cut-off" / "Reject cut-off", a select "Block type" (option labels = type
+ *    containing: one range input "Quality bar", a select "Block type" (option labels = type
  *    labels), button "Remove block", and (Underrepresented types only) the tooltip text.
  *    Removing the block closes the panel.
- *  - ports: button "Connect from <label> · <Port>" with Port in All | Accepted | Needs Review | Rejected;
+ *  - ports: button "Connect from <label> · <Port>" with Port in Reviewed | Turned down;
  *    the pool's is "Connect from Application pool". It opens a list of buttons "Connect to <target label>"
  *    (only targets from connectTargets). Clicking one calls applyEdit connect and closes the list.
  *  - blockWarnings text is rendered inside the block's group.
  *  - Funded group: buttons "Decrease grant slots" / "Increase grant slots" and text showing the number of slots.
  * Lines
  *  - each line is a button named "Line: <from label> · <Port> → <to label>" (pool lines: "Line: Application pool → X";
- *    the accessible name may carry a suffix such as the kind). Resubmit lines show the text "next year".
- *  - fan-out lines show their order badge text (①, ②, ...).
+ *    the accessible name may carry a suffix such as the kind). Try-again lines show the text "next year".
  *  - activating a line opens non-modal role="dialog" named "Line settings": select "Line type" (option values are
- *    LineKind ids; labels Top k, Random k, Lottery k, Pass all, Second-chance, Resubmit next year; invalid kinds are
- *    disabled OR rejected with a role="alert" holding the applyEdit error), input "k" with buttons
- *    "Decrease k" / "Increase k", button "Delete line".
+ *    LineKind ids; labels Best, Lottery, Everyone, Try again next year; invalid kinds are
+ *    disabled OR rejected with a role="alert" holding the applyEdit error), input "How many" with buttons
+ *    "Decrease how many" / "Increase how many", button "Delete line".
  * Save
  *  - button "Save scheme". Invalid draft -> role="alert" listing validateScheme errors, no dialog, no onSave.
  *    Valid -> role="dialog" named "Forecast": heading, ONE table (row header + two cells per row; rows Speed, Cost,
@@ -85,8 +84,8 @@ describe('layout', () => {
   it('lists the default lines and has no complementary (sidebar) landmark', () => {
     setup();
     expect(lineBtn(/^Line: Application pool → General Scientists/)).toBeInTheDocument();
-    expect(lineBtn(/^Line: General Scientists · All → Relevant Experts/)).toBeInTheDocument();
-    expect(lineBtn(/^Line: Relevant Experts · All → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).toBeNull();
   });
 });
@@ -130,17 +129,16 @@ describe('adding and removing blocks', () => {
 });
 
 describe('block settings', () => {
-  it('opens a panel with cut-off sliders; moving Reject above Accept pushes Accept along', async () => {
+  it('has one slider, the quality bar, and says what raising it costs', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
     const panel = screen.getByRole('dialog', { name: 'Block settings' });
-    const accept = within(panel).getByLabelText('Accept cut-off') as HTMLInputElement;
-    const reject = within(panel).getByLabelText('Reject cut-off') as HTMLInputElement;
-    expect(Number(accept.value)).toBeCloseTo(0.65);
-    expect(Number(reject.value)).toBeCloseTo(0.45);
-    fireEvent.change(reject, { target: { value: '0.8' } });
-    expect(Number(reject.value)).toBeCloseTo(0.8);
-    expect(Number(accept.value)).toBeCloseTo(0.8);
+    expect(within(panel).getAllByRole('slider')).toHaveLength(1);
+    const bar = within(panel).getByRole('slider', { name: 'Quality bar' }) as HTMLInputElement;
+    expect(Number(bar.value)).toBeCloseTo(schemeConfig.defaults.bar);
+    expect(bar).toHaveAccessibleDescription(/good work gets missed/i);
+    fireEvent.change(bar, { target: { value: '0.8' } });
+    expect(Number(bar.value)).toBeCloseTo(0.8);
   });
 
   it('shows the tooltip only for Underrepresented types', async () => {
@@ -164,11 +162,11 @@ describe('block settings', () => {
 describe('connecting and lines', () => {
   it('connects a port to a target chosen from the list', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Accepted' }));
+    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' }));
     // Only valid targets are offered: nothing leftward.
     expect(screen.queryByRole('button', { name: 'Connect to General Scientists' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Connect to Funded' }));
-    expect(lineBtn(/^Line: Relevant Experts · Accepted → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Turned down → Funded/)).toBeInTheDocument();
   });
 
   it('connects from the pool and from a new block', async () => {
@@ -179,55 +177,54 @@ describe('connecting and lines', () => {
     expect(lineBtn(/^Line: Application pool → General Scientists 2/)).toBeInTheDocument();
   });
 
-  it('draws a Resubmit line from Needs Review to the pool, labelled "next year"', async () => {
+  it('draws a Try-again line from Turned down to the pool, labelled "next year"', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Needs Review' }));
+    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' }));
     await user.click(screen.getByRole('button', { name: 'Connect to Application pool' }));
-    const btn = lineBtn(/^Line: Relevant Experts · Needs Review → Application pool/);
+    const btn = lineBtn(/^Line: Relevant Experts · Turned down → Application pool/);
     expect(btn).toBeInTheDocument();
     expect(screen.getAllByText(/next year/i).length).toBeGreaterThan(0);
   });
 
   it('edits k with the − / + buttons', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
     const panel = screen.getByRole('dialog', { name: 'Line settings' });
-    const k = within(panel).getByLabelText('k') as HTMLInputElement;
+    const k = within(panel).getByLabelText('How many') as HTMLInputElement;
     expect(Number(k.value)).toBe(25);
-    await user.click(within(panel).getByRole('button', { name: 'Increase k' }));
+    await user.click(within(panel).getByRole('button', { name: 'Increase how many' }));
     expect(Number(k.value)).toBe(26);
-    await user.click(within(panel).getByRole('button', { name: 'Decrease k' }));
-    await user.click(within(panel).getByRole('button', { name: 'Decrease k' }));
+    await user.click(within(panel).getByRole('button', { name: 'Decrease how many' }));
+    await user.click(within(panel).getByRole('button', { name: 'Decrease how many' }));
     expect(Number(k.value)).toBe(24);
   });
 
   it('changes a line kind when valid and refuses an invalid kind', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
     const panel = screen.getByRole('dialog', { name: 'Line settings' });
     const select = within(panel).getByLabelText('Line type') as HTMLSelectElement;
-    await user.selectOptions(select, 'Random k');
-    expect(select).toHaveDisplayValue('Random k');
-    // Second-chance is only legal from a Rejected port.
-    const option = within(select).getByRole('option', { name: 'Second-chance' }) as HTMLOptionElement;
-    if (!option.disabled) {
-      fireEvent.change(select, { target: { value: 'secondChance' } });
-      expect(screen.getByRole('alert')).toHaveTextContent(/second-chance/i);
-      expect(select).toHaveDisplayValue('Random k');
-    }
+    await user.selectOptions(select, 'Lottery');
+    expect(select).toHaveDisplayValue('Lottery');
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Best', 'Lottery', 'Everyone', 'Try again next year']);
+    expect(within(select).getByRole('option', { name: 'Try again next year' })).toBeDisabled();
   });
 
-  it('shows order badges for fan-out lines', () => {
-    setup(fanOutScheme());
-    expect(screen.getAllByText('①').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('②').length).toBeGreaterThan(0);
+  it('says who picks first only when lines share an output', async () => {
+    const { user } = setup(fanOutScheme());
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Funded/));
+    const panel = () => screen.getByRole('dialog', { name: 'Line settings' });
+    expect(panel()).toHaveTextContent(/Best picks first/);
+    expect(within(panel()).queryByLabelText('Claim order')).toBeNull();
+    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/));
+    expect(panel()).not.toHaveTextContent(/picks first/);
   });
 
   it('deletes a line', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: Relevant Experts · All → Funded/));
+    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/));
     await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('button', { name: 'Delete line' }));
-    expect(screen.queryByRole('button', { name: /^Line: Relevant Experts · All → Funded/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Line: Relevant Experts · Reviewed → Funded/ })).toBeNull();
   });
 });
 
@@ -283,8 +280,8 @@ describe('saving', () => {
 
   it('Confirm calls onSave with the edited, valid scheme', async () => {
     const { user, onSave } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
-    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('button', { name: 'Increase k' }));
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('button', { name: 'Increase how many' }));
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     const dialog = await screen.findByRole('dialog', { name: 'Forecast' });
     await user.click(within(dialog).getByRole('button', { name: 'Confirm and return to hub' }));

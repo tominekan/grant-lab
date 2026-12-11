@@ -66,8 +66,8 @@ export const schemeConfig = {
   },
 
   defaults: {
-    acceptCut: 0.65,
-    rejectCut: 0.45,
+    /** A new block's quality bar. */
+    bar: 0.6,
     grantSlots: 8,
   },
 
@@ -196,7 +196,7 @@ export const schemeConfig = {
     appsDownBacklog: 40,
     appsDownYears: 2,
     appsDownMultiplier: 0.85,
-    successMinQuality: 0.8,
+    successMinQuality: 0.7,
   },
 } as const;
 

@@ -251,12 +251,12 @@ export const LIMBO_TEXT: Record<LimboScenarioId, ScenarioText> = {
     dek: 'Researchers say the process takes so long that applying is no longer worth it.',
     kicker: 'FEWER PEOPLE ARE APPLYING',
     prompt:
-      'Two years of long waits have left a lot of proposals in limbo. You can scrap the resubmit loops and give each proposal a plain yes or no, or stay the course.',
+      'Two years of long waits have left a lot of proposals in limbo. You can scrap the “try again” loops and give each proposal a plain yes or no, or stay the course.',
     teaser: 'Fewer applications than usual have been arriving.',
     choices: [
       {
         label: 'Simplify and shorten the process',
-        description: 'Remove every resubmit loop. Each proposal gets one decision per year.',
+        description: 'Remove every “Try again next year” line. Each proposal gets one decision per year.',
       },
       {
         label: 'Stay the course',
@@ -267,7 +267,7 @@ export const LIMBO_TEXT: Record<LimboScenarioId, ScenarioText> = {
       {
         stamp: { text: 'SIMPLIFIED', tone: 'navy' },
         title: 'Decisions come faster.',
-        headline: 'Fund scraps resubmit loops: “one clear answer a year”',
+        headline: 'Fund scraps its waiting list: “one clear answer a year”',
         explanation:
           'Feedback and second chances help, but only if the wait does not drive people away. Cutting the loops trades some second chances for faster, plainer answers.',
         newsTone: 'good',

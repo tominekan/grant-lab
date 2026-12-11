@@ -106,7 +106,7 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-const SAVE_KEY = 'grant-lab-save-v4';
+const SAVE_KEY = 'grant-lab-save-v5';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);

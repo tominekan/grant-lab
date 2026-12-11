@@ -15,45 +15,37 @@ export function blockLabels(s: Scheme): Record<string, string> {
 
 export const PORT_LABEL: Record<Port, string> = {
   out: '',
-  all: 'All',
-  accepted: 'Accepted',
-  needsReview: 'Needs Review',
-  rejected: 'Rejected',
+  reviewed: 'Reviewed',
+  turnedDown: 'Turned down',
 };
 
-export const REVIEWER_PORTS: Exclude<Port, 'out'>[] = ['all', 'accepted', 'needsReview', 'rejected'];
+export const REVIEWER_PORTS: Exclude<Port, 'out'>[] = ['reviewed', 'turnedDown'];
 
 export const KIND_LABEL: Record<LineKind, string> = {
-  top: 'Top k',
-  random: 'Random k',
-  lottery: 'Lottery k',
-  passAll: 'Pass all',
-  secondChance: 'Second-chance',
-  resubmit: 'Resubmit next year',
+  best: 'Best',
+  lottery: 'Lottery',
+  everyone: 'Everyone',
+  tryAgain: 'Try again next year',
 };
 
-export const KIND_ORDER: LineKind[] = ['top', 'random', 'lottery', 'passAll', 'secondChance', 'resubmit'];
+/** Also the order lines from the same output pick in. */
+export const KIND_ORDER: LineKind[] = ['best', 'lottery', 'everyone', 'tryAgain'];
 
 export function lineHasK(l: Line): boolean {
-  return l.kind !== 'passAll' && !(l.kind === 'resubmit' && l.take !== 'random');
+  return l.kind !== 'everyone' && !(l.kind === 'tryAgain' && l.take !== 'random');
 }
 
 /** Short text drawn on the line itself. */
 export function lineCaption(l: Line): string {
-  const k = lineHasK(l) ? `k = ${l.k}` : '';
   switch (l.kind) {
-    case 'top':
-      return `top, ${k}`;
-    case 'random':
-      return `random, ${k}`;
+    case 'best':
+      return `Best ${l.k}`;
     case 'lottery':
-      return `lottery, ${k}`;
-    case 'passAll':
-      return 'pass all';
-    case 'secondChance':
-      return `second chance, ${k}`;
-    case 'resubmit':
-      return l.take === 'random' ? `next year · random, ${k}` : 'next year · pass all';
+      return `Lottery: ${l.k}`;
+    case 'everyone':
+      return 'Everyone';
+    case 'tryAgain':
+      return l.take === 'random' ? `Try again next year: ${l.k}` : 'Try again next year';
   }
 }
 
@@ -62,6 +54,3 @@ export function lineName(s: Scheme, l: Line, labels = blockLabels(s)): string {
   const port = l.port === 'out' ? '' : ` · ${PORT_LABEL[l.port]}`;
   return `Line: ${from}${port} → ${labels[l.to] ?? l.to}`;
 }
-
-const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
-export const orderBadge = (n: number) => CIRCLED[n - 1] ?? `(${n})`;

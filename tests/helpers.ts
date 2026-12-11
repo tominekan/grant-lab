@@ -15,11 +15,11 @@ export function averageOver(scheme: Scheme, pick: (r: YearResult) => number, run
   return total / runs;
 }
 
-/** Pool → (pass all) → each block in series → Top 8 → Funded. */
+/** Pool → (everyone) → each block in series → best 8 → Funded. */
 export function series(...types: ReviewerType[]): Scheme {
   const reviewers = types.map((t, i) => reviewer(`r${i + 1}`, t, i + 1));
-  const lines = [line(POOL_ID, 'out', 'r1', 'passAll')];
-  for (let i = 1; i < reviewers.length; i++) lines.push(line(`r${i}`, 'all', `r${i + 1}`, 'passAll'));
-  lines.push(line(`r${reviewers.length}`, 'all', FUNDED_ID, 'top', 8));
+  const lines = [line(POOL_ID, 'out', 'r1', 'everyone')];
+  for (let i = 1; i < reviewers.length; i++) lines.push(line(`r${i}`, 'reviewed', `r${i + 1}`, 'everyone'));
+  lines.push(line(`r${reviewers.length}`, 'reviewed', FUNDED_ID, 'best', 8));
   return { reviewers, lines, grantSlots: 8 };
 }

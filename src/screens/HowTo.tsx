@@ -8,7 +8,7 @@ function SchemeArt() {
     <span className="art art--scheme" aria-hidden="true">
       <span className="art__box" style={{ width: 80 }} />
       <span className="art__line" />
-      <i>top, k = 20</i>
+      <i>Best 20</i>
       <span className="art__line" />
       <span className="art__box art__box--hot" style={{ width: 96 }} />
       <span className="art__line art__line--dashed" />
@@ -132,7 +132,7 @@ export function HowTo({ onBack }: { onBack: () => void }) {
           </div>
           <div className="rules__cell">
             <span className="label label--navy">Limbo</span>
-            <p>“Resubmit next year” gives proposals a second shot. But applicants who wait too long give up.</p>
+            <p>“Try again next year” gives proposals a second shot. But applicants who wait too long give up.</p>
           </div>
         </div>
       </main>

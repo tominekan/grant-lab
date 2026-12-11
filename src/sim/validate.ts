@@ -1,12 +1,12 @@
 import { schemeConfig } from './config';
-import { FUNDED_ID, POOL_ID, type Line, type Scheme } from './types';
+import { FUNDED_ID, POOL_ID, type Line, type Scheme, type Port } from './types';
 
 export interface ValidationResult {
   ok: boolean;
   errors: string[];
 }
 
-const REVIEWER_PORTS = new Set(['all', 'accepted', 'needsReview', 'rejected']);
+const REVIEWER_PORTS = new Set<Port>(['reviewed', 'turnedDown']);
 
 /** Display name of a block, for error messages. */
 export function blockLabel(scheme: Scheme, id: string): string {
@@ -39,22 +39,17 @@ export function lineErrors(scheme: Scheme, line: Line): string[] {
 
   if (line.from === POOL_ID) {
     if (line.port !== 'out') errors.push('Lines from the Application pool must use its output.');
-    if (line.kind !== 'random' && line.kind !== 'passAll')
-      errors.push('Only Random k or Pass all can leave the Application pool: nothing has been scored yet.');
+    if (line.kind !== 'lottery' && line.kind !== 'everyone')
+      errors.push('Only Lottery or Everyone can leave the Application pool: nothing has been scored yet.');
   } else if (isReviewer(line.from) && !REVIEWER_PORTS.has(line.port)) {
     errors.push(`${where}: unknown port.`);
   }
 
-  if (line.kind === 'resubmit') {
-    if (line.port !== 'needsReview' && line.port !== 'rejected')
-      errors.push(`${where}: Resubmit next year can only start from Needs Review or Rejected.`);
-    if (line.to !== POOL_ID) errors.push(`${where}: Resubmit next year can only go back to the Application pool.`);
+  if (line.kind === 'tryAgain') {
+    if (line.port !== 'turnedDown') errors.push(`${where}: Try again next year can only start from Turned down.`);
+    if (line.to !== POOL_ID) errors.push(`${where}: Try again next year can only go back to the Application pool.`);
   } else {
-    if (line.to === POOL_ID) errors.push(`${where}: only Resubmit next year can go back to the Application pool.`);
-    if (line.kind === 'secondChance') {
-      if (line.port !== 'rejected') errors.push(`${where}: a second-chance pool can only start from a Rejected port.`);
-      if (!isReviewer(line.to)) errors.push(`${where}: a second-chance pool must go to a different reviewer block.`);
-    }
+    if (line.to === POOL_ID) errors.push(`${where}: only Try again next year can go back to the Application pool.`);
     const fromCol = columnOf(scheme, line.from)!;
     const toCol = columnOf(scheme, line.to)!;
     if (line.to !== POOL_ID && line.from !== line.to && toCol <= fromCol)
@@ -71,14 +66,13 @@ export function validateScheme(scheme: Scheme): ValidationResult {
   for (const r of scheme.reviewers) {
     const name = blockLabel(scheme, r.id);
     if (!(r.column >= 1)) errors.push(`${name} must sit in a reviewer column.`);
-    if (!(0 <= r.rejectCut && r.rejectCut <= r.acceptCut && r.acceptCut <= 1))
-      errors.push(`${name}: cut-offs must satisfy 0 ≤ Reject ≤ Accept ≤ 1.`);
+    if (!(r.bar >= 0 && r.bar <= 1)) errors.push(`${name}: the quality bar must be between 0 and 1.`);
   }
 
   for (const line of scheme.lines) errors.push(...lineErrors(scheme, line));
 
-  // Same-year graph: every line except Resubmit.
-  const sameYear = scheme.lines.filter((l) => l.kind !== 'resubmit' && exists(l.from) && exists(l.to));
+  // Same-year graph: every line except Try again.
+  const sameYear = scheme.lines.filter((l) => l.kind !== 'tryAgain' && exists(l.from) && exists(l.to));
 
   for (const r of scheme.reviewers) {
     if (!sameYear.some((l) => l.to === r.id))
@@ -86,7 +80,7 @@ export function validateScheme(scheme: Scheme): ValidationResult {
   }
 
   if (hasCycle(scheme, sameYear))
-    errors.push('Proposals go around in a loop within the same year. Only Resubmit next year may go back.');
+    errors.push('Proposals go around in a loop within the same year. Only Try again next year may go back.');
 
   if (!reaches(POOL_ID, FUNDED_ID, sameYear)) errors.push('There is no path from the Application pool to Funded.');
 
@@ -127,7 +121,7 @@ function reaches(from: string, to: string, lines: Scheme['lines']): boolean {
 
 /** Same-year processing order (pool first, Funded last). Assumes a valid scheme. */
 export function topoOrder(scheme: Scheme): string[] {
-  const lines = scheme.lines.filter((l) => l.kind !== 'resubmit');
+  const lines = scheme.lines.filter((l) => l.kind !== 'tryAgain');
   const ids = [POOL_ID, ...scheme.reviewers.map((r) => r.id), FUNDED_ID];
   const indeg = new Map(ids.map((id) => [id, 0]));
   for (const l of lines) indeg.set(l.to, (indeg.get(l.to) ?? 0) + 1);

@@ -1,7 +1,7 @@
 import type { IdeaId } from '../content/ideas';
 import { schemeConfig } from '../sim/config';
 import type { Rng } from '../sim/rng';
-import { withoutResubmitLines } from '../sim/scheme';
+import { withoutTryAgainLines } from '../sim/scheme';
 import type { Scheme } from '../sim/types';
 import { backlogStats, type WorldState } from '../sim/world';
 
@@ -203,7 +203,7 @@ export function resolveLimboScenario<S extends LimboSlice>(s: S, id: LimboScenar
       break;
 
     case 'applicationsDown':
-      if (choice === 0) n = { ...n, scheme: withoutResubmitLines(n.scheme) };
+      if (choice === 0) n = { ...n, scheme: withoutTryAgainLines(n.scheme) };
       else {
         n = { ...n, world: { ...n.world, applicantMultiplier: C.appsDownMultiplier } };
         trust(-3);

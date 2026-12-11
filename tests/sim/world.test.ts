@@ -6,14 +6,14 @@ import { runYear } from '../../src/sim/simulate';
 import { FUNDED_ID, POOL_ID, type Proposal, type Scheme } from '../../src/sim/types';
 import { buildYearPool, newWorld, playYear, type WorldState } from '../../src/sim/world';
 
-/** General Scientists; Accepted → Funded; Needs Review optionally resubmitted. */
+/** General Scientists; best 8 → Funded; those turned down optionally try again. */
 function limboScheme(resubmit: boolean): Scheme {
   return {
     reviewers: [reviewer('r1', 'generalScientists')],
     lines: [
-      line(POOL_ID, 'out', 'r1', 'passAll'),
-      line('r1', 'accepted', FUNDED_ID, 'top', 8),
-      ...(resubmit ? [line('r1', 'needsReview', POOL_ID, 'resubmit')] : []),
+      line(POOL_ID, 'out', 'r1', 'everyone'),
+      line('r1', 'reviewed', FUNDED_ID, 'best', 8),
+      ...(resubmit ? [line('r1', 'turnedDown', POOL_ID, 'tryAgain')] : []),
     ],
     grantSlots: 8,
   };
@@ -22,11 +22,11 @@ function limboScheme(resubmit: boolean): Scheme {
 describe('resubmissions', () => {
   it('auto-rejects a third attempt so a proposal is never reviewed a 4th time', () => {
     const scheme: Scheme = {
-      reviewers: [{ ...reviewer('r1', 'generalScientists'), acceptCut: 2, rejectCut: 2 }], // everything Rejected
+      reviewers: [{ ...reviewer('r1', 'generalScientists'), bar: 2 }], // everything turned down
       lines: [
-        line(POOL_ID, 'out', 'r1', 'passAll'),
-        line('r1', 'accepted', FUNDED_ID, 'passAll'),
-        line('r1', 'rejected', POOL_ID, 'resubmit'),
+        line(POOL_ID, 'out', 'r1', 'everyone'),
+        line('r1', 'reviewed', FUNDED_ID, 'lottery', 8),
+        line('r1', 'turnedDown', POOL_ID, 'tryAgain'),
       ],
       grantSlots: 8,
     };
@@ -64,12 +64,12 @@ describe('resubmissions', () => {
 
   it('the backlog never holds a funded or dropped-out proposal', () => {
     const scheme: Scheme = {
-      reviewers: [reviewer('r1', 'generalScientists')],
+      reviewers: [{ ...reviewer('r1', 'generalScientists'), bar: 0.95 }],
       lines: [
-        line(POOL_ID, 'out', 'r1', 'passAll'),
-        line('r1', 'all', FUNDED_ID, 'top', 8),
-        // Needs Review proposals can also be in the All port's Top 8: funded must win.
-        line('r1', 'needsReview', POOL_ID, 'resubmit'),
+        line(POOL_ID, 'out', 'r1', 'everyone'),
+        line('r1', 'reviewed', FUNDED_ID, 'best', 8),
+        // With a bar this high, the best 8 can also sit in Turned down: funded must win.
+        line('r1', 'turnedDown', POOL_ID, 'tryAgain'),
       ],
       grantSlots: 8,
     };

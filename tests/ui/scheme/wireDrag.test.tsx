@@ -52,27 +52,27 @@ const release = (over: Element | null) => {
 describe('dragging a wire from a port', () => {
   it('connects to a valid block and opens its line settings', () => {
     setup();
-    startWire('General Scientists · Accepted', block('Funded'));
+    startWire('General Scientists · Reviewed', block('Funded'));
     release(block('Funded'));
-    expect(lineBtn(/^Line: General Scientists · Accepted → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: General Scientists · Reviewed → Funded/)).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Line settings' })).toBeInTheDocument();
     expect(wire()).toBeNull();
   });
 
-  it('can draw a resubmit line back to the pool', () => {
+  it('can draw a try-again line back to the pool', () => {
     setup();
-    startWire('Relevant Experts · Rejected');
+    startWire('Relevant Experts · Turned down');
     release(block('Application pool'));
-    expect(lineBtn(/^Line: Relevant Experts · Rejected → Application pool/)).toBeInTheDocument();
-    expect(lineBtn(/^Line: Relevant Experts · Rejected → Application pool/)).toHaveTextContent(/next year/);
+    expect(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/)).toHaveTextContent(/next year/);
   });
 
   it('shows a dashed preview and highlights exactly the valid targets', () => {
     const scheme = defaultScheme();
     setup(scheme);
-    startWire('General Scientists · Rejected');
+    startWire('General Scientists · Turned down');
     expect(wire()).toBeInTheDocument();
-    const valid = connectTargets(scheme, 'r1', 'rejected' as Port);
+    const valid = connectTargets(scheme, 'r1', 'turnedDown' as Port);
     expect(valid.length).toBeGreaterThan(0);
     const highlighted = [...document.querySelectorAll('.is-wire-target')].map((el) => el.getAttribute('data-block'));
     expect(highlighted.sort()).toEqual([...valid].sort());
@@ -81,7 +81,7 @@ describe('dragging a wire from a port', () => {
 
   it('marks the valid target under the pointer, and only that one', () => {
     setup();
-    startWire('General Scientists · Accepted', block('Funded'));
+    startWire('General Scientists · Turned down', block('Funded'));
     expect(block('Funded')).toHaveClass('is-wire-over');
     hit(block('Relevant Experts'));
     fireEvent.pointerMove(window, at(90));
@@ -91,10 +91,10 @@ describe('dragging a wire from a port', () => {
 
   it('explains why an invalid target is refused', () => {
     setup();
-    startWire('Relevant Experts · Accepted');
+    startWire('Relevant Experts · Turned down');
     release(block('General Scientists'));
     expect(screen.getByRole('alert')).toHaveTextContent(/.+/);
-    expect(lineBtn(/^Line: Relevant Experts · Accepted → General Scientists/)).toBeNull();
+    expect(lineBtn(/^Line: Relevant Experts · Turned down → General Scientists/)).toBeNull();
   });
 
   it.each([
@@ -105,7 +105,7 @@ describe('dragging a wire from a port', () => {
   ])('cancels silently %s', (_, end) => {
     setup();
     const before = screen.getAllByRole('button', { name: /^Line:/ }).length;
-    startWire('General Scientists · Accepted');
+    startWire('General Scientists · Reviewed');
     act(end);
     expect(wire()).toBeNull();
     expect(document.querySelector('.is-wire-target')).toBeNull();
@@ -115,18 +115,18 @@ describe('dragging a wire from a port', () => {
 
   it('a press without movement is still a click that opens the target list', () => {
     setup();
-    hit(port('General Scientists · Accepted'));
-    fireEvent.pointerDown(port('General Scientists · Accepted'), at(10));
+    hit(port('General Scientists · Reviewed'));
+    fireEvent.pointerDown(port('General Scientists · Reviewed'), at(10));
     fireEvent.pointerUp(window, at(11));
-    fireEvent.click(port('General Scientists · Accepted'));
+    fireEvent.click(port('General Scientists · Reviewed'));
     expect(wire()).toBeNull();
     expect(screen.getByRole('button', { name: 'Connect to Funded' })).toBeInTheDocument();
   });
 
   it('a drag that ends back on its own port does not also count as a click', () => {
     setup();
-    const p = port('General Scientists · Accepted');
-    startWire('General Scientists · Accepted');
+    const p = port('General Scientists · Reviewed');
+    startWire('General Scientists · Reviewed');
     release(p);
     fireEvent.click(p);
     expect(screen.queryByRole('button', { name: 'Connect to Funded' })).toBeNull();
@@ -134,7 +134,7 @@ describe('dragging a wire from a port', () => {
 
   it('ignores non-primary buttons', () => {
     setup();
-    fireEvent.pointerDown(port('General Scientists · Accepted'), { ...at(10), button: 2 });
+    fireEvent.pointerDown(port('General Scientists · Reviewed'), { ...at(10), button: 2 });
     fireEvent.pointerMove(window, at(80));
     expect(wire()).toBeNull();
   });

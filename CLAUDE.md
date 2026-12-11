@@ -48,23 +48,24 @@ Don't add up fixed stat scores. Each year, run a small simulation: generate prop
 
 ### Editor vs. simulation, and the data format
 The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme()` (on Save) and `forecast()` / `runYear()` only read it. Neither side knows about the other. A `Scheme` is plain JSON (`src/sim/types.ts`):
-- `reviewers: ReviewerNode[]`. Each node has `id`, `type` (one of the five block types), `column` (used only for layout), `acceptCut` and `rejectCut`. Its stats come from `type` via config, not from the node.
-- `lines: Line[]`. Each line has `id`, `from` and `to` (a reviewer id, or the fixed ids `'pool'` and `'funded'`), `port` (`'out'` for the pool, otherwise `'all' | 'accepted' | 'needsReview' | 'rejected'`), `kind`, `k`, `order` (the fan-out claim order), and `take` (`'all' | 'random'`, used only by Resubmit lines).
+- `reviewers: ReviewerNode[]`. Each node has `id`, `type` (one of the five block types), `column` (used only for layout) and `bar` (the quality bar, 0–1). Its stats come from `type` via config, not from the node.
+- `lines: Line[]`. Each line has `id`, `from` and `to` (a reviewer id, or the fixed ids `'pool'` and `'funded'`), `port` (`'out'` for the pool, otherwise `'reviewed' | 'turnedDown'`), `kind` (`'best' | 'lottery' | 'everyone' | 'tryAgain'`), `k`, and `take` (`'all' | 'random'`, used only by Try-again lines). Array order is the order lines were drawn.
 - `grantSlots: number`.
 - Application pool and Funded are never stored as nodes.
 
-**Editing** goes through the pure functions in `src/game/schemeEditor.ts` (`applyEdit(scheme, action)` for the UI reducer). They refuse any line that breaks a rule, using the same `lineErrors()` that `validateScheme` uses. They keep cut-offs at 0 ≤ Reject ≤ Accept ≤ 1 (moving one slider past the other pushes it along), renumber fan-out orders, and close empty columns. Ids are derived from what's on the board, so a removed block's id can be reused; the UI must clear selections that point at removed items.
+**Editing** goes through the pure functions in `src/game/schemeEditor.ts` (`applyEdit(scheme, action)` for the UI reducer). They refuse any line that breaks a rule, using the same `lineErrors()` that `validateScheme` uses. They clamp the quality bar to 0–1 and close empty columns. Ids are derived from what's on the board, so a removed block's id can be reused; the UI must clear selections that point at removed items.
 
 ### Board layout (settled): column grid
 - Blocks snap into **columns**: Application pool on the far left, Funded on the far right, and any number of reviewer columns in between. A column can hold any number of blocks.
-- Ordinary lines only go **rightward**, to a later column, so same-year cycles can't be drawn. The only line that goes left is **Resubmit next year** (see below).
+- Ordinary lines only go **rightward**, to a later column, so same-year cycles can't be drawn. The only line that goes left is **Try again next year** (see below).
 - The app does the layout; nothing is dragged freely. Lines are hand-drawn SVG curves between port dots.
-- Connecting works by dragging from a port, or by clicking "Connect" on a port and picking a target from a list (keyboard- and phone-friendly).
+- Connecting works by dragging from a port to a block, by dragging a line type from the sidebar onto a port, or by clicking a port and picking a target from a list (keyboard- and phone-friendly).
+- Blocks are dragged from the sidebar into a column or a gap (clicking adds one at the end). Backspace/Delete removes the selected block or line.
 
 ### Proposals (generated each year)
 - About 200 per year. Each has hidden `trueQuality`, `novelty`, and `elite` (from one of the five elite schools, ~40%). The distributions are in config.
 - `trueQuality` does NOT depend on `elite`. Any advantage elite proposals get comes from reviewer bias, not from merit.
-- `panelScore` = the average of every score a proposal has received so far. Selection lines and flags always use it.
+- `panelScore` = the average of every score a proposal has received so far. Selection lines and the quality bar always use it.
 
 ### Blocks (reviewers)
 Each block has C, S, Q, D on a 1–10 scale.
@@ -93,36 +94,34 @@ The "Underrepresented" blocks are as accurate (Q) as their mainstream counterpar
 #### Mixing bonus (emergent, no special case)
 Because `panelScore` averages every block's score, mixing mainstream and underrepresented reviewers on the same proposals cancels part of the bias, lowers noise, and averages out two independent blind spots. Two blocks of the same type only average away noise. Don't hard-code a bonus. Result: a mixed panel wins on Quality, but it can't beat Underrepresented Relevant Experts alone on Diversity (the Diversity ratios cap at 1).
 
-### Output ports on a reviewer block
-Every reviewer block has these outputs:
-- **All**: every proposal it reviewed, used with selection lines.
-- **Flag ports**, based on `panelScore` and per-block cut-offs that the player can adjust in block settings:
-  - **Accepted**: `panelScore ≥ acceptCut` (default 0.65)
-  - **Needs Review**: between `rejectCut` (default 0.45) and `acceptCut`
-  - **Rejected**: `panelScore < rejectCut`
+### The editor is deliberately small (settled)
+It was cut down so a new player can learn it in about a minute. Don't bring back the removed controls (four ports, two cut-offs, Second-chance, separate Random and Lottery, a claim-order field) or hide them behind an "Advanced" toggle without asking.
 
-Flags have NO cost, time or quality of their own. They only sort proposals into groups. Needs Review exists to route proposals to another block, which naturally adds a stage and therefore time. If the Needs Review or Accepted port has no line attached, treat those proposals as rejected and show a warning on the block.
+### Outputs of a reviewer block
+Every reviewer block has two outputs and one slider, the **quality bar** (default 0.6). A high bar misses good work; a low one lets weak work through (idea 01).
+- **Reviewed**: every proposal it scored.
+- **Turned down**: only those with `panelScore` below the bar.
+
+Sorting has NO cost, time or quality of its own. A block whose Reviewed output has no line shows a warning.
 
 ### Lines (connections)
-Lines have NO stats of their own: no cost, no time, no quality.
-- **Top k**: the k proposals with the highest `panelScore` from the source port. Effect: it trusts the upstream block's judgment completely, so it magnifies both that block's accuracy and its bias.
-- **Random k**: a uniform random sample of k proposals. Effect: it passes the input along as is. It can't make the pool better or more diverse than it was, but it doesn't add the upstream block's bias.
-- **Lottery k**: Random k restricted to proposals with `panelScore ≥ acceptCut` of the source block.
-- **Pass all**: every proposal from the port, e.g. Accepted → next block.
-- **Second-chance pool** (replaces "Bottom k"): only allowed from a Rejected port, and only to a different reviewer block. It sends a Random k sample of the rejected proposals for a fresh look.
-- **Resubmit next year**: see the subsection below.
+Lines have NO stats of their own: no cost, no time, no quality. There are four types:
+- **Best** (k): the k highest `panelScore`s. It trusts the upstream block's judgment completely, so it magnifies both that block's accuracy and its bias.
+- **Lottery** (k): a uniform random draw. From Reviewed, only proposals over the bar get a ticket. From the pool or Turned down, everyone does. It doesn't add the upstream block's bias.
+- **Everyone**: no limit.
+- **Try again next year**: see the subsection below.
 - If k is larger than the number available, the line takes all of them.
-- From the Application pool only Random k and Pass all are allowed (pool proposals have no scores yet).
+- From the Application pool only Lottery and Everyone are allowed (nothing has been scored yet).
 
 ### Multiple lines in and out of a box
-- **Fan-out**: several lines can leave the same port. They take proposals in a fixed order shown on the line as a badge (①, ②…). Each line takes from whatever is still unclaimed, so a proposal never travels down two lines from the same port.
+- **Fan-out**: several lines can leave the same output, and a proposal never travels down two of them. The picking order is fixed: Best, then Lottery, then Everyone, then Try again (`linesInPickOrder`). Two lines of the same type pick in the order they were drawn. Line settings explain this only when lines share an output.
 - **Fan-in**: a block with several incoming lines reviews the union of all incoming proposals, with duplicates removed.
 - **Graph rules**:
-  - Must be acyclic when Resubmit lines are ignored.
+  - Must be acyclic when Try-again lines are ignored.
   - Must have at least one path from Application pool to Funded.
-  - Every reviewer block needs at least one incoming line (Resubmit lines don't count).
+  - Every reviewer block needs at least one incoming line (Try-again lines don't count).
   - Enforce these when the player saves, with clear error messages.
-- **Funded**: if more proposals arrive than `grantSlots`, fund the top `grantSlots` by `panelScore` and show "N proposals over capacity" in the forecast. Proposals that were never scored (e.g. a Random k line straight from the pool) rank below scored ones and are drawn at random among themselves.
+- **Funded**: if more proposals arrive than `grantSlots`, fund the top `grantSlots` by `panelScore`. Proposals that were never scored (e.g. a Lottery line straight from the pool) rank below scored ones and are drawn at random among themselves.
 
 ### Yearly outputs (what the forecast and the outcome screens show; formulas in `simulate.ts`)
 - **Cost ($):** the sum over blocks of cost per proposal × proposals reviewed. Saving is blocked if it exceeds budget left.
@@ -141,40 +140,37 @@ When the player presses Save scheme:
 ### Public trust
 Scenarios are the main driver. The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
 
-### Edit Scheme UI changes
+### Edit Scheme UI
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
-- Reviewer blocks show three small output port dots (Accepted / Needs Review / Rejected) plus an "All" handle.
-- Clicking a line opens its settings: type (Top k / Random k / Lottery k / Pass all / Second-chance / Resubmit next year), k with a −/+ control, and the fan-out order badge.
-- Clicking a block opens its settings: acceptCut and rejectCut sliders, and the tooltip for the "Underrepresented" blocks.
+- Clicking a line opens its settings: type, how many (−/+), and for Try again, who goes back (everyone turned down, or a random number).
+- Clicking a block opens its settings: type, column, the quality bar slider, and the tooltip for the "Underrepresented" blocks.
 
 ### Resubmissions and limbo
 
 **Why.** Real grant review has revise-and-resubmit, so the game should too. But a system that keeps deferring decisions leaves applicants waiting in limbo, and that should cost something. The game models this with ONE new line type whose loop always skips to next year. Within a single year the graph stays acyclic.
 
-**New line type: Resubmit next year**
-- Can only start from a reviewer block's **Needs Review** or **Rejected** port.
-- Can only go to the **Application pool**.
-- Takes **Pass all** or **Random k** from its port.
-- **Fan-out:** it can share a port with other lines and follows the same claim order (①, ②…).
-- **Drawing:** a curved arrow back to the pool, dashed navy (#1e3a8a), labeled "next year" in italics.
-- **Cost:** no money or time this year. Resubmitted proposals cost money again next year when reviewers score them again.
+**Line type: Try again next year**
+- Can only start from a reviewer block's **Turned down** output, and only go to the **Application pool**.
+- Takes everyone turned down, or a random number of them.
+- **Drawing:** a curved arrow back to the pool, dashed navy (#1e3a8a).
+- **Cost:** no money or time this year. These proposals cost money again next year when reviewers score them again.
 
 **Resubmitted proposals**
-- A Resubmit line adds 1 to the proposal's `resubmissions` and `yearsWaiting` and clears its scores so it's reviewed fresh. It is capped at `maxResubmissions` (2); a further attempt is auto-rejected (`autoRejected`).
+- A Try-again line adds 1 to the proposal's `resubmissions` and `yearsWaiting` and clears its scores so it's reviewed fresh. It is capped at `maxResubmissions` (2); a further attempt is auto-rejected (`autoRejected`).
 - Funded wins: a proposal funded in the same year it was resubmitted never enters the backlog.
 - At the start of next year, waiting proposals improve slightly (standing in for using feedback), and some drop out. Non-elite applicants drop out more often, because less-resourced applicants can't afford to wait as long. The rest join the new applications.
 - Scenarios can shrink the pool through `applicantMultiplier` and `nonEliteMultiplier`.
 
 **New tracked stats:** `backlog`, `avgWait`, `longestWait`, `droppedOut` (elite / non-elite), `resubmitSuccesses`, `autoRejected`, and `poolNonEliteShare` per year. Show `backlog` as "Proposals in limbo" in the forecast dialog, and on the hub only when it's above 0.
 
-**Validation:** a Resubmit line that doesn't start from Needs Review or Rejected, or doesn't end at the Application pool, is an error. The acyclic rule ignores Resubmit lines.
+**Validation:** a Try-again line that doesn't start from Turned down, or doesn't end at the Application pool, is an error. The acyclic rule ignores these lines.
 
 **Diversity interaction (intentional):** non-elite applicants drop out more often, so a scheme with lots of limbo slowly shrinks the non-elite share of the applicant pool. Diversity is still measured against that year's pool, so `poolNonEliteShare` is tracked year to year and shown in the "Applications are down" and "Early-career exodus" scenarios. Diverse reviewers can't fix a pool that has already lost its diverse applicants.
 
 **Triggered scenarios** (`src/game/limboScenarios.ts`; thresholds and effects in config). Checked at the start of each year in priority order; each fires once per game unless noted.
 1. **"Stuck in review"** (big backlog or long waits). A: clear the backlog by lottery, costing a little trust now and more back next year; unlocks "Trust is earned by responding". B: promise faster reviews, a small gain now; if the backlog is still big next year, a large loss, the scenario repeats once, and "A voice without a vote" unlocks.
 2. **"Early-career exodus"** (many non-elite drop-outs). A: a paid fast track that lowers non-elite drop-out for 2 years. B: say nothing, and fewer non-elite applicants come next year.
-3. **"Applications are down"** (backlog high 2 years running). A: delete all Resubmit lines. B: stay the course, with fewer applicants from then on and a trust hit.
+3. **"Applications are down"** (backlog high 2 years running). A: delete all Try-again lines. B: stay the course, with fewer applicants from then on and a trust hit.
 4. **"Resubmission success story"** (a reward: a resubmitted proposal was funded and was truly excellent). A: publicize, big trust gain. B: keep it quiet, small gain. Either way, unlocks "Feedback beats a flat no".
 
 ## Idea cards (14 total)
@@ -201,7 +197,7 @@ Seven are designed: the six numbered cards plus "Feedback beats a flat no". Eigh
 
 ## Example scenario (designed)
 
-**"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: Relevant Experts read a random 50, Top 8 funded, ~$8k/yr) is narrow on purpose, about 62% elite, so the story breaks in most games; a player who already diversified never sees it.
+**"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: Relevant Experts read a lottery of 50, best 8 funded, ~$8k/yr) is narrow on purpose, about 62% elite, so the story breaks in most games; a player who already diversified never sees it.
 - **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin (elite share falls to ~43%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
 - **B. Say nothing** ($0): trust holds now, then −4 and −6 over the next two years as the pattern repeats.
 

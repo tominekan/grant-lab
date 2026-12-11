@@ -26,84 +26,84 @@ const legendItem = (label: string) =>
 const startDrag = (label: string) => fireEvent.dragStart(legendItem(label));
 const port = (name: string) => screen.getByRole('button', { name: `Connect from ${name}` });
 const lineBtn = (name: RegExp) => screen.queryByRole('button', { name });
-const GS_TO_RE = /^Line: General Scientists · All → Relevant Experts/;
-const RE_TO_FUNDED = /^Line: Relevant Experts · All → Funded/;
+const GS_TO_RE = /^Line: General Scientists · Reviewed → Relevant Experts/;
+const RE_TO_FUNDED = /^Line: Relevant Experts · Reviewed → Funded/;
 const kindSelect = () => within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('combobox', { name: 'Line type' });
 
 describe('dragging a line type from the sidebar', () => {
   it('makes every legend entry draggable', () => {
     setup();
     const items = document.querySelectorAll('.se-legend li');
-    expect(items.length).toBe(6);
+    expect(items.length).toBe(4);
     for (const li of items) expect(li).toHaveAttribute('draggable', 'true');
   });
 
   it('dropped on a line, changes its type and opens its settings', () => {
     setup();
-    startDrag('Random k');
+    startDrag('Lottery');
     expect(fireEvent.dragOver(lineBtn(GS_TO_RE)!)).toBe(false);
     fireEvent.drop(lineBtn(GS_TO_RE)!);
-    expect(kindSelect()).toHaveValue('random');
-    expect(lineBtn(GS_TO_RE)).toHaveTextContent(/random/i);
+    expect(kindSelect()).toHaveValue('lottery');
+    expect(lineBtn(GS_TO_RE)).toHaveTextContent(/lottery/i);
   });
 
   it('only lines that can take the type accept it', () => {
     setup();
-    startDrag('Resubmit next year');
+    startDrag('Try again next year');
     expect(lineBtn(GS_TO_RE)).not.toHaveClass('is-drop-target');
     expect(fireEvent.dragOver(lineBtn(GS_TO_RE)!)).toBe(true);
     fireEvent.drop(lineBtn(GS_TO_RE)!);
-    expect(lineBtn(GS_TO_RE)).toHaveTextContent(/top/i);
+    expect(lineBtn(GS_TO_RE)).toHaveTextContent(/best/i);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('highlights exactly the ports that can start that type', () => {
     setup();
-    startDrag('Second-chance');
+    startDrag('Try again next year');
     const targets = [...document.querySelectorAll('.se-port.is-drop-target')].map((el) => el.getAttribute('aria-label'));
-    expect(targets).toEqual(['Connect from General Scientists · Rejected']);
-    expect(fireEvent.dragOver(port('General Scientists · Accepted'))).toBe(true);
+    expect(targets).toEqual(['Connect from General Scientists · Turned down', 'Connect from Relevant Experts · Turned down']);
+    expect(fireEvent.dragOver(port('General Scientists · Reviewed'))).toBe(true);
   });
 
   it('dropped on a port, lists only that type’s targets and draws the picked line with that type', async () => {
     const user = setup();
-    startDrag('Top k');
-    fireEvent.drop(port('General Scientists · Accepted'));
-    fireEvent.dragEnd(legendItem('Top k'));
+    startDrag('Best');
+    fireEvent.drop(port('General Scientists · Turned down'));
+    fireEvent.dragEnd(legendItem('Best'));
     const picks = screen.getAllByRole('button', { name: /^Connect to / }).map((b) => b.getAttribute('aria-label'));
     expect(picks.sort()).toEqual(['Connect to Funded', 'Connect to Relevant Experts']);
     await user.click(screen.getByRole('button', { name: 'Connect to Funded' }));
-    expect(lineBtn(/^Line: General Scientists · Accepted → Funded/)).toBeInTheDocument();
-    expect(kindSelect()).toHaveValue('top');
+    expect(lineBtn(/^Line: General Scientists · Turned down → Funded/)).toBeInTheDocument();
+    expect(kindSelect()).toHaveValue('best');
   });
 
   it('draws the line at once when the type has only one target', () => {
     setup();
-    startDrag('Resubmit next year');
-    fireEvent.drop(port('Relevant Experts · Rejected'));
-    expect(lineBtn(/^Line: Relevant Experts · Rejected → Application pool/)).toBeInTheDocument();
+    startDrag('Try again next year');
+    fireEvent.drop(port('Relevant Experts · Turned down'));
+    expect(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Connect to / })).toBeNull();
   });
 
   it('columns and gaps ignore line types; ports and lines ignore blocks', () => {
     setup();
-    startDrag('Pass all');
+    startDrag('Everyone');
     expect(document.querySelector('[data-drop-gap]')).toBeNull();
     expect(fireEvent.dragOver(document.querySelector('[data-drop-column="1"]')!)).toBe(true);
-    fireEvent.dragEnd(legendItem('Pass all'));
+    fireEvent.dragEnd(legendItem('Everyone'));
     fireEvent.dragStart(screen.getByRole('button', { name: 'Add General Population' }));
     expect(document.querySelector('.se-port.is-drop-target, .se-linelabel.is-drop-target')).toBeNull();
     // A block dropped over a port lands in that port's column.
-    fireEvent.drop(port('General Scientists · Accepted'));
+    fireEvent.drop(port('General Scientists · Reviewed'));
     expect(within(document.querySelector<HTMLElement>('[data-drop-column="1"]')!).getByRole('group', { name: 'General Population' })).toBeInTheDocument();
   });
 
   it('clears the highlights when the drag ends without a drop', () => {
     setup();
-    startDrag('Top k');
+    startDrag('Best');
     fireEvent.dragOver(lineBtn(RE_TO_FUNDED)!);
     expect(lineBtn(RE_TO_FUNDED)).toHaveClass('is-drop-over');
-    fireEvent.dragEnd(legendItem('Top k'));
+    fireEvent.dragEnd(legendItem('Best'));
     expect(document.querySelector('.is-drop-target, .is-drop-over')).toBeNull();
   });
 });

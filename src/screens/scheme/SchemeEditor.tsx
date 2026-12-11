@@ -244,7 +244,7 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
           <footer className="se-footer">
             <p className="se-footer__hint">
               Drag a block from the left into a column, or between columns for a new one. Drag from a port to a block to connect them, or click a port and pick from the list. Lines run left to right; only{' '}
-              <span className="se-footer__navy">Resubmit next year</span> goes back.
+              <span className="se-footer__navy">Try again next year</span> goes back.
             </p>
             <button type="button" ref={saveRef} className="se-save" onClick={save}>
               <span>Save scheme</span>

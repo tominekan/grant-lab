@@ -42,7 +42,7 @@ export function ConnectPanel(props: {
         <span className="label">Send to</span>
         {targets.length === 0 && (
           <p className="se-panel__empty" role="status">
-            No valid targets from here. Lines only run to a later column, and each port can only send to a block once.
+            No valid targets from here. Lines only run to a later column, and each output can only send to a block once.
           </p>
         )}
         <div className="se-targets">
@@ -100,36 +100,24 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
           </select>
         </div>
         <div className="se-field se-field--slider">
-          <label className="label" htmlFor={`${uid}-acc`}>
-            Accept cut-off <b aria-hidden="true">{node.acceptCut.toFixed(2)}</b>
+          <label className="label" htmlFor={`${uid}-bar`}>
+            Quality bar <b aria-hidden="true">{node.bar.toFixed(2)}</b>
           </label>
           <input
-            id={`${uid}-acc`}
+            id={`${uid}-bar`}
             type="range"
-            aria-label="Accept cut-off"
+            aria-label="Quality bar"
+            aria-describedby={`${uid}-bar-note`}
             min={0}
             max={1}
             step={0.05}
-            value={node.acceptCut}
-            aria-valuetext={node.acceptCut.toFixed(2)}
-            onChange={(e) => dispatch({ type: 'setAcceptCut', id, value: Number(e.target.value) })}
+            value={node.bar}
+            aria-valuetext={node.bar.toFixed(2)}
+            onChange={(e) => dispatch({ type: 'setBar', id, value: Number(e.target.value) })}
           />
-        </div>
-        <div className="se-field se-field--slider">
-          <label className="label" htmlFor={`${uid}-rej`}>
-            Reject cut-off <b aria-hidden="true">{node.rejectCut.toFixed(2)}</b>
-          </label>
-          <input
-            id={`${uid}-rej`}
-            type="range"
-            aria-label="Reject cut-off"
-            min={0}
-            max={1}
-            step={0.05}
-            value={node.rejectCut}
-            aria-valuetext={node.rejectCut.toFixed(2)}
-            onChange={(e) => dispatch({ type: 'setRejectCut', id, value: Number(e.target.value) })}
-          />
+          <span id={`${uid}-bar-note`} className="se-field__note">
+            High: good work gets missed. Low: weak work gets through.
+          </span>
         </div>
         {tip.tooltip && <p className="se-panel__tip">{tip.tooltip}</p>}
         <div className="se-panel__actions">
@@ -148,7 +136,7 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
   const ref = usePanelFocus<HTMLDivElement>();
   const line = scheme.lines.find((l) => l.id === id);
   if (!line) return null;
-  const group = scheme.lines.filter((l) => l.from === line.from && l.port === line.port);
+  const sharesOutput = scheme.lines.some((l) => l !== line && l.from === line.from && l.port === line.port);
   const valid = (kind: LineKind) => kind === line.kind || applyEdit(scheme, { type: 'setLineKind', lineId: id, kind }).ok;
   const hasK = lineHasK(line);
   const { kMin, kMax } = schemeConfig.editor;
@@ -170,26 +158,26 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
             ))}
           </select>
         </div>
-        {line.kind === 'resubmit' && (
+        {line.kind === 'tryAgain' && (
           <div className="se-field">
-            <label className="label" htmlFor={`${uid}-take`}>Resubmit takes</label>
+            <label className="label" htmlFor={`${uid}-take`}>Who tries again</label>
             <select
               id={`${uid}-take`}
               value={line.take ?? 'all'}
-              onChange={(e) => dispatch({ type: 'setResubmitTake', lineId: id, take: e.target.value as 'all' | 'random' })}
+              onChange={(e) => dispatch({ type: 'setTryAgainTake', lineId: id, take: e.target.value as 'all' | 'random' })}
             >
-              <option value="all">Everything at this port</option>
-              <option value="random">A random k</option>
+              <option value="all">Everyone turned down</option>
+              <option value="random">A random number</option>
             </select>
           </div>
         )}
         {hasK && (
         <div className="se-field">
           <label className="label" htmlFor={`${uid}-k`}>
-            k
+            How many
           </label>
           <div className="se-stepper">
-            <button type="button" aria-label="Decrease k" disabled={line.k <= kMin} onClick={() => dispatch({ type: 'stepLineK', lineId: id, steps: -1 })}>
+            <button type="button" aria-label="Decrease how many" disabled={line.k <= kMin} onClick={() => dispatch({ type: 'stepLineK', lineId: id, steps: -1 })}>
               −
             </button>
             <input
@@ -204,27 +192,16 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
                 if (e.target.value !== '' && Number.isFinite(n)) dispatch({ type: 'setLineK', lineId: id, k: n });
               }}
             />
-            <button type="button" aria-label="Increase k" disabled={line.k >= kMax} onClick={() => dispatch({ type: 'stepLineK', lineId: id, steps: 1 })}>
+            <button type="button" aria-label="Increase how many" disabled={line.k >= kMax} onClick={() => dispatch({ type: 'stepLineK', lineId: id, steps: 1 })}>
               +
             </button>
           </div>
         </div>
         )}
-        {group.length > 1 && (
-          <div className="se-field">
-            <label className="label" htmlFor={`${uid}-order`}>Claim order</label>
-            <input
-              id={`${uid}-order`}
-              type="number"
-              min={1}
-              max={group.length}
-              value={line.order}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (Number.isFinite(n) && e.target.value !== '') dispatch({ type: 'setLineOrder', lineId: id, order: n });
-              }}
-            />
-          </div>
+        {sharesOutput && (
+          <p className="se-panel__tip">
+            Several lines leave this output. Best picks first, then Lottery, then Everyone. Try again next year takes whoever is left.
+          </p>
         )}
         <div className="se-panel__actions">
           <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'disconnect', lineId: id })}>

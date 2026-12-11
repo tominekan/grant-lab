@@ -12,7 +12,7 @@ describe('validateScheme', () => {
   });
 
   it('catches a same-year cycle', () => {
-    const s = withLines(series('generalScientists', 'relevantExperts'), line('r2', 'rejected', 'r1', 'passAll'));
+    const s = withLines(series('generalScientists', 'relevantExperts'), line('r2', 'turnedDown', 'r1', 'everyone'));
     const v = validateScheme(s);
     expect(v.ok).toBe(false);
     expect(v.errors.join(' ')).toMatch(/loop/);
@@ -28,7 +28,7 @@ describe('validateScheme', () => {
   it('catches a missing path to Funded', () => {
     const s: Scheme = {
       reviewers: [reviewer('r1', 'generalScientists')],
-      lines: [line(POOL_ID, 'out', 'r1', 'passAll')],
+      lines: [line(POOL_ID, 'out', 'r1', 'everyone')],
       grantSlots: 8,
     };
     const v = validateScheme(s);
@@ -36,52 +36,36 @@ describe('validateScheme', () => {
     expect(v.errors.join(' ')).toMatch(/no path/);
   });
 
-  it('allows a Resubmit loop back to the pool from Needs Review or Rejected', () => {
-    const s = withLines(series('generalScientists'), line('r1', 'needsReview', POOL_ID, 'resubmit'));
-    expect(validateScheme(s).ok).toBe(true);
-  });
-
-  it('rejects a Resubmit line from Accepted', () => {
-    const s = withLines(series('generalScientists'), line('r1', 'accepted', POOL_ID, 'resubmit'));
-    expect(validateScheme(s).ok).toBe(false);
-  });
-
-  it('rejects a Resubmit line that ends anywhere but the pool', () => {
-    const s = withLines(series('generalScientists', 'relevantExperts'), line('r2', 'rejected', 'r1', 'resubmit'));
-    expect(validateScheme(s).ok).toBe(false);
-  });
-
-  it('only lets a second-chance pool start from Rejected', () => {
-    const base = series('generalScientists', 'relevantExperts');
-    expect(validateScheme(withLines(base, line('r1', 'rejected', 'r2', 'secondChance', 10, 1))).ok).toBe(true);
-    expect(validateScheme(withLines(base, line('r1', 'needsReview', 'r2', 'secondChance', 10, 1))).ok).toBe(false);
-  });
-
-  it('rejects Top k straight from the unscored pool', () => {
-    const s: Scheme = { reviewers: [], lines: [line(POOL_ID, 'out', FUNDED_ID, 'top', 8)], grantSlots: 8 };
-    expect(validateScheme(s).ok).toBe(false);
-  });
-
-  it('rejects cut-offs outside 0–1 or with Reject above Accept', () => {
+  it('allows a Try-again line back to the pool from Turned down, but not from Reviewed', () => {
     const base = series('generalScientists');
-    const withCuts = (acceptCut: number, rejectCut: number): Scheme => ({
-      ...base,
-      reviewers: [{ ...base.reviewers[0], acceptCut, rejectCut }],
-    });
-    expect(validateScheme(withCuts(0.7, 0.4)).ok).toBe(true);
-    expect(validateScheme(withCuts(0.5, 0.5)).ok).toBe(true);
-    expect(validateScheme(withCuts(0.4, 0.6)).errors.join(' ')).toMatch(/cut-off/i);
-    expect(validateScheme(withCuts(1.2, 0.4)).ok).toBe(false);
-    expect(validateScheme(withCuts(0.7, -0.1)).ok).toBe(false);
+    expect(validateScheme(withLines(base, line('r1', 'turnedDown', POOL_ID, 'tryAgain'))).ok).toBe(true);
+    expect(validateScheme(withLines(base, line('r1', 'reviewed', POOL_ID, 'tryAgain'))).ok).toBe(false);
+  });
+
+  it('rejects a Try-again line that ends anywhere but the pool', () => {
+    const s = withLines(series('generalScientists', 'relevantExperts'), line('r2', 'turnedDown', 'r1', 'tryAgain'));
+    expect(validateScheme(s).ok).toBe(false);
+  });
+
+  it('rejects Best straight from the unscored pool', () => {
+    const s: Scheme = { reviewers: [], lines: [line(POOL_ID, 'out', FUNDED_ID, 'best', 8)], grantSlots: 8 };
+    expect(validateScheme(s).ok).toBe(false);
+  });
+
+  it('rejects a quality bar outside 0–1', () => {
+    const base = series('generalScientists');
+    const withBar = (bar: number): Scheme => ({ ...base, reviewers: [{ ...base.reviewers[0], bar }] });
+    for (const bar of [0, 0.5, 1]) expect(validateScheme(withBar(bar)).ok).toBe(true);
+    for (const bar of [-0.1, 1.2, NaN]) expect(validateScheme(withBar(bar)).errors.join(' ')).toMatch(/quality bar/);
   });
 
   it('requires ordinary lines to point to a later column', () => {
     const s: Scheme = {
       reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 1)],
       lines: [
-        line(POOL_ID, 'out', 'r1', 'passAll'),
-        line('r1', 'all', 'r2', 'passAll'),
-        line('r2', 'all', FUNDED_ID, 'top', 8),
+        line(POOL_ID, 'out', 'r1', 'everyone'),
+        line('r1', 'reviewed', 'r2', 'everyone'),
+        line('r2', 'reviewed', FUNDED_ID, 'best', 8),
       ],
       grantSlots: 8,
     };

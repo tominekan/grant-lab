@@ -12,7 +12,7 @@ export interface ConnectRequest {
   from: string;
   port: Port;
   to: string;
-  /** Defaults: 'resubmit' when `to` is the pool, otherwise 'passAll'. */
+  /** Defaults: 'tryAgain' when `to` is the pool, otherwise 'everyone'. */
   kind?: LineKind;
   k?: number;
 }
@@ -32,19 +32,6 @@ const samePort = (a: Line, b: Pick<Line, 'from' | 'port'>) => a.from === b.from 
 function nextId(prefix: string, ids: string[]): string {
   const used = ids.map((id) => (id.startsWith(prefix) ? Number(id.slice(prefix.length)) : NaN)).filter(Number.isFinite);
   return `${prefix}${Math.max(0, ...used) + 1}`;
-}
-
-/** Renumber every port's lines 1..n, keeping their relative order. */
-function renumber(lines: Line[]): Line[] {
-  const groups = new Map<string, Line[]>();
-  for (const l of lines) {
-    const key = `${l.from}\u0000${l.port}`;
-    groups.set(key, [...(groups.get(key) ?? []), l]);
-  }
-  const order = new Map<string, number>();
-  for (const group of groups.values())
-    group.sort((a, b) => a.order - b.order).forEach((l, i) => order.set(l.id, i + 1));
-  return lines.map((l) => (l.order === order.get(l.id) ? l : { ...l, order: order.get(l.id)! }));
 }
 
 /** Close gaps so reviewer columns are exactly 1..n. */
@@ -70,7 +57,7 @@ function updateLine(s: Scheme, lineId: string, patch: (l: Line) => Line | string
   return done({ ...s, lines: s.lines.map((l) => (l.id === lineId ? next : l)) });
 }
 
-const hasK = (l: Line) => l.kind !== 'passAll' && !(l.kind === 'resubmit' && l.take !== 'random');
+const hasK = (l: Line) => l.kind !== 'everyone' && !(l.kind === 'tryAgain' && l.take !== 'random');
 
 export function maxColumn(s: Scheme): number {
   return Math.max(0, ...s.reviewers.map((r) => r.column));
@@ -87,8 +74,7 @@ export function addReviewer(s: Scheme, type: ReviewerType, column: number, inser
     id,
     type,
     column: col,
-    acceptCut: schemeConfig.defaults.acceptCut,
-    rejectCut: schemeConfig.defaults.rejectCut,
+    bar: schemeConfig.defaults.bar,
   };
   return done({ ...s, reviewers: [...shifted, node] }, id);
 }
@@ -99,7 +85,7 @@ export function removeReviewer(s: Scheme, id: string): EditResult {
   return done({
     ...s,
     reviewers: compactColumns(s.reviewers.filter((r) => r.id !== id)),
-    lines: renumber(s.lines.filter((l) => l.from !== id && l.to !== id)),
+    lines: s.lines.filter((l) => l.from !== id && l.to !== id),
   });
 }
 
@@ -113,7 +99,7 @@ export function moveReviewer(s: Scheme, id: string, column: number): EditResult 
   const col = Math.min(Math.round(column), maxColumn(s) + 1);
   const moved: Scheme = { ...s, reviewers: s.reviewers.map((r) => (r.id === id ? { ...r, column: col } : r)) };
   for (const l of moved.lines) {
-    if (l.kind === 'resubmit' || (l.from !== id && l.to !== id)) continue;
+    if (l.kind === 'tryAgain' || (l.from !== id && l.to !== id)) continue;
     if (columnOf(moved, l.to)! <= columnOf(moved, l.from)!)
       return fail(
         `Can't move ${blockLabel(s, id)} there: its line ${blockLabel(s, l.from)} → ${blockLabel(s, l.to)} must point to a column further right.`,
@@ -122,20 +108,15 @@ export function moveReviewer(s: Scheme, id: string, column: number): EditResult 
   return done({ ...moved, reviewers: compactColumns(moved.reviewers) });
 }
 
-export function setAcceptCut(s: Scheme, id: string, value: number): EditResult {
-  const v = round2(clamp(value, 0, 1));
-  return updateReviewer(s, id, (r) => ({ ...r, acceptCut: v, rejectCut: Math.min(r.rejectCut, v) }));
-}
-
-export function setRejectCut(s: Scheme, id: string, value: number): EditResult {
-  const v = round2(clamp(value, 0, 1));
-  return updateReviewer(s, id, (r) => ({ ...r, rejectCut: v, acceptCut: Math.max(r.acceptCut, v) }));
+export function setBar(s: Scheme, id: string, value: number): EditResult {
+  const bar = round2(clamp(value, 0, 1));
+  return updateReviewer(s, id, (r) => ({ ...r, bar }));
 }
 
 export function connect(s: Scheme, req: ConnectRequest): EditResult {
   if (s.lines.some((l) => samePort(l, req) && l.to === req.to))
     return fail(`${blockLabel(s, req.from)} already sends this port's proposals to ${blockLabel(s, req.to)}.`);
-  const kind = req.kind ?? (req.to === POOL_ID ? 'resubmit' : 'passAll');
+  const kind = req.kind ?? (req.to === POOL_ID ? 'tryAgain' : 'everyone');
   const line: Line = {
     id: nextId('l', s.lines.map((l) => l.id)),
     from: req.from,
@@ -143,8 +124,7 @@ export function connect(s: Scheme, req: ConnectRequest): EditResult {
     to: req.to,
     kind,
     k: clampK(req.k ?? E.defaultK),
-    order: s.lines.filter((l) => samePort(l, req)).length + 1,
-    ...(kind === 'resubmit' ? { take: 'all' as const } : {}),
+    ...(kind === 'tryAgain' ? { take: 'all' as const } : {}),
   };
   const errors = lineErrors(s, line);
   if (errors.length) return fail(errors[0]);
@@ -153,13 +133,13 @@ export function connect(s: Scheme, req: ConnectRequest): EditResult {
 
 export function disconnect(s: Scheme, lineId: string): EditResult {
   if (!findLine(s, lineId)) return fail(`No line called "${lineId}".`);
-  return done({ ...s, lines: renumber(s.lines.filter((l) => l.id !== lineId)) });
+  return done({ ...s, lines: s.lines.filter((l) => l.id !== lineId) });
 }
 
 export function setLineKind(s: Scheme, lineId: string, kind: LineKind): EditResult {
   return updateLine(s, lineId, (l) => {
     const next: Line = { ...l, kind };
-    if (kind === 'resubmit') next.take = l.take ?? 'all';
+    if (kind === 'tryAgain') next.take = l.take ?? 'all';
     else delete next.take;
     return next;
   });
@@ -168,9 +148,9 @@ export function setLineKind(s: Scheme, lineId: string, kind: LineKind): EditResu
 export function setLineK(s: Scheme, lineId: string, k: number): EditResult {
   return updateLine(s, lineId, (l) => {
     if (!hasK(l))
-      return l.kind === 'passAll'
-        ? 'Pass all takes everything, so it has no k.'
-        : 'This Resubmit line passes all; switch it to Random k first.';
+      return l.kind === 'everyone'
+        ? 'An Everyone line takes everything, so there is no number to set.'
+        : 'This line sends everyone back. Switch it to a random number first.';
     return { ...l, k: clampK(k) };
   });
 }
@@ -181,21 +161,8 @@ export function stepLineK(s: Scheme, lineId: string, steps: number): EditResult 
   return setLineK(s, lineId, l.k + steps * E.kStep);
 }
 
-export function setResubmitTake(s: Scheme, lineId: string, take: 'all' | 'random'): EditResult {
-  return updateLine(s, lineId, (l) => (l.kind === 'resubmit' ? { ...l, take } : 'Only Resubmit lines choose between pass all and Random k.'));
-}
-
-export function setLineOrder(s: Scheme, lineId: string, order: number): EditResult {
-  const target = findLine(s, lineId);
-  if (!target) return fail(`No line called "${lineId}".`);
-  const group = s.lines.filter((l) => samePort(l, target) && l.id !== lineId).sort((a, b) => a.order - b.order);
-  const pos = clamp(Math.round(order), 1, group.length + 1) - 1;
-  group.splice(pos, 0, target);
-  const newOrder = new Map(group.map((l, i) => [l.id, i + 1]));
-  return done({
-    ...s,
-    lines: s.lines.map((l) => (newOrder.has(l.id) && newOrder.get(l.id) !== l.order ? { ...l, order: newOrder.get(l.id)! } : l)),
-  });
+export function setTryAgainTake(s: Scheme, lineId: string, take: 'all' | 'random'): EditResult {
+  return updateLine(s, lineId, (l) => (l.kind === 'tryAgain' ? { ...l, take } : 'Only Try again next year lines choose between everyone and a random number.'));
 }
 
 export function setGrantSlots(s: Scheme, n: number): EditResult {
@@ -213,12 +180,7 @@ export function blockWarnings(s: Scheme): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const r of s.reviewers) {
     const attached = (port: Port) => s.lines.some((l) => l.from === r.id && l.port === port);
-    const w: string[] = [];
-    if (!attached('all')) {
-      if (!attached('accepted')) w.push('Accepted has no line, so those proposals are treated as rejected.');
-      if (!attached('needsReview')) w.push('Needs Review has no line, so those proposals are treated as rejected.');
-    }
-    out[r.id] = w;
+    out[r.id] = attached('reviewed') ? [] : ['Reviewed has no line, so proposals over the bar go nowhere.'];
   }
   return out;
 }
@@ -228,15 +190,13 @@ export type EditAction =
   | { type: 'removeReviewer'; id: string }
   | { type: 'setReviewerType'; id: string; reviewerType: ReviewerType }
   | { type: 'moveReviewer'; id: string; column: number }
-  | { type: 'setAcceptCut'; id: string; value: number }
-  | { type: 'setRejectCut'; id: string; value: number }
+  | { type: 'setBar'; id: string; value: number }
   | ({ type: 'connect' } & ConnectRequest)
   | { type: 'disconnect'; lineId: string }
   | { type: 'setLineKind'; lineId: string; kind: LineKind }
   | { type: 'setLineK'; lineId: string; k: number }
   | { type: 'stepLineK'; lineId: string; steps: number }
-  | { type: 'setResubmitTake'; lineId: string; take: 'all' | 'random' }
-  | { type: 'setLineOrder'; lineId: string; order: number }
+  | { type: 'setTryAgainTake'; lineId: string; take: 'all' | 'random' }
   | { type: 'setGrantSlots'; n: number };
 
 /** Single entry point for the editor UI's reducer. */
@@ -250,10 +210,8 @@ export function applyEdit(s: Scheme, a: EditAction): EditResult {
       return setReviewerType(s, a.id, a.reviewerType);
     case 'moveReviewer':
       return moveReviewer(s, a.id, a.column);
-    case 'setAcceptCut':
-      return setAcceptCut(s, a.id, a.value);
-    case 'setRejectCut':
-      return setRejectCut(s, a.id, a.value);
+    case 'setBar':
+      return setBar(s, a.id, a.value);
     case 'connect':
       return connect(s, a);
     case 'disconnect':
@@ -264,10 +222,8 @@ export function applyEdit(s: Scheme, a: EditAction): EditResult {
       return setLineK(s, a.lineId, a.k);
     case 'stepLineK':
       return stepLineK(s, a.lineId, a.steps);
-    case 'setResubmitTake':
-      return setResubmitTake(s, a.lineId, a.take);
-    case 'setLineOrder':
-      return setLineOrder(s, a.lineId, a.order);
+    case 'setTryAgainTake':
+      return setTryAgainTake(s, a.lineId, a.take);
     case 'setGrantSlots':
       return setGrantSlots(s, a.n);
   }

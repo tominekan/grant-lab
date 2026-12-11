@@ -22,14 +22,17 @@ export interface ReviewerNode {
   type: ReviewerType;
   /** Board column (1 = first reviewer column). Layout only; the simulation ignores it. */
   column: number;
-  acceptCut: number;
-  rejectCut: number;
+  /** Quality bar, 0–1: a panel score below it is turned down. */
+  bar: number;
 }
 
-/** 'out' is the Application pool's only port. */
-export type Port = 'out' | 'all' | 'accepted' | 'needsReview' | 'rejected';
+/**
+ * 'out' is the Application pool's only port. A reviewer block has two: 'reviewed' holds everything
+ * it scored, 'turnedDown' only what fell below its quality bar.
+ */
+export type Port = 'out' | 'reviewed' | 'turnedDown';
 
-export type LineKind = 'top' | 'random' | 'lottery' | 'passAll' | 'secondChance' | 'resubmit';
+export type LineKind = 'best' | 'lottery' | 'everyone' | 'tryAgain';
 
 export interface Line {
   id: string;
@@ -37,12 +40,10 @@ export interface Line {
   port: Port;
   to: string;
   kind: LineKind;
-  /** Ignored by 'passAll' (and by 'resubmit' when it passes all). */
+  /** How many it takes. Ignored by 'everyone' (and by 'tryAgain' when it takes all). */
   k: number;
-  /** Resubmit lines only: pass all (default) or a Random k sample. */
+  /** Try-again lines only: everyone (default) or a random k. */
   take?: 'all' | 'random';
-  /** Fan-out claim order among lines leaving the same port (1 claims first). */
-  order: number;
 }
 
 export interface Scheme {

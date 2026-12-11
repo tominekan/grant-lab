@@ -1,15 +1,14 @@
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import type { Drag } from './Board';
-import { KIND_LABEL } from './labels';
+import type { LineKind } from '../../sim/types';
+import { KIND_LABEL, KIND_ORDER } from './labels';
 
-const LEGEND: { kind: keyof typeof KIND_LABEL; note: string }[] = [
-  { kind: 'top', note: 'best k' },
-  { kind: 'random', note: 'any k' },
-  { kind: 'lottery', note: 'from accepted' },
-  { kind: 'passAll', note: 'everything' },
-  { kind: 'secondChance', note: 'from Rejected' },
-  { kind: 'resubmit', note: 'back to pool' },
-];
+const LEGEND: Record<LineKind, string> = {
+  best: 'top scores',
+  lottery: 'random draw',
+  everyone: 'no limit',
+  tryAgain: 'back to pool',
+};
 
 interface Props {
   onAdd: (type: ReviewerType) => void;
@@ -55,21 +54,21 @@ export function Palette({ onAdd, onDragStart, onDragEnd }: Props) {
       <div className="se-legend">
         <span className="label">Line types</span>
         <ul>
-          {LEGEND.map((l) => (
+          {KIND_ORDER.map((kind) => (
             <li
-              key={l.kind}
+              key={kind}
               draggable
               title="Drag onto a line to change its type, or onto a port to start one"
               onDragStart={(e) => {
-                e.dataTransfer?.setData('text/plain', l.kind);
+                e.dataTransfer?.setData('text/plain', kind);
                 if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
-                onDragStart({ what: 'line', kind: l.kind });
+                onDragStart({ what: 'line', kind });
               }}
               onDragEnd={onDragEnd}
             >
-              <span className={`se-swatch se-swatch--${l.kind}`} aria-hidden="true" />
-              <span className="se-legend__name">{KIND_LABEL[l.kind]}</span>
-              <span className="se-legend__note">{l.note}</span>
+              <span className={`se-swatch se-swatch--${kind}`} aria-hidden="true" />
+              <span className="se-legend__name">{KIND_LABEL[kind]}</span>
+              <span className="se-legend__note">{LEGEND[kind]}</span>
             </li>
           ))}
         </ul>

@@ -46,7 +46,7 @@ describe('HowTo', () => {
     expect(text).toMatch(/money/i);
     expect(text).toMatch(/\$10k a year/i);
     expect(text).toMatch(/limbo/i);
-    expect(text).toMatch(/resubmit next year/i);
+    expect(text).toMatch(/try again next year/i);
   });
 
   it('mentions 14 ideas and no trustworthiness stat', () => {

@@ -1,7 +1,7 @@
 import { schemeConfig, type ReviewerType } from './config';
 import { clamp01 } from './proposals';
 import { gaussian, type Rng } from './rng';
-import { FUNDED_ID, POOL_ID, type Line, type Port, type Proposal, type ReviewerNode, type Scheme } from './types';
+import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type Proposal, type ReviewerNode, type Scheme } from './types';
 import { topoOrder } from './validate';
 
 const { mapping } = schemeConfig;
@@ -34,7 +34,7 @@ export interface YearOptions {
 
 export interface YearResult {
   funded: Proposal[];
-  /** Proposals sent down a Resubmit line, already updated for next year (scores cleared). */
+  /** Proposals sent down a Try-again line, already updated for next year (scores cleared). */
   resubmitted: Proposal[];
   autoRejected: number;
   overCapacity: number;
@@ -64,28 +64,31 @@ function sample<T>(items: T[], k: number, rng: Rng): T[] {
   return copy.slice(0, n);
 }
 
+/** Lines from the same port pick in this order; two of a kind pick in the order they were drawn. */
+const PICK_ORDER: LineKind[] = ['best', 'lottery', 'everyone', 'tryAgain'];
+
+/** The lines leaving a port, in the order they pick proposals. */
+export function linesInPickOrder(lines: Line[], from: string, port: Port): Line[] {
+  return lines
+    .filter((l) => l.from === from && l.port === port)
+    .sort((a, b) => PICK_ORDER.indexOf(a.kind) - PICK_ORDER.indexOf(b.kind));
+}
+
 function selectForLine(line: Line, available: Proposal[], node: ReviewerNode | undefined, rng: Rng): Proposal[] {
+  const k = Math.max(0, line.k);
   switch (line.kind) {
-    case 'passAll':
+    case 'everyone':
       return available.slice();
-    case 'top':
+    case 'best':
       return available
         .slice()
         .sort((a, b) => (b.panelScore ?? -1) - (a.panelScore ?? -1))
-        .slice(0, Math.max(0, line.k));
-    case 'random':
-    case 'secondChance':
-      return sample(available, Math.max(0, line.k), rng);
-    case 'lottery': {
-      const cut = node?.acceptCut ?? schemeConfig.defaults.acceptCut;
-      return sample(
-        available.filter((p) => (p.panelScore ?? -1) >= cut),
-        Math.max(0, line.k),
-        rng,
-      );
-    }
-    case 'resubmit':
-      return line.take === 'random' ? sample(available, Math.max(0, line.k), rng) : available.slice();
+        .slice(0, k);
+    case 'lottery':
+      // Out of Reviewed, only proposals over the bar get a ticket. Elsewhere everyone does.
+      return sample(node && line.port === 'reviewed' ? available.filter((p) => p.panelScore! >= node.bar) : available, k, rng);
+    case 'tryAgain':
+      return line.take === 'random' ? sample(available, k, rng) : available.slice();
   }
 }
 
@@ -142,9 +145,8 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   const blindSpots = new Map<string, number>();
   let cost = 0;
 
-  const linesFrom = (id: string, port: Port) =>
-    scheme.lines.filter((l) => l.from === id && l.port === port).sort((a, b) => a.order - b.order);
-  const sameYearInto = (id: string) => scheme.lines.filter((l) => l.to === id && l.kind !== 'resubmit');
+  const linesFrom = (id: string, port: Port) => linesInPickOrder(scheme.lines, id, port);
+  const sameYearInto = (id: string) => scheme.lines.filter((l) => l.to === id && l.kind !== 'tryAgain');
 
   const deliver = (to: string, ps: Proposal[]) => {
     let m = incoming.get(to);
@@ -158,7 +160,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
       const taken = selectForLine(line, unclaimed, nodes.get(fromId), rng);
       const takenIds = new Set(taken.map((p) => p.id));
       unclaimed = unclaimed.filter((p) => !takenIds.has(p.id));
-      if (line.kind === 'resubmit') for (const p of taken) resubmitted.set(p.id, p);
+      if (line.kind === 'tryAgain') for (const p of taken) resubmitted.set(p.id, p);
       else deliver(line.to, taken);
     }
   };
@@ -193,19 +195,8 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     const arrival = Math.max(0, ...sameYearInto(id).map((l) => finish.get(l.from) ?? 0));
     finish.set(id, arrival + stageWeeks(node.type, reviewed.length));
 
-    const accepted = reviewed.filter((p) => p.panelScore! >= node.acceptCut);
-    const rejected = reviewed.filter((p) => p.panelScore! < node.rejectCut);
-    const needsReview = reviewed.filter((p) => p.panelScore! >= node.rejectCut && p.panelScore! < node.acceptCut);
-    const name = schemeConfig.blocks[node.type].label;
-    if (linesFrom(id, 'accepted').length === 0 && accepted.length > 0 && linesFrom(id, 'all').length === 0)
-      warnings.push(`${name}: Accepted has no line, so those proposals are treated as rejected.`);
-    if (linesFrom(id, 'needsReview').length === 0 && needsReview.length > 0 && linesFrom(id, 'all').length === 0)
-      warnings.push(`${name}: Needs Review has no line, so those proposals are treated as rejected.`);
-
-    dispatch(id, 'all', reviewed);
-    dispatch(id, 'accepted', accepted);
-    dispatch(id, 'needsReview', needsReview);
-    dispatch(id, 'rejected', rejected);
+    dispatch(id, 'reviewed', reviewed);
+    dispatch(id, 'turnedDown', reviewed.filter((p) => p.panelScore! < node.bar));
   }
 
   // Funded: top grantSlots by panelScore; unscored proposals rank below scored ones, in random order.

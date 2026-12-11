@@ -20,7 +20,7 @@ function setup() {
 const group = (name: string) => screen.queryByRole('group', { name });
 const lineBtn = (name: RegExp) => screen.queryByRole('button', { name });
 const lines = () => screen.queryAllByRole('button', { name: /^Line:/ });
-const GS_TO_RE = /^Line: General Scientists · All → Relevant Experts/;
+const GS_TO_RE = /^Line: General Scientists · Reviewed → Relevant Experts/;
 
 describe('deleting with the keyboard', () => {
   it.each(['Backspace', 'Delete'])('%s removes the selected block and its lines', async (key) => {
@@ -44,7 +44,7 @@ describe('deleting with the keyboard', () => {
 
   it('clicking a port on a block does not select the block', async () => {
     const user = setup();
-    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Accepted' }));
+    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' }));
     expect(screen.queryByRole('dialog', { name: 'Block settings' })).toBeNull();
     await user.keyboard('{Backspace}');
     expect(group('Relevant Experts')).toBeInTheDocument();
@@ -90,27 +90,27 @@ describe('deleting with the keyboard', () => {
   it('leaves Backspace alone while typing in the k box', async () => {
     const user = setup();
     await user.click(lineBtn(GS_TO_RE)!);
-    const k = screen.getByRole('spinbutton', { name: 'k' });
+    const k = screen.getByRole('spinbutton', { name: 'How many' });
     await user.click(k);
     await user.keyboard('{Backspace}');
     expect(lineBtn(GS_TO_RE)).toBeInTheDocument();
   });
 
-  it('still deletes when focus is on a cut-off slider', async () => {
+  it('still deletes when focus is on a quality bar slider', async () => {
     const user = setup();
     await user.click(screen.getByRole('button', { name: 'Relevant Experts settings' }));
-    screen.getByRole('slider', { name: 'Accept cut-off' }).focus();
+    screen.getByRole('slider', { name: 'Quality bar' }).focus();
     await user.keyboard('{Backspace}');
     expect(group('Relevant Experts')).toBeNull();
   });
 
   it('ignores the keys while the forecast dialog is open', async () => {
     const user = setup();
-    await user.click(lineBtn(/^Line: Relevant Experts · All → Funded/)!);
+    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)!);
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     expect(screen.getByRole('dialog', { name: 'Forecast' })).toBeInTheDocument();
     await user.keyboard('{Backspace}');
-    expect(lineBtn(/^Line: Relevant Experts · All → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)).toBeInTheDocument();
   });
 
   it('names the shortcut on the remove and delete buttons', async () => {

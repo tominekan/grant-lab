@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
 import { connectTargets, maxColumn, setLineKind } from '../../game/schemeEditor';
-import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName, orderBadge } from './labels';
+import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName } from './labels';
 
 export interface Selection {
   block?: string;
@@ -72,18 +72,15 @@ function measure(root: HTMLElement): Geometry {
   return g;
 }
 
-const COLORS: Record<Line['kind'], string> = {
-  top: 'var(--ink)',
-  random: 'var(--ink)',
+const COLORS: Record<LineKind, string> = {
+  best: 'var(--ink)',
   lottery: 'var(--ink)',
-  passAll: '#6b7280',
-  secondChance: 'var(--orange)',
-  resubmit: 'var(--navy)',
+  everyone: '#6b7280',
+  tryAgain: 'var(--navy)',
 };
-const DASH: Partial<Record<Line['kind'], string>> = {
+const DASH: Partial<Record<LineKind, string>> = {
   lottery: '2 4',
-  secondChance: '7 4',
-  resubmit: '7 4',
+  tryAgain: '7 4',
 };
 
 export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots }: Props) {
@@ -199,7 +196,7 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
   const cols = maxColumn(scheme);
   const columns = Array.from({ length: cols }, (_, i) => scheme.reviewers.filter((r) => r.column === i + 1));
   const portUsed = (id: string, port: Port) => scheme.lines.some((l) => l.from === id && l.port === port);
-  const resubmitIds = scheme.lines.filter((l) => l.kind === 'resubmit').map((l) => l.id);
+  const tryAgainIds = scheme.lines.filter((l) => l.kind === 'tryAgain').map((l) => l.id);
 
   const portRow = (id: string, port: Port, ownerLabel: string) => {
     const label = port === 'out' ? `Connect from ${ownerLabel}` : `Connect from ${ownerLabel} · ${PORT_LABEL[port]}`;
@@ -230,29 +227,27 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
     line: Line;
     d: string;
     mid: Pt;
-    fan: boolean;
     arrowTip?: Pt;
   }
   const drawn: Drawn[] = [];
   for (const l of scheme.lines) {
     const from = geo.ports[`${l.from}:${l.port}`];
     if (!from) continue;
-    const fan = scheme.lines.filter((x) => x.from === l.from && x.port === l.port).length > 1;
-    if (l.kind === 'resubmit') {
+    if (l.kind === 'tryAgain') {
       const pb = geo.bottom[POOL_ID];
       if (!pb) continue;
-      const lane = geo.height - 14 - resubmitIds.indexOf(l.id) * 22;
+      const lane = geo.height - 14 - tryAgainIds.indexOf(l.id) * 22;
       const xm = (from.x + pb.x) / 2;
       const d =
         `M ${from.x} ${from.y} C ${from.x + 50} ${from.y}, ${from.x + 50} ${lane}, ${xm} ${lane} ` +
         `C ${pb.x} ${lane}, ${pb.x} ${lane - 30}, ${pb.x} ${pb.y + 8}`;
-      drawn.push({ line: l, d, mid: { x: xm, y: lane }, fan, arrowTip: { x: pb.x, y: pb.y + 8 } });
+      drawn.push({ line: l, d, mid: { x: xm, y: lane }, arrowTip: { x: pb.x, y: pb.y + 8 } });
     } else {
       const to = geo.left[l.to];
       if (!to) continue;
       const xm = (from.x + to.x) / 2;
       const d = `M ${from.x} ${from.y} C ${xm} ${from.y}, ${xm} ${to.y}, ${to.x} ${to.y}`;
-      drawn.push({ line: l, d, mid: { x: xm, y: (from.y + to.y) / 2 }, fan });
+      drawn.push({ line: l, d, mid: { x: xm, y: (from.y + to.y) / 2 } });
     }
   }
 
@@ -285,7 +280,7 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
           })}
           {wireStart && <path className="se-wire" d={`M ${wireStart.x} ${wireStart.y} L ${wire!.at.x} ${wire!.at.y}`} />}
         </svg>
-        {drawn.map(({ line: l, mid, fan }) => {
+        {drawn.map(({ line: l, mid }) => {
           const { className: dropClass, ...drop } = lineDrop(l.id);
           return (
             <button
@@ -298,8 +293,7 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
               onClick={() => onSelectLine(l.id)}
               {...drop}
             >
-              {fan && <span className="se-linelabel__order">{orderBadge(l.order)}</span>}
-              <span>{lineCaption(l)}</span>
+              {lineCaption(l)}
             </button>
           );
         })}

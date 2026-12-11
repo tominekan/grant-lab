@@ -203,13 +203,10 @@
 .se-swatch--lottery {
   border-top-style: dotted;
 }
-.se-swatch--passAll {
+.se-swatch--everyone {
   border-top-color: #6b7280;
 }
-.se-swatch--secondChance {
-  border-top: 2px dashed var(--orange);
-}
-.se-swatch--resubmit {
+.se-swatch--tryAgain {
   border-top: 2px dashed var(--navy);
 }
 
@@ -435,10 +432,10 @@
   background: var(--ink);
   border-color: var(--ink);
 }
-.se-port--rejected .se-port__dot {
+.se-port--turnedDown .se-port__dot {
   border-color: var(--navy);
 }
-.se-port--rejected.is-used .se-port__dot {
+.se-port--turnedDown.is-used .se-port__dot {
   background: var(--navy);
 }
 .se-port.is-active .se-port__dot {
@@ -498,24 +495,17 @@
   padding: 1px 6px;
   min-height: 22px;
 }
-.se-linelabel--passAll {
+.se-linelabel--everyone {
   border-color: #6b7280;
   color: var(--body);
 }
-.se-linelabel--secondChance {
-  border: 1px dashed var(--orange);
-}
-.se-linelabel--resubmit {
+.se-linelabel--tryAgain {
   border: 1px dashed var(--navy);
   color: var(--navy);
 }
 .se-linelabel.is-selected {
   background: var(--navy-tint);
   box-shadow: 2px 2px 0 var(--navy);
-}
-.se-linelabel__order {
-  font-style: normal;
-  font-size: 14px;
 }
 
 /* Alerts and panels */
@@ -604,6 +594,10 @@
   width: 100%;
   accent-color: var(--navy);
   min-height: 28px;
+}
+.se-field__note {
+  font-size: 12px;
+  color: var(--muted);
 }
 .se-stepper {
   display: flex;

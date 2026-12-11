@@ -31,12 +31,12 @@ describe('removing blocks', () => {
     const board = document.querySelector('.se-board') as HTMLElement;
     expect(within(board).getByText('Column 1')).toBeInTheDocument();
     expect(within(board).queryByText('Column 2')).toBeNull();
-    expect(lineBtn(/^Line: Relevant Experts · All → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)).toBeInTheDocument();
   });
 
   it('closes the settings of a line that disappears when its block is removed', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
     expect(screen.getByRole('dialog', { name: 'Line settings' })).toBeInTheDocument();
     // Remove the target block through its own panel.
     await user.click(screen.getByRole('button', { name: 'Relevant Experts settings' }));
@@ -71,50 +71,49 @@ describe('settings panels', () => {
     expect(tip.textContent).not.toMatch(/burden|problem|penalt/i);
   });
 
-  it('hides k for Pass all and shows it again for a k-based kind', async () => {
+  it('hides the number for Everyone and shows it again for Best', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
     const panel = screen.getByRole('dialog', { name: 'Line settings' });
-    expect(within(panel).getByLabelText('k')).toBeInTheDocument();
-    await user.selectOptions(within(panel).getByLabelText('Line type'), 'Pass all');
-    expect(within(panel).queryByLabelText('k')).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Increase k' })).toBeNull();
-    await user.selectOptions(within(panel).getByLabelText('Line type'), 'Top k');
-    expect(within(panel).getByLabelText('k')).toBeInTheDocument();
+    expect(within(panel).getByLabelText('How many')).toBeInTheDocument();
+    await user.selectOptions(within(panel).getByLabelText('Line type'), 'Everyone');
+    expect(within(panel).queryByLabelText('How many')).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Increase how many' })).toBeNull();
+    await user.selectOptions(within(panel).getByLabelText('Line type'), 'Best');
+    expect(within(panel).getByLabelText('How many')).toBeInTheDocument();
   });
 
-  it('resubmit lines: the "takes" toggle shows k only for Random k', async () => {
+  it('try-again lines only ask how many for a random number', async () => {
     const { user } = setup(resubmitScheme());
-    await user.click(lineBtn(/^Line: Relevant Experts · Needs Review → Application pool/));
+    await user.click(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/));
     const panel = screen.getByRole('dialog', { name: 'Line settings' });
-    expect(within(panel).queryByLabelText('k')).toBeNull();
-    await user.selectOptions(within(panel).getByLabelText('Resubmit takes'), 'random');
-    expect(within(panel).getByLabelText('k')).toBeInTheDocument();
-    await user.selectOptions(within(panel).getByLabelText('Resubmit takes'), 'all');
-    expect(within(panel).queryByLabelText('k')).toBeNull();
+    expect(within(panel).queryByLabelText('How many')).toBeNull();
+    await user.selectOptions(within(panel).getByLabelText('Who tries again'), 'random');
+    expect(within(panel).getByLabelText('How many')).toBeInTheDocument();
+    await user.selectOptions(within(panel).getByLabelText('Who tries again'), 'all');
+    expect(within(panel).queryByLabelText('How many')).toBeNull();
   });
 
   it('disables − at the minimum k and + at the maximum k', async () => {
     const lo = setup(withLineK(kMin));
-    await lo.user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
-    expect(screen.getByRole('button', { name: 'Decrease k' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Increase k' })).toBeEnabled();
+    await lo.user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    expect(screen.getByRole('button', { name: 'Decrease how many' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Increase how many' })).toBeEnabled();
   });
 
   it('disables + at the maximum k', async () => {
     const { user } = setup(withLineK(kMax));
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
-    expect(screen.getByRole('button', { name: 'Increase k' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Decrease k' })).toBeEnabled();
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    expect(screen.getByRole('button', { name: 'Increase how many' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Decrease how many' })).toBeEnabled();
   });
 
   it('shows slider values as text', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
     const panel = screen.getByRole('dialog', { name: 'Block settings' });
-    expect(within(panel).getByLabelText('Accept cut-off')).toHaveAttribute('aria-valuetext', '0.65');
-    expect(panel).toHaveTextContent('0.65');
-    expect(panel).toHaveTextContent('0.45');
+    expect(within(panel).getByLabelText('Quality bar')).toHaveAttribute('aria-valuetext', '0.60');
+    expect(panel).toHaveTextContent('0.60');
   });
 
   it('has panel headings, and moves focus into the panel then back to the trigger', async () => {
@@ -131,7 +130,7 @@ describe('settings panels', () => {
 
   it('Escape closes the line and block panels', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Line settings' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
@@ -143,7 +142,7 @@ describe('settings panels', () => {
 describe('connect list', () => {
   it('Escape closes the connect list and focus returns to the port', async () => {
     const { user } = setup();
-    const port = screen.getByRole('button', { name: 'Connect from Relevant Experts · Accepted' });
+    const port = screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' });
     await user.click(port);
     expect(screen.getByRole('group', { name: /Connect panel/ })).toBeInTheDocument();
     await user.keyboard('{Escape}');
@@ -152,11 +151,13 @@ describe('connect list', () => {
   });
 
   it('says so when there is nothing to connect to', async () => {
-    // From an Accepted port the only legal target is Funded; once that line exists, none remain.
+    // From Turned down of the last block the legal targets are Funded and the pool; use both and none remain.
     const { user } = setup();
-    const port = screen.getByRole('button', { name: 'Connect from Relevant Experts · Accepted' });
+    const port = screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' });
     await user.click(port);
     await user.click(screen.getByRole('button', { name: 'Connect to Funded' }));
+    await user.click(port);
+    await user.click(screen.getByRole('button', { name: 'Connect to Application pool' }));
     await user.click(port);
     expect(screen.getByRole('group', { name: /Connect panel/ })).toHaveTextContent(/No valid targets/);
     expect(screen.queryAllByRole('button', { name: /^Connect to / })).toHaveLength(0);
@@ -226,8 +227,8 @@ describe('forecast', () => {
     await user.click(within(dlg).getByRole('button', { name: 'Keep editing' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Save scheme' }));
 
-    await user.click(lineBtn(/^Line: General Scientists · All → Relevant Experts/));
-    const k = within(screen.getByRole('dialog', { name: 'Line settings' })).getByLabelText('k');
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    const k = within(screen.getByRole('dialog', { name: 'Line settings' })).getByLabelText('How many');
     fireEvent.change(k, { target: { value: '60' } });
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     dlg = await screen.findByRole('dialog', { name: 'Forecast' });
