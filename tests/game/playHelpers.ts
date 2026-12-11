@@ -7,7 +7,7 @@ export function startGame(seed = 1): GameState {
 }
 
 /**
- * Play one step: hub -> next, scenario -> choose, outcome -> continue.
+ * Play one step: hub -> next, scenario -> choose, outcome and review -> continue.
  * `pick` chooses 0 (A) or 1 (B) from the scenario id. If a choice is refused (unchanged state),
  * the other one is tried.
  */
@@ -22,6 +22,7 @@ export function step(s: GameState, pick: (id: string) => 0 | 1 = () => 0): GameS
       return reducer(s, { type: 'choose', choice: want === 0 ? 1 : 0 });
     }
     case 'outcome':
+    case 'review':
       return reducer(s, { type: 'continue' });
     default:
       return s;

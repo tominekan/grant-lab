@@ -142,10 +142,11 @@ describe('year flow', () => {
     expect(after.ideasUnlocked).toContain('prestigeNotExpertise');
   });
 
-  it('continue returns to the hub mid-game', () => {
+  it('continue goes from the outcome to the year in review, then to the hub', () => {
     const g = playToScenario(startGame(1), 'eliteExpose')!;
-    const out = reducer(g, { type: 'choose', choice: 1 });
-    expect(reducer(out, { type: 'continue' }).screen).toBe('hub');
+    const review = run(g, { type: 'choose', choice: 1 }, { type: 'continue' });
+    expect(review.screen).toBe('review');
+    expect(reducer(review, { type: 'continue' }).screen).toBe('hub');
   });
 });
 
@@ -177,7 +178,7 @@ describe('endings', () => {
     const g = startGame(1);
     const late: GameState = {
       ...g,
-      screen: 'outcome',
+      screen: 'review',
       world: { ...g.world, year: schemeConfig.game.totalYears + 1 },
       publicTrust: 50,
     };

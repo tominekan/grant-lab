@@ -6,6 +6,8 @@
  * Money is whole dollars (format with formatMoney from src/components/format.ts).
  */
 import type { ReviewerType } from '../sim/config';
+import type { LineFlow } from '../sim/simulate';
+import type { Scheme } from '../sim/types';
 
 export interface IdeaCardView {
   id: string;
@@ -107,6 +109,40 @@ export interface OutcomeView {
   nextUp: string;
   /** True when trust hit 0: the Next button leads to the results screen. */
   gameOver: boolean;
+}
+
+export interface ReviewedProposalView {
+  id: number;
+  title: string;
+  /** e.g. "Elite school · Bold idea" */
+  origin: string;
+  /** What it was really worth. */
+  worth: 'Excellent' | 'Strong' | 'Fair' | 'Weak';
+  /** Missed proposals only: why, e.g. "Never read" */
+  reason?: string;
+}
+
+export interface YearReviewView {
+  year: number;
+  totalYears: number;
+  /** The scheme that ran, for the diagram. */
+  scheme: Scheme;
+  flow: Record<string, LineFlow>;
+  reviewedBy: Record<string, number>;
+  applied: number;
+  /** One line summing up the year, e.g. "You funded 3 of the 9 excellent proposals." */
+  title: string;
+  /** Why the others were missed, and who they came from. */
+  lesson: string;
+  funded: ReviewedProposalView[];
+  missed: ReviewedProposalView[];
+  /** Missed excellent proposals not in the `missed` list. */
+  moreMissed: number;
+  quality: StatChange;
+  diversity: StatChange;
+  nextUp: string;
+  /** True after the final year: the next screen is the results. */
+  lastYear: boolean;
 }
 
 export interface ResultsView {

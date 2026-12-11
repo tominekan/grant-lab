@@ -1,9 +1,10 @@
 /** Builds the view models in views.ts from GameState. Pure; no React. */
 import { formatDelta, formatMoney } from '../components/format';
 import { IDEAS } from '../content/ideas';
+import { BOLD_NOVELTY, proposalTitle } from '../content/proposals';
 import { LIMBO_TEXT, storyScenarioById, storyScenarioFor, type OutcomeText, type ScenarioText } from '../content/scenarios';
 import { schemeConfig, type ReviewerType } from '../sim/config';
-import { costDisplay, speedDisplay } from '../sim/simulate';
+import { costDisplay, speedDisplay, type Fate } from '../sim/simulate';
 import { gradeRun } from './grade';
 import { LIMBO_SCENARIOS, nextLimboScenario, poolShareSeries } from './limboScenarios';
 import { choiceCost } from './loop';
@@ -15,10 +16,13 @@ import type {
   NewsItem,
   OutcomeView,
   ResultsView,
+  ReviewedProposalView,
   ReviewerTypeView,
   ScenarioView,
   StatChange,
+  YearReviewView,
 } from './views';
+import type { ReviewedProposal, YearReview } from './yearReview';
 
 const { totalYears } = schemeConfig.game;
 
@@ -170,10 +174,6 @@ export function outcomeView(state: GameState): OutcomeView {
     }
   }
   const lastNews = state.news[state.news.length - 1];
-  const q = Math.round(o.quality);
-  const d = Math.round(o.diversity);
-  const pq = o.prevQuality === null ? null : Math.round(o.prevQuality);
-  const pd = o.prevDiversity === null ? null : Math.round(o.prevDiversity);
   const trustDelta = o.trustAfter - o.trustBefore;
   const budgetDelta = o.budgetAfter - o.budgetBefore;
 
@@ -197,18 +197,6 @@ export function outcomeView(state: GameState): OutcomeView {
       delta: formatDelta(trustDelta),
       tone: tone(trustDelta),
     },
-    {
-      label: 'Quality',
-      detail: pq === null ? `${q} out of 10` : `${pq} → ${q} out of 10`,
-      delta: pq === null ? 'new' : formatDelta(q - pq),
-      tone: pq === null ? 'neutral' : tone(q - pq),
-    },
-    {
-      label: 'Diversity of ideas',
-      detail: pd === null ? `${d} out of 10` : `${pd} → ${d} out of 10`,
-      delta: pd === null ? 'new' : formatDelta(d - pd),
-      tone: pd === null ? 'neutral' : tone(d - pd),
-    },
   ];
 
   const idea = o.idea ? ideaView(o.idea, true) : null;
@@ -216,9 +204,7 @@ export function outcomeView(state: GameState): OutcomeView {
   const lastYear = o.year >= totalYears;
   const nextUp = gameOver
     ? 'The public has stopped trusting the foundation. It closes.'
-    : lastYear
-      ? 'That was the final year. See how you did.'
-      : `Next up: Year ${o.year + 1}.${text?.nextNote ? ` ${text.nextNote}` : ''}`;
+    : `Next: see who your scheme funded this year.${!lastYear && text?.nextNote ? ` ${text.nextNote}` : ''}`;
 
   return {
     year: o.year,
@@ -234,6 +220,88 @@ export function outcomeView(state: GameState): OutcomeView {
     ideasTotal: Object.keys(IDEAS).length,
     nextUp,
     gameOver,
+  };
+}
+
+const worthOf = (q: number): ReviewedProposalView['worth'] => {
+  const { excellent, strong, fair } = schemeConfig.review;
+  return q >= excellent ? 'Excellent' : q >= strong ? 'Strong' : q >= fair ? 'Fair' : 'Weak';
+};
+
+function missedReason(p: ReviewedProposal): string {
+  const scored = p.score === null ? '' : `Scored ${p.score.toFixed(2)}`;
+  switch (p.fate) {
+    case 'waiting':
+      return `${scored}, sent back to try again`;
+    case 'overCapacity':
+      return p.score === null ? 'Reached Funded, no grant left' : `${scored}, no grant left`;
+    case 'belowBar':
+      return `${scored}, below the bar`;
+    case 'notPicked':
+      return `${scored}, not picked`;
+    default:
+      return 'Never read';
+  }
+}
+
+/** The main reason excellent proposals were missed, in plain language. */
+function missedLesson(r: YearReview): string {
+  if (r.missed === 0) return 'Nothing excellent slipped past you this year. That is rare, and it takes some luck.';
+  const why = (Object.entries(r.missedBy) as [Fate, number][]).sort((a, b) => b[1] - a[1])[0]![0];
+  const reason: Record<Fate, string> = {
+    funded: '',
+    unread: `Most of the ones you missed were never read: your reviewers saw ${r.read} of ${r.applied} applications.`,
+    belowBar:
+      'Most of the ones you missed were read and scored too low. Every reviewer misjudges some work, and reviewers of the same kind misjudge the same work.',
+    notPicked: 'Most of the ones you missed scored well but were not picked. Several good proposals were chasing the same spot.',
+    overCapacity: 'Most of the ones you missed made it to the last step, and there were no grants left.',
+    waiting: 'Most of the ones you missed were sent back to try again. Some will give up before next year.',
+  };
+  const from = `${r.missedOutside} of the ${r.missed} came from outside the elite schools.`;
+  return `${reason[why]} ${r.missed === 1 ? '' : from}`.trim();
+}
+
+export function yearReviewView(state: GameState): YearReviewView {
+  const o = state.lastOutcome;
+  if (!o) throw new Error('yearReviewView called before any year was played');
+  const r = o.review;
+  const view = (p: ReviewedProposal): ReviewedProposalView => ({
+    id: p.id,
+    title: proposalTitle(p),
+    origin: `${p.elite ? 'Elite school' : 'Outside the elite schools'}${p.novelty >= BOLD_NOVELTY ? ' · Bold idea' : ''}`,
+    worth: worthOf(p.trueQuality),
+    ...(p.fate === 'funded' ? {} : { reason: missedReason(p) }),
+  });
+  const stat = (label: string, value: number, before: number | null): StatChange => {
+    const v = Math.round(value);
+    const b = before === null ? null : Math.round(before);
+    return {
+      label,
+      detail: b === null ? `${v} out of 10` : `${b} → ${v} out of 10`,
+      delta: b === null ? 'new' : formatDelta(v - b),
+      tone: b === null ? 'neutral' : tone(v - b),
+    };
+  };
+  const lastYear = o.year >= totalYears;
+  return {
+    year: o.year,
+    totalYears,
+    scheme: state.scheme,
+    flow: r.flow,
+    reviewedBy: r.reviewedBy,
+    applied: r.applied,
+    title:
+      r.excellentApplied === 0
+        ? 'No excellent proposals applied this year.'
+        : `You funded ${r.excellentFunded} of the ${r.excellentApplied} excellent ${r.excellentApplied === 1 ? 'proposal' : 'proposals'}.`,
+    lesson: r.excellentApplied === 0 ? 'Some years are like that. You funded the best you could find.' : missedLesson(r),
+    funded: r.funded.map(view),
+    missed: r.topMissed.map(view),
+    moreMissed: r.missed - r.topMissed.length,
+    quality: stat('Quality', o.quality, o.prevQuality),
+    diversity: stat('Diversity of ideas', o.diversity, o.prevDiversity),
+    nextUp: lastYear ? 'That was the final year. See how you did.' : `Next up: Year ${o.year + 1}. You can change your scheme first.`,
+    lastYear,
   };
 }
 

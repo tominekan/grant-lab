@@ -5,7 +5,7 @@ import type { Scheme } from '../sim/types';
 import { validateScheme } from '../sim/validate';
 import { newWorld } from '../sim/world';
 import type { LimboSlice } from './limboScenarios';
-import { chooseOption, estimateCost, finishOutcome, startYear, type CurrentScenario, type LastOutcome } from './loop';
+import { chooseOption, estimateCost, continueYear, startYear, type CurrentScenario, type LastOutcome } from './loop';
 import type { NewsItem } from './views';
 
 export type Screen =
@@ -18,10 +18,11 @@ export type Screen =
   | 'newsroom'
   | 'scenario'
   | 'outcome'
+  | 'review'
   | 'results';
 
 const SCREENS: Screen[] = [
-  'title', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom', 'scenario', 'outcome', 'results',
+  'title', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom', 'scenario', 'outcome', 'review', 'results',
 ];
 
 /** Screens `goTo` may open: the ones that need no scenario or outcome data behind them. */
@@ -99,7 +100,7 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'choose':
       return chooseOption(state, action.choice);
     case 'continue':
-      return finishOutcome(state);
+      return continueYear(state);
     case 'restart':
       // A different seed each time, but derived from this one so the reducer stays pure.
       return newGame(Math.imul(state.seed, 1664525) + 1013904223 >>> 0);
@@ -143,7 +144,7 @@ function looksLikeGameState(x: unknown): x is GameState {
     Array.isArray(scheme.lines) &&
     isNum(scheme.grantSlots) &&
     (x.screen !== 'scenario' || isObject(x.current)) &&
-    (x.screen !== 'outcome' || isObject(x.lastOutcome))
+    ((x.screen !== 'outcome' && x.screen !== 'review') || isObject(x.lastOutcome))
   );
 }
 

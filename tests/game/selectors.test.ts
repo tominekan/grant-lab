@@ -11,7 +11,7 @@ import {
   scenarioView,
 } from '../../src/game/selectors';
 import { reducer, type GameState } from '../../src/game/state';
-import { playToEnd, playToScenario, startGame, step } from './playHelpers';
+import { playToEnd, playToScenario, run, startGame, step } from './playHelpers';
 
 const proposal = (id: number) => ({
   id, trueQuality: 0.5, novelty: 0.5, elite: false, scores: [], resubmissions: 1, yearsWaiting: 1,
@@ -54,7 +54,7 @@ describe('hubView', () => {
 
   it('has no last-year summary in year 1 and a string afterwards', () => {
     expect(hubView(startGame(1)).lastYearSummary).toBeNull();
-    const g = reducer(quietOutcome(), { type: 'continue' });
+    const g = run(quietOutcome(), { type: 'continue' }, { type: 'continue' });
     expect(g.screen).toBe('hub');
     expect(typeof hubView(g).lastYearSummary).toBe('string');
   });

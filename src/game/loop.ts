@@ -16,6 +16,7 @@ import {
 } from './limboScenarios';
 import type { GameState } from './state';
 import type { NewsItem } from './views';
+import { reviewYear, type YearReview } from './yearReview';
 
 const { totalYears } = schemeConfig.game;
 const { yearlyIncome } = schemeConfig.budget;
@@ -49,6 +50,8 @@ export interface LastOutcome {
   pendingYear: number | null;
   /** The first idea unlocked this year. */
   idea: IdeaId | null;
+  /** Who applied, who got funded, and who was missed. */
+  review: YearReview;
 }
 
 /** Average cost of one year of the scheme from a few seeded runs (hub estimate). */
@@ -178,6 +181,7 @@ function settleYear(
       pendingDelta: futureTrust.reduce((a, p) => a + (p as { delta: number }).delta, 0),
       pendingYear: futureTrust.length ? Math.max(...futureTrust.map((p) => p.year)) : null,
       idea: newIdea,
+      review: reviewYear(result),
     },
   };
   return next;
@@ -214,10 +218,11 @@ export function chooseOption(state: GameState, choice: 0 | 1): GameState {
   return settleYear(state, applied, current, choice, cost);
 }
 
-/** Outcome → hub, or → results after the last year or when trust hit 0. */
-export function finishOutcome(state: GameState): GameState {
-  if (state.screen !== 'outcome') return state;
+/** Outcome → year in review → hub, or → results after the last year or when trust hit 0. */
+export function continueYear(state: GameState): GameState {
+  if (state.screen !== 'outcome' && state.screen !== 'review') return state;
   if (state.publicTrust <= 0) return { ...state, ended: 'lost', screen: 'results' };
+  if (state.screen === 'outcome') return { ...state, screen: 'review' };
   if (state.world.year > totalYears) return { ...state, ended: 'won', screen: 'results' };
   return { ...state, screen: 'hub' };
 }

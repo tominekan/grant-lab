@@ -256,8 +256,8 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
       <div className="se-board__inner" ref={innerRef}>
         <svg className="se-lines" width={geo.width} height={geo.height} aria-hidden="true">
           <defs>
-            <marker id="se-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0 1 L9 5 L0 9" fill="none" stroke="context-stroke" strokeWidth="1.5" />
+            <marker id="se-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+              <path d="M0 1 L9 5 L0 9" fill="none" stroke="context-stroke" strokeWidth="1.5" strokeDasharray="none" />
             </marker>
           </defs>
           {drawn.map(({ line: l, d, arrowTip }) => {

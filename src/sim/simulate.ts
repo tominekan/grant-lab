@@ -39,7 +39,6 @@ export interface YearResult {
   autoRejected: number;
   overCapacity: number;
   reviewedBy: Record<string, number>;
-  warnings: string[];
   cost: number;
   weeks: number;
   quality: number;
@@ -50,8 +49,26 @@ export interface YearResult {
   resubmitFunded: number;
   /** A resubmitted proposal with trueQuality ≥ successMinQuality was funded. */
   starResubmitFunded: boolean;
+  /** Everyone who applied this year, with the scores they got. */
+  pool: Proposal[];
+  /** By proposal id. */
+  fates: Map<number, Fate>;
+  /** By line id. */
+  flow: Record<string, LineFlow>;
   poolSize: number;
   poolNonEliteShare: number;
+}
+
+/**
+ * What became of a proposal this year. 'overCapacity' reached Funded but found no slot left;
+ * 'notPicked' cleared its last reviewer's bar but no line carried it on.
+ */
+export type Fate = 'funded' | 'waiting' | 'overCapacity' | 'belowBar' | 'notPicked' | 'unread';
+
+/** Proposals one line carried this year. */
+export interface LineFlow {
+  total: number;
+  elite: number;
 }
 
 function sample<T>(items: T[], k: number, rng: Rng): T[] {
@@ -141,8 +158,10 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   const finish = new Map<string, number>([[POOL_ID, 0]]);
   const resubmitted = new Map<number, Proposal>();
   const reviewedBy: Record<string, number> = {};
-  const warnings: string[] = [];
   const blindSpots = new Map<string, number>();
+  const flow: Record<string, LineFlow> = {};
+  /** Proposals below the bar of the last block that read them. */
+  const belowBar = new Set<number>();
   let cost = 0;
 
   const linesFrom = (id: string, port: Port) => linesInPickOrder(scheme.lines, id, port);
@@ -158,6 +177,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     let unclaimed = proposals;
     for (const line of linesFrom(fromId, port)) {
       const taken = selectForLine(line, unclaimed, nodes.get(fromId), rng);
+      flow[line.id] = { total: taken.length, elite: taken.filter((p) => p.elite).length };
       const takenIds = new Set(taken.map((p) => p.id));
       unclaimed = unclaimed.filter((p) => !takenIds.has(p.id));
       if (line.kind === 'tryAgain') for (const p of taken) resubmitted.set(p.id, p);
@@ -195,8 +215,11 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     const arrival = Math.max(0, ...sameYearInto(id).map((l) => finish.get(l.from) ?? 0));
     finish.set(id, arrival + stageWeeks(node.type, reviewed.length));
 
+    const turnedDown = reviewed.filter((p) => p.panelScore! < node.bar);
+    for (const p of reviewed) belowBar.delete(p.id);
+    for (const p of turnedDown) belowBar.add(p.id);
     dispatch(id, 'reviewed', reviewed);
-    dispatch(id, 'turnedDown', reviewed.filter((p) => p.panelScore! < node.bar));
+    dispatch(id, 'turnedDown', turnedDown);
   }
 
   // Funded: top grantSlots by panelScore; unscored proposals rank below scored ones, in random order.
@@ -230,6 +253,16 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     });
   }
 
+  const waitingIds = new Set(nextYear.map((p) => p.id));
+  const arrivedIds = new Set(arrivals.map((p) => p.id));
+  const fateOf = (p: Proposal): Fate => {
+    if (fundedIds.has(p.id)) return 'funded';
+    if (waitingIds.has(p.id)) return 'waiting';
+    if (arrivedIds.has(p.id)) return 'overCapacity';
+    if (p.panelScore === undefined) return 'unread';
+    return belowBar.has(p.id) ? 'belowBar' : 'notPicked';
+  };
+
   const quality = qualityScore(funded, pool);
   const diversity = diversityScore(funded, pool);
   const resubFunded = funded.filter((p) => p.resubmissions >= 1);
@@ -240,7 +273,6 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     autoRejected,
     overCapacity: Math.max(0, arrivals.length - scheme.grantSlots),
     reviewedBy,
-    warnings,
     cost,
     weeks,
     quality,
@@ -249,6 +281,9 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     speedDisplay: speedDisplay(weeks),
     resubmitFunded: resubFunded.length,
     starResubmitFunded: resubFunded.some((p) => p.trueQuality >= schemeConfig.scenarios.successMinQuality),
+    pool,
+    fates: new Map(pool.map((p) => [p.id, fateOf(p)])),
+    flow,
     poolSize: pool.length,
     poolNonEliteShare: nonEliteShare(pool),
   };

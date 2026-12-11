@@ -34,8 +34,9 @@ Implications for the build:
 1. Title screen → **New game** goes straight to the hub.
 2. **Hub**: shows stats and menu. Tiles: Edit Scheme (large), Reviewers, Idea Collection, Newsroom, How to Play. The bottom bar previews the next scenario; **Next** starts it.
 3. **Scenario** (full page): a newspaper clipping (fictional paper: "The Daily Ledger") with a small chart, then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
-4. **Outcome** (full page): a stamp, the next-morning headline, changes to each stat, and often a **New idea unlocked** card. **Next** returns to the hub.
-5. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the idea collection.
+4. **Outcome** (full page): a stamp, the next-morning headline, the changes to budget and public trust, and often a **New idea unlocked** card.
+5. **Your scheme at work** (full page, `src/screens/YearReview.tsx`): the year's proposals flow through the player's scheme as dots (orange for the elite schools, navy for everyone else; Skip, and no motion with reduced-motion). Then the reveal: how many of the year's excellent proposals were funded (true quality ≥ `schemeConfig.review.excellent`), the funded list and the best missed ones with made-up titles (`src/content/proposals.ts`) and the reason each was missed (never read, scored below the bar, not picked, no grant left, sent back), plus Quality and Diversity. It ends: "Real foundations never get to see this page." **Next** returns to the hub, so the player can act on what they saw.
+6. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the idea collection.
 
 The foundation's name in the mockups is "The Open Science Fund" (a placeholder).
 
@@ -239,7 +240,7 @@ The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) 
 ## Tech stack (settled)
 
 - **Vite + React + TypeScript**, a static site deployed to **Netlify** (`netlify.toml`: build `npm run build`, publish `dist`).
-- **No router.** Screens are a state machine (`screen` in state): title → hub → scenario → outcome → … → results. Edit Scheme and How to Play are hub sub-screens.
+- **No router.** Screens are a state machine (`screen` in state): title → hub → scenario → outcome → review → … → results. Edit Scheme and How to Play are hub sub-screens.
 - **The game logic is pure TS with no React**, in `src/sim/` (simulation) and `src/game/` (reducer, state). React only renders state and dispatches actions through `useReducer`.
 - **Seeded random numbers** (`src/sim/rng.ts`) so runs replay exactly. The Edit Scheme forecast simulates "now" and "after" with the same seed.
 - **Content as typed data:** `src/content/scenarios.ts` and `src/content/ideas.ts`.

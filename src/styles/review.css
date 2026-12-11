@@ -1,0 +1,208 @@
+/* The year-in-review screen: proposals flowing through the scheme, then the reveal. */
+.review {
+  flex: 1;
+  padding: 24px 40px 8px;
+  min-width: 0;
+}
+.flow {
+  overflow-x: auto;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  padding: 16px;
+}
+.flow svg {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+}
+.flow__line {
+  fill: none;
+  stroke: #9ca3af;
+  stroke-width: 1.5;
+}
+.flow__line--back {
+  stroke: var(--navy);
+  stroke-dasharray: 7 4;
+}
+.flow__box rect {
+  fill: var(--white);
+  stroke: var(--ink);
+}
+.flow__box--fixed rect {
+  fill: var(--ink);
+}
+.flow text {
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.flow__name {
+  font-family: var(--font-serif);
+  font-size: 13px;
+}
+.flow__note {
+  font-size: 10.5px;
+  fill: var(--muted);
+}
+.flow__box--fixed text {
+  fill: var(--white);
+}
+.flow__box--fixed .flow__note {
+  fill: #cbd5e1;
+}
+.flow__count {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  paint-order: stroke;
+  stroke: var(--white);
+  stroke-width: 4px;
+}
+.flow__dot {
+  fill: var(--navy);
+  opacity: 0;
+  animation: flow-along linear both;
+}
+.flow__dot--elite {
+  fill: var(--orange);
+}
+@keyframes flow-along {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow__dot {
+    animation: none;
+  }
+}
+.flow__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.flow__swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--navy);
+}
+.flow__swatch--elite {
+  background: var(--orange);
+}
+.flow__swatch:not(.flow__swatch--elite) {
+  margin-left: 12px;
+}
+
+.review__reveal {
+  padding-top: 24px;
+}
+.review__title {
+  font-size: 34px;
+  line-height: 1.15;
+}
+.review__lesson {
+  max-width: 68ch;
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.review__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin: 12px 0 0;
+}
+.review__stats div {
+  display: flex;
+  gap: 8px;
+}
+.review__stats dt {
+  color: var(--muted);
+}
+.review__stats dd {
+  margin: 0;
+  color: var(--ink);
+}
+.review__lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 40px;
+  margin-top: 24px;
+}
+.review__heading {
+  font-size: 20px;
+  padding-bottom: 6px;
+  border-bottom: 3px double var(--ink);
+}
+.review__more,
+.review__aside {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+.review__aside {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+}
+.proposals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.proposals__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.proposals__title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.proposals__origin {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.proposals__origin b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.proposals__worth {
+  font-size: 12px;
+  color: var(--muted);
+}
+.proposals__worth--excellent {
+  color: var(--navy);
+  font-weight: 600;
+}
+.proposals__worth--weak {
+  color: var(--orange);
+}
+@media (max-width: 800px) {
+  .review {
+    padding: 16px 16px 0;
+  }
+  .review__lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review__title {
+    font-size: 28px;
+  }
+}

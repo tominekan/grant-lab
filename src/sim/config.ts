@@ -77,6 +77,16 @@ export const schemeConfig = {
     weeksPerDisplayPoint: 2,
   },
 
+  /** The year-in-review screen. Both cut-offs are on a proposal's true quality, 0–1. */
+  review: {
+    /** With ~200 applicants, about as many clear this as there are grants to give. */
+    excellent: 0.75,
+    strong: 0.6,
+    fair: 0.45,
+    /** How many missed excellent proposals to list. */
+    topMissed: 4,
+  },
+
   /** Edit Scheme controls. */
   editor: {
     defaultK: 10,

@@ -8,6 +8,7 @@ import {
   resultsView,
   reviewerTypeViews,
   scenarioView,
+  yearReviewView,
 } from './game/selectors';
 import { loadGame, reducer, saveGame } from './game/state';
 import { HowTo } from './screens/HowTo';
@@ -20,6 +21,7 @@ import { Reviewers } from './screens/Reviewers';
 import { Scenario } from './screens/Scenario';
 import { SchemeEditor } from './screens/scheme/SchemeEditor';
 import { Title } from './screens/Title';
+import { YearReview } from './screens/YearReview';
 
 /** Renders the current screen. All game logic lives in src/game/; this only wires views to actions. */
 export default function App() {
@@ -91,6 +93,8 @@ export default function App() {
       return <Scenario view={scenarioView(state)} onChoose={(choice) => dispatch({ type: 'choose', choice })} />;
     case 'outcome':
       return <Outcome view={outcomeView(state)} onNext={() => dispatch({ type: 'continue' })} />;
+    case 'review':
+      return <YearReview view={yearReviewView(state)} onNext={() => dispatch({ type: 'continue' })} />;
     case 'results':
       return <Results view={resultsView(state)} onPlayAgain={newGame} />;
   }
