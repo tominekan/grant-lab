@@ -115,7 +115,6 @@
   display: flex;
   justify-content: space-between;
   padding: 6px 0 4px;
-  border-bottom: 1px solid var(--ink);
   font-size: 10px;
 }
 .se-palette__list {
