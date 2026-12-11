@@ -190,6 +190,11 @@ export const schemeConfig = {
       triggerEliteShare: 0.5,
       triggerYears: 2,
     },
+    /**
+     * People remember a pattern: each dodge's delayed trust losses grow by this share for every
+     * earlier dodge (the third dodge's losses are 1 + 2 × this times as large).
+     */
+    dodgeEscalation: 0.25,
   },
 
   scenarios: {

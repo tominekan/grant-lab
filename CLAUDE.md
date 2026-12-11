@@ -26,14 +26,15 @@ Implications for the build:
 - **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars.
 - **Each scenario has exactly two choices.** For example: redesign the process, or say nothing.
 - **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it opens a forecast dialog that shows each stat now vs. after the change, plus budget left. The dialog has two buttons: Keep editing, and Confirm and return to hub. There is no extra text below the forecast table.
+- **A scheme the fund can't afford can't run.** If it costs more than the money left, the hub disables Next and says to make it cheaper in Edit Scheme (this is how budget cuts bite).
 - **Lose condition:** public trust reaches 0 and the foundation closes. **Win:** finish 10 years. The final grade uses one fixed weighting (`schemeConfig.grade.weights`: quality, diversity and public trust ×2; speed and cost ×1). There is no mission choice (the mission-select screen was removed on purpose).
-- **Responding to criticism must not always cost trust.** A real redesign can dip public trust briefly but raises it over time. Saying nothing or making a token fix looks fine at first, then backfires later. This asymmetry is the core lesson of the game.
+- **Responding to criticism must not always cost trust.** A real redesign can dip public trust briefly but raises it over time. Saying nothing or making a token fix looks fine at first, then backfires later. Dodging again makes each later dodge's delayed losses bigger (`schemeConfig.story.dodgeEscalation`), so always dodging usually closes the foundation near the end, while always responding survives. This asymmetry is the core lesson of the game.
 
 ## Game loop
 
 1. Title screen → **New game** goes straight to the hub.
 2. **Hub**: shows stats and menu. Tiles: Edit Scheme (large), Reviewers, Idea Collection, Newsroom, How to Play. The bottom bar previews the next scenario; **Next** starts it.
-3. **Scenario** (full page): a newspaper clipping (fictional paper: "The Daily Ledger") with a small chart, then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
+3. **Scenario** (full page, every year): a newspaper clipping (fictional paper: "The Daily Ledger") with a small chart, then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
 4. **Outcome** (full page): a stamp, the next-morning headline, the changes to budget and public trust, and often a **New idea unlocked** card.
 5. **Your scheme at work** (full page, `src/screens/YearReview.tsx`): the year's proposals flow through the player's scheme as dots (orange for the elite schools, navy for everyone else; Skip, and no motion with reduced-motion). Then the reveal: how many of the year's excellent proposals were funded (true quality ≥ `schemeConfig.review.excellent`), the funded list and the best missed ones with made-up titles (`src/content/proposals.ts`) and the reason each was missed (never read, scored below the bar, not picked, no grant left, sent back), plus Quality and Diversity. It ends: "Real foundations never get to see this page." **Next** returns to the hub, so the player can act on what they saw.
 6. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the idea collection.
@@ -139,7 +140,7 @@ When the player presses Save scheme:
 4. Keep the existing dialog design (Keep editing / Confirm and return to hub; no text below the table).
 
 ### Public trust
-Scenarios are the main driver. The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
+Scenarios are the main driver. Delayed effects land when the next year starts; the outcome screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`yearStart`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
 
 ### Edit Scheme UI
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
@@ -176,27 +177,35 @@ Scenarios are the main driver. The scheme adds a small yearly drift from Quality
 
 ## Idea cards (14 total)
 
-Seven are designed: the six numbered cards plus "Feedback beats a flat no". Eight are listed as **proposed**; one of them will be dropped so the total stays 14. Card text stays plain language with no author names.
+All 14 are in `src/content/ideas.ts`. Card text stays plain language with no author names. Each yearly scenario unlocks one card from the choice that responds; the limbo scenarios unlock 07, 09 and 14. "The messenger's dilemma" was dropped to keep 14.
 
-| # | Card | Plain-language idea | Source in the course (developer reference only) |
-|---|---|---|---|
-| 01 | Values are part of the science | Deciding what counts as "good enough" evidence is always a choice about which mistakes matter most | Douglas & Branch: argument from inductive risk, rejecting the value-free ideal |
-| 03 | A fair lottery | When good proposals can't be reliably ranked, a random draw among those that clear a quality bar is honest | Douglas & Branch, fn 16: modified lotteries for curiosity-driven research |
-| 06 | Prestige isn't expertise | A panel judges better when people with different backgrounds can challenge each other, and when authority comes from knowing the subject, not where you work | Longino via Santana & Lopez-Huertas: tempered equality of intellectual authority; social objectivity |
-| 07 | Trust is earned by responding | Owning a mistake and explaining the fix builds trust that is deserved | Schipani: responsiveness model of trust |
-| 09 | A voice without a vote | Input that can't change outcomes is only a gesture | Longino's responsiveness-to-criticism norm; tokenism and bounded recognition (Santana & Lopez-Huertas) |
-| 11 | Disagreement isn't failure | Reporting a split along with the evidence on each side can keep trust | Schipani: reporting disagreement framed by scientific process |
-| — | Feedback beats a flat no | Telling applicants why and letting them try again can find good work a single yes/no would miss — but only if the wait doesn't drive them away | — |
-| — | *Proposed:* The pipeline promise | "Basic research always pays off later" is an assumption with little systematic evidence behind it | Douglas & Branch: critique of the linear model |
-| — | *Proposed:* Freedom with responsibility | Researchers are responsible for the foreseeable impacts of their work, even in "pure" research | Douglas & Branch: dual-use research, freedom from vs. with responsibility |
-| — | *Proposed:* What would change your mind? | A trustworthy expert can say what evidence would change their view | Schipani, borrowing Douglas's test |
-| — | *Proposed:* Honest broker | Lay out the options instead of claiming the science dictates the policy | Schipani, citing Post & Bienzeisler |
-| — | *Proposed:* Shared standards | Criticism only works when both sides answer to some agreed standards, and those can be local | Longino's norm of shared public standards (Santana & Lopez-Huertas) |
-| — | *Proposed:* Taking only what's useful | Using a community's knowledge selectively, on your own terms, is extraction, not inclusion | Santana & Lopez-Huertas: extraction / bounded recognition |
-| — | *Proposed:* Consensus isn't the only signal | Most science that matters for policy has no consensus yet; how scientists respond to evidence matters too | Schipani: limits of the consensus model |
-| — | *Proposed:* The messenger's dilemma | Whoever reports science also has to weigh the harms of getting it wrong | Schipani: second-order inductive risk |
+| # | Card | Plain-language idea | Unlocked by | Source in the course (developer reference only) |
+|---|---|---|---|---|
+| 01 | Values are part of the science | Deciding what counts as "good enough" evidence is always a choice about which mistakes matter most | falseAlarm | Douglas & Branch: argument from inductive risk, rejecting the value-free ideal |
+| 02 | The pipeline promise | "Basic research always pays off later" is a hopeful assumption with little systematic evidence | budgetCut | Douglas & Branch: critique of the linear model |
+| 03 | A fair lottery | When good proposals can't be reliably ranked, a random draw among those that clear a quality bar is honest | tieBreaker | Douglas & Branch, fn 16: modified lotteries |
+| 04 | Freedom with responsibility | Researchers are responsible for the harms they can see coming, even in "pure" research | dualUse | Douglas & Branch: dual-use research, freedom from vs. with responsibility |
+| 05 | What would change your mind? | A trustworthy expert can say what evidence would change their view | changeMind | Schipani, borrowing Douglas's test |
+| 06 | Prestige isn't expertise | A panel judges better when people with different backgrounds can challenge each other | eliteExpose, donor | Longino via Santana & Lopez-Huertas: tempered equality of intellectual authority |
+| 07 | Trust is earned by responding | Owning a mistake and explaining the fix builds trust that is deserved | auditError, stuckInReview | Schipani: responsiveness model of trust |
+| 08 | Honest broker | Lay out the options instead of claiming the science dictates one policy | honestBroker | Schipani, citing Post & Bienzeisler |
+| 09 | A voice without a vote | Input that can't change outcomes is only a gesture | publicVote, stuckInReview (broken promise) | Longino's responsiveness norm; tokenism (Santana & Lopez-Huertas) |
+| 10 | Shared standards | Criticism only works when both sides answer to some agreed standards | sharedStandards | Longino's norm of shared public standards |
+| 11 | Disagreement isn't failure | Reporting a split along with the evidence on each side can keep trust | splitPanel | Schipani: reporting disagreement |
+| 12 | Taking only what's useful | Using a community's knowledge selectively, on your own terms, is taking, not including | localKnowledge | Santana & Lopez-Huertas: extraction / bounded recognition |
+| 13 | Consensus isn't the only signal | Most science that matters for policy has no consensus yet | consensus | Schipani: limits of the consensus model |
+| 14 | Feedback beats a flat no | Telling applicants why and letting them try again can find good work, if the wait doesn't drive them away | resubmissionSuccess | — |
 
-## Example scenario (designed)
+## Scenarios
+
+Every year brings one. Priority: a limbo scenario if one triggers, then a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
+- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, experts only, a lottery for the last step, a public vote before Funded).
+- `income`: a budget change for the next few years (budgetCut: −$3k for 2 years).
+- `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
+
+budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, honestBroker, localKnowledge, publicVote, sharedStandards, consensus, auditError.
+
+### The exposé (triggered)
 
 **"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: Relevant Experts read a lottery of 50, best 8 funded, ~$8k/yr) is narrow on purpose, about 62% elite, so the story breaks in most games; a player who already diversified never sees it.
 - **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin (elite share falls to ~43%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
@@ -252,8 +261,4 @@ The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) 
 
 ## Open questions
 
-- Outcomes for "Say nothing" and for the remaining scenarios.
 - Contents of the Reviewers, Idea Collection and Newsroom pages, and of the final-results screen in the hub layout.
-- Which proposed idea card "Feedback beats a flat no" replaces.
-- The new block palette drops Review committee, Journalists, Affected community, the citizen jury and side links. Idea 09 ("advises, no vote") relied on them; rework them or bring them back as scenario-driven add-ons.
-- Scenario list: there are 10 years, so about 10 scenarios. Each should hit at least one idea card.

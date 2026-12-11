@@ -18,6 +18,7 @@ export function hubView(overrides: Partial<HubView> = {}): HubView {
     reviewerBlocks: 3,
     lastYearSummary: 'Eight grants funded. The press called your process "fast, but narrow."',
     upNext: 'A reporter has been asking questions about your committee.',
+    cantAfford: false,
     ...overrides,
   };
 }

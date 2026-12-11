@@ -11,7 +11,7 @@ import {
   scenarioView,
 } from '../../src/game/selectors';
 import { reducer, type GameState } from '../../src/game/state';
-import { playToEnd, playToScenario, run, startGame, step } from './playHelpers';
+import { playToEnd, playToScenario, quietGame, run, startGame, step } from './playHelpers';
 
 const proposal = (id: number) => ({
   id, trueQuality: 0.5, novelty: 0.5, elite: false, scores: [], resubmissions: 1, yearsWaiting: 1,
@@ -19,7 +19,7 @@ const proposal = (id: number) => ({
 
 /** First outcome screen that follows a year with no scenario. */
 function quietOutcome(seed = 1): GameState {
-  let g = startGame(seed);
+  let g = quietGame(seed);
   for (let i = 0; i < 60; i++) {
     if (g.screen === 'outcome' && g.lastOutcome?.choice === null) return g;
     g = step(g);

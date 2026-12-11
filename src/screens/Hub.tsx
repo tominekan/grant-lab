@@ -291,9 +291,14 @@ export function Hub({
           <div>
             <span className="label">Up next · Year {view.year}</span>
             <p className="up-next__text">{view.upNext}</p>
+            {view.cantAfford && (
+              <p className="up-next__warn" role="status">
+                Your scheme costs more than you have left. Make it cheaper in Edit Scheme to start the year.
+              </p>
+            )}
           </div>
         </div>
-        <NextButton onClick={onNext} />
+        <NextButton onClick={onNext} disabled={view.cantAfford} />
       </footer>
 
       {confirming && (

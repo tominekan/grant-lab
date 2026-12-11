@@ -11,6 +11,8 @@ export type LimboScenarioId = 'stuckInReview' | 'earlyCareerExodus' | 'applicati
 
 export type PendingEffect =
   | { year: number; kind: 'trust'; delta: number }
+  /** Money added (or, if negative, taken) at the start of the year. */
+  | { year: number; kind: 'budget'; delta: number }
   /** "Promise faster reviews": checked next year. */
   | { year: number; kind: 'promiseCheck'; allowRepeat: boolean };
 
@@ -111,6 +113,8 @@ export function applyPendingEffects<S extends LimboSlice>(s: S): S {
   for (const effect of s.pending.filter((p) => p.year === year)) {
     if (effect.kind === 'trust') {
       next = { ...next, publicTrust: clampTrust(next.publicTrust + effect.delta) };
+    } else if (effect.kind === 'budget') {
+      next = { ...next, budget: next.budget + effect.delta };
     } else if (backlogStats(next.world).backlog >= C.stuckBacklog) {
       next = {
         ...next,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recentEliteShares, STORY_SCENARIOS, storyScenarioFor } from '../../src/content/scenarios';
+import { recentEliteShares, STORY_SCENARIOS, storyScenarioFor, type StoryScenario } from '../../src/content/scenarios';
 import { scenarioView } from '../../src/game/selectors';
 import { newWorld, type WorldState, type YearRecord } from '../../src/sim/world';
 import { schemeConfig } from '../../src/sim/config';
@@ -39,7 +39,7 @@ describe('Elite-schools exposé', () => {
     const a = reducer(s, { type: 'choose', choice: 0 });
     // Budget: pay $4k plus the year's actual simulated cost, then income.
     expect(a.budget).toBe(s.budget - 4000 - a.lastOutcome!.cost + schemeConfig.budget.yearlyIncome);
-    const trust = a.pending.filter((p) => p.kind === 'trust');
+    const trust = a.pending.filter((p) => p.kind === 'trust' && !s.pending.includes(p));
     expect(trust.map((p) => [p.year, (p as { delta: number }).delta]).sort()).toEqual([
       [4, 4],
       [5, 4],
@@ -75,12 +75,13 @@ describe('Elite-schools exposé', () => {
   });
 
   it('B is free, leaves the scheme alone, unlocks nothing and queues -4 then -6', () => {
-    const s = atExpose();
+    // As a first dodge: earlier dodges would make the losses bigger.
+    const s = { ...atExpose(), dodges: 0 };
     const b = reducer(s, { type: 'choose', choice: 1 });
     expect(b.scheme).toEqual(s.scheme);
     expect(b.ideasUnlocked).toEqual(s.ideasUnlocked);
     expect(b.budget).toBe(s.budget - b.lastOutcome!.cost + schemeConfig.budget.yearlyIncome);
-    const trust = b.pending.filter((p) => p.kind === 'trust');
+    const trust = b.pending.filter((p) => p.kind === 'trust' && !s.pending.includes(p));
     expect(trust.map((p) => [p.year, (p as { delta: number }).delta]).sort()).toEqual([
       [4, -4],
       [5, -6],
@@ -90,8 +91,10 @@ describe('Elite-schools exposé', () => {
   it('the delayed trust effects land when their year starts', () => {
     const s = atExpose();
     const a = reducer(s, { type: 'choose', choice: 0 });
+    const due = a.pending.filter((p) => p.year === a.world.year && p.kind === 'trust');
     const y4 = applyPendingEffects(a);
-    expect(y4.publicTrust).toBe(a.publicTrust + 4);
+    expect(due.some((p) => p.kind === 'trust' && p.delta === 4)).toBe(true);
+    expect(y4.publicTrust).toBe(a.publicTrust + due.reduce((t, p) => t + (p as { delta: number }).delta, 0));
   });
 });
 
@@ -104,7 +107,7 @@ function year(n: number, fundedEliteShare: number, poolNonEliteShare = 0.6, fund
   };
 }
 const worldWith = (history: YearRecord[]): WorldState => ({ ...newWorld(), year: history.length + 1, history });
-const expose = STORY_SCENARIOS.find((s) => s.id === 'eliteExpose')!;
+const expose = STORY_SCENARIOS.find((s) => s.id === 'eliteExpose')! as Required<StoryScenario>;
 const { triggerEliteShare } = schemeConfig.story.eliteExpose;
 
 describe('Elite-schools exposé comes from the simulation', () => {
@@ -126,11 +129,11 @@ describe('Elite-schools exposé comes from the simulation', () => {
     expect(r.applications).toBeCloseTo(0.4);
   });
 
-  it('is not due before its year, and fires only once', () => {
+  it('is not due before its year, comes before any drawn scenario, and fires only once', () => {
     const skewed = [year(1, 0.75), year(2, 0.75)];
-    expect(storyScenarioFor({ ...worldWith(skewed), year: 2 }, {})).toBeUndefined();
-    expect(storyScenarioFor(worldWith(skewed), {})?.id).toBe('eliteExpose');
-    expect(storyScenarioFor(worldWith(skewed), { eliteExpose: 1 })).toBeUndefined();
+    expect(storyScenarioFor({ ...worldWith(skewed), year: 2 }, {})?.id).not.toBe('eliteExpose');
+    for (const seed of [1, 2, 3]) expect(storyScenarioFor(worldWith(skewed), {}, seed)?.id).toBe('eliteExpose');
+    expect(storyScenarioFor(worldWith(skewed), { eliteExpose: 1 })?.id).not.toBe('eliteExpose');
   });
 
   it('prints the real shares in the headline, dek and chart', () => {

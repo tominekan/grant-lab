@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { schemeConfig } from '../../src/sim/config';
 import { loadGame, newGame, reducer, saveGame, type GameState } from '../../src/game/state';
-import { playToEnd, playToScenario, run, startGame, step } from './playHelpers';
+import { playToEnd, playToScenario, quietGame, run, startGame, step } from './playHelpers';
 
 const snapshot = <T,>(x: T): T => structuredClone(x);
 
@@ -88,8 +88,7 @@ describe('year flow', () => {
   });
 
   it('a quiet year funds grants, charges the scheme, adds income, logs news and trust history', () => {
-    const g0 = startGame(1);
-    let g = g0;
+    let g = quietGame(1);
     // Find the first quiet year by playing until an outcome with no choice shows.
     for (let i = 0; i < 40 && !(g.screen === 'outcome' && g.lastOutcome?.choice === null); i++) g = step(g);
     expect(g.screen).toBe('outcome');

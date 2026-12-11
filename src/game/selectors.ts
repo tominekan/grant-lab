@@ -7,7 +7,7 @@ import { schemeConfig, type ReviewerType } from '../sim/config';
 import { costDisplay, speedDisplay, type Fate } from '../sim/simulate';
 import { gradeRun } from './grade';
 import { LIMBO_SCENARIOS, nextLimboScenario, poolShareSeries } from './limboScenarios';
-import { choiceCost } from './loop';
+import { canAffordYear, choiceCost } from './loop';
 import type { GameState } from './state';
 import type {
   ChartSpec,
@@ -59,7 +59,7 @@ export const newsItems = (state: GameState): NewsItem[] => state.news;
 function upcomingText(state: GameState): ScenarioText | null {
   const limbo = nextLimboScenario(state);
   if (limbo) return LIMBO_TEXT[limbo.id];
-  return storyScenarioFor(state.world, state.firedScenarios) ?? null;
+  return storyScenarioFor(state.world, state.firedScenarios, state.seed) ?? null;
 }
 
 export function hubView(state: GameState): HubView {
@@ -83,6 +83,7 @@ export function hubView(state: GameState): HubView {
     reviewerBlocks: state.scheme.reviewers.length,
     lastYearSummary,
     upNext: upcomingText(state)?.teaser ?? QUIET,
+    cantAfford: !canAffordYear(state),
   };
 }
 
@@ -104,11 +105,11 @@ export function scenarioView(state: GameState): ScenarioView {
   let chart: ChartSpec | null;
   if (current.source === 'story') {
     const story = storyScenarioById(current.id)!;
-    const live = story.live(state.world);
-    text = { ...story, prompt: live.prompt };
-    headline = live.headline;
-    dek = live.dek;
-    chart = live.chart;
+    const live = story.live?.(state.world);
+    text = { ...story, prompt: live?.prompt ?? story.prompt };
+    headline = live?.headline ?? story.headline;
+    dek = live?.dek ?? story.dek;
+    chart = live?.chart ?? null;
   } else {
     const limbo = LIMBO_SCENARIOS.find((s) => s.id === current.id)!;
     text = LIMBO_TEXT[current.id];
@@ -123,7 +124,7 @@ export function scenarioView(state: GameState): ScenarioView {
       letter: (i === 0 ? 'A' : 'B') as 'A' | 'B',
       label: text.choices[i].label,
       description: text.choices[i].description,
-      costLabel: cost === 0 ? '$0' : `−${formatMoney(cost)}`,
+      costLabel: cost === 0 ? '$0' : cost < 0 ? `+${formatMoney(-cost)}` : `−${formatMoney(cost)}`,
       disabled,
       ...(disabled ? { disabledReason: `Not enough budget (you have ${formatMoney(state.budget)})` } : {}),
     };
@@ -177,23 +178,30 @@ export function outcomeView(state: GameState): OutcomeView {
   const trustDelta = o.trustAfter - o.trustBefore;
   const budgetDelta = o.budgetAfter - o.budgetBefore;
 
+  const budgetNotes = [
+    o.carriedBudget !== 0 && `${o.carriedBudget > 0 ? '+' : '−'}${formatMoney(Math.abs(o.carriedBudget))} from an earlier decision`,
+    o.choiceCost > 0 && `${formatMoney(o.choiceCost)} for your choice`,
+    o.choiceCost < 0 && `${formatMoney(-o.choiceCost)} received`,
+    `${formatMoney(o.cost)} for reviews`,
+    `${formatMoney(schemeConfig.budget.yearlyIncome)} income`,
+  ].filter(Boolean);
+  const trustNotes = [
+    o.carriedTrust !== 0 && `${formatDelta(o.carriedTrust)} from earlier choices`,
+    o.pendingDelta > 0 && o.pendingYear !== null && `expected to reach ${Math.min(100, o.trustAfter + o.pendingDelta)} by year ${o.pendingYear}`,
+  ].filter(Boolean);
+
   const changes: StatChange[] = [
     {
       label: 'Budget',
       detail: `${formatMoney(o.budgetBefore)} → ${formatMoney(o.budgetAfter)}`,
-      note:
-        o.choiceCost > 0
-          ? `${formatMoney(o.choiceCost)} for your choice, ${formatMoney(o.cost)} for reviews, ${formatMoney(schemeConfig.budget.yearlyIncome)} income`
-          : `${formatMoney(o.cost)} for reviews, ${formatMoney(schemeConfig.budget.yearlyIncome)} income`,
+      note: budgetNotes.join(', '),
       delta: budgetDelta === 0 ? '0' : `${budgetDelta > 0 ? '+' : '−'}${Math.abs(Math.round(budgetDelta / 100) / 10)}k`,
       tone: 'neutral',
     },
     {
       label: 'Public trust',
       detail: `${o.trustBefore} → ${o.trustAfter}${o.pendingDelta > 0 ? ' now' : ''}`,
-      ...(o.pendingDelta > 0 && o.pendingYear !== null
-        ? { note: `expected to reach ${Math.min(100, o.trustAfter + o.pendingDelta)} by year ${o.pendingYear}` }
-        : {}),
+      ...(trustNotes.length ? { note: trustNotes.join('; ') } : {}),
       delta: formatDelta(trustDelta),
       tone: tone(trustDelta),
     },

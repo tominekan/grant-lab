@@ -43,6 +43,10 @@ export interface GameState extends LimboSlice {
   /** One news item per year played, oldest first. */
   news: NewsItem[];
   ended: 'won' | 'lost' | null;
+  /** How many story scenarios the player has dodged (chosen the option that doesn't respond). */
+  dodges: number;
+  /** Trust and budget when the player pressed Next, before last years' choices caught up. */
+  yearStart: { trust: number; budget: number } | null;
   /** Estimated yearly cost of the current scheme, for the hub (a few-run average). */
   schemeCost: number;
 }
@@ -67,6 +71,8 @@ export function newGame(seed = Date.now()): GameState {
     lastOutcome: null,
     news: [],
     ended: null,
+    dodges: 0,
+    yearStart: null,
     schemeCost: estimateCost(world, DEFAULT_SCHEME),
   };
 }

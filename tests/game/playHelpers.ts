@@ -1,3 +1,5 @@
+import { STORY_SCENARIOS } from '../../src/content/scenarios';
+import { canAffordYear } from '../../src/game/loop';
 import { newGame, reducer, type Action, type GameState } from '../../src/game/state';
 
 export const run = (s: GameState, ...actions: Action[]): GameState => actions.reduce(reducer, s);
@@ -5,6 +7,16 @@ export const run = (s: GameState, ...actions: Action[]): GameState => actions.re
 export function startGame(seed = 1): GameState {
   return reducer(newGame(seed), { type: 'start' });
 }
+
+/** A started game where every story scenario has already fired, so years are quiet unless limbo triggers. */
+export function quietGame(seed = 1): GameState {
+  return { ...startGame(seed), firedScenarios: Object.fromEntries(STORY_SCENARIOS.map((s) => [s.id, 1])) };
+}
+
+/** The choice that really responds, for story scenarios (limbo scenarios: A). */
+export const respond = (id: string): 0 | 1 => STORY_SCENARIOS.find((s) => s.id === id)?.answers ?? 0;
+/** The other one. */
+export const dodge = (id: string): 0 | 1 => (respond(id) === 0 ? 1 : 0);
 
 /**
  * Play one step: hub -> next, scenario -> choose, outcome and review -> continue.
@@ -14,7 +26,7 @@ export function startGame(seed = 1): GameState {
 export function step(s: GameState, pick: (id: string) => 0 | 1 = () => 0): GameState {
   switch (s.screen) {
     case 'hub':
-      return reducer(s, { type: 'next' });
+      return reducer(canAffordYear(s) ? s : trimToBudget(s), { type: 'next' });
     case 'scenario': {
       const want = pick(s.current!.id);
       const first = reducer(s, { type: 'choose', choice: want });
@@ -27,6 +39,19 @@ export function step(s: GameState, pick: (id: string) => 0 | 1 = () => 0): GameS
     default:
       return s;
   }
+}
+
+/**
+ * What a player does when the scheme costs more than the money left: read fewer applications.
+ * Shrinks the lines out of the pool until the year is affordable (or they can't shrink further).
+ */
+export function trimToBudget(s: GameState): GameState {
+  let g = s;
+  for (let i = 0; i < 40 && !canAffordYear(g); i++) {
+    const lines = g.scheme.lines.map((l) => (l.from === 'pool' && l.kind !== 'everyone' ? { ...l, k: Math.max(1, l.k - 5) } : l));
+    g = run({ ...g, screen: 'scheme' }, { type: 'saveScheme', scheme: { ...g.scheme, lines } });
+  }
+  return g;
 }
 
 /** Play until the results screen (or `maxSteps`). */

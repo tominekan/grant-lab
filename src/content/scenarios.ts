@@ -7,7 +7,9 @@ import { schemeConfig } from '../sim/config';
 import type { LimboScenarioId } from '../game/limboScenarios';
 import type { ChartSpec } from '../game/views';
 import type { WorldState } from '../sim/world';
+import type { SchemeChange } from '../game/schemeChanges';
 import type { IdeaId } from './ideas';
+import { YEAR_SCENARIOS } from './yearScenarios';
 
 const E = schemeConfig.story.eliteExpose;
 const L = schemeConfig.scenarios;
@@ -44,7 +46,11 @@ export interface ScenarioText {
   outcomes: [OutcomeText, OutcomeText];
 }
 
-export type StoryScenarioId = 'eliteExpose';
+/** What a choice does besides money, trust and ideas. Income and applicant changes start next year. */
+export type ChoiceEffect =
+  | { kind: 'scheme'; change: SchemeChange }
+  | { kind: 'income'; delta: number; years: number }
+  | { kind: 'applicants'; nonElite: number; years: number };
 
 /** The parts of the clipping that come from the simulation's own numbers. */
 export interface LiveClipping {
@@ -55,14 +61,19 @@ export interface LiveClipping {
 }
 
 export interface StoryScenario extends ScenarioText {
-  id: StoryScenarioId;
-  /** The earliest year it can fire. It fires once, the first year from then on that `trigger` holds. */
+  id: string;
+  /** The earliest year it can fire. Each scenario fires at most once. */
   year: number;
-  /** Whether the simulation's history makes this story true. */
-  trigger: (world: WorldState) => boolean;
+  /**
+   * Whether the simulation's history makes this story true. Scenarios with a trigger come first
+   * when it holds; the others are drawn in a seeded order.
+   */
+  trigger?: (world: WorldState) => boolean;
   /** Headline, dek, prompt and chart built from the world, so the story matches what happened. */
-  live: (world: WorldState) => LiveClipping;
-  /** Money the choices cost, in dollars: [A, B]. */
+  live?: (world: WorldState) => LiveClipping;
+  /** The choice that really responds (0 = A, 1 = B). Used by balance tests and automated players. */
+  answers: 0 | 1;
+  /** Money the choices cost, in dollars: [A, B]. Negative is money received. */
   costs: [number, number];
   /** Trust change on the spot: [A, B]. */
   trustNow: [number, number];
@@ -70,8 +81,8 @@ export interface StoryScenario extends ScenarioText {
   trustLater: [readonly (readonly [number, number])[], readonly (readonly [number, number])[]];
   /** Idea unlocked by each choice. */
   ideas: [IdeaId | null, IdeaId | null];
-  /** Choice A rebuilds the panel: swap in underrepresented reviewers. */
-  redesignSwapsReviewers: [boolean, boolean];
+  /** Anything else each choice does. */
+  effects: [ChoiceEffect[], ChoiceEffect[]];
 }
 
 export const STORY_SCENARIOS: StoryScenario[] = [
@@ -121,7 +132,8 @@ export const STORY_SCENARIOS: StoryScenario[] = [
     trustNow: [E.redesignTrustNow, E.silenceTrustNow],
     trustLater: [E.redesignLater, E.silenceLater],
     ideas: ['prestigeNotExpertise', null],
-    redesignSwapsReviewers: [true, false],
+    answers: 0,
+    effects: [[{ kind: 'scheme', change: 'swapInUnderrepresented' }], []],
     outcomes: [
       {
         stamp: { text: 'ACCEPTED', tone: 'navy' },
@@ -143,6 +155,7 @@ export const STORY_SCENARIOS: StoryScenario[] = [
       },
     ],
   },
+  ...YEAR_SCENARIOS,
 ];
 
 /**
@@ -160,12 +173,25 @@ export function recentEliteShares(world: WorldState): { grants: number; applicat
   return { grants: eliteFunded / funded, applications: pool > 0 ? elitePool / pool : 0 };
 }
 
-/** The story scenario that fires this year, if any: due, not fired yet, and true to the history. */
-export const storyScenarioFor = (
+/** A number from 0 to 1 that depends only on the seed and the text. */
+function draw(seed: number, id: string): number {
+  let h = seed >>> 0;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 0x9e3779b1) >>> 0;
+  return (Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0) / 2 ** 32;
+}
+
+/**
+ * The story scenario for this year, if any: due, not fired yet and, for triggered stories, true to the
+ * history. A triggered story comes first; otherwise each game draws the rest in its own order.
+ */
+export function storyScenarioFor(
   world: WorldState,
   fired: Partial<Record<string, number>>,
-): StoryScenario | undefined =>
-  STORY_SCENARIOS.find((s) => s.year <= world.year && !fired[s.id] && s.trigger(world));
+  seed = 0,
+): StoryScenario | undefined {
+  const due = STORY_SCENARIOS.filter((s) => s.year <= world.year && !fired[s.id] && (s.trigger?.(world) ?? true));
+  return due.find((s) => s.trigger) ?? due.sort((a, b) => draw(seed, a.id) - draw(seed, b.id))[0];
+}
 
 export const storyScenarioById = (id: string): StoryScenario | undefined => STORY_SCENARIOS.find((s) => s.id === id);
 

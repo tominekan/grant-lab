@@ -35,6 +35,8 @@ export interface HubView {
   lastYearSummary: string | null;
   /** Teaser for the next scenario shown in the bottom bar. */
   upNext: string;
+  /** The scheme costs more than the money left, so the year can't start until it is made cheaper. */
+  cantAfford: boolean;
 }
 
 export type ChartSpec =

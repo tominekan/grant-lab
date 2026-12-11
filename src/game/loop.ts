@@ -1,6 +1,6 @@
 /** Year-flow helpers used by the reducer. Pure TypeScript, no React. */
 import type { IdeaId } from '../content/ideas';
-import { LIMBO_TEXT, storyScenarioById, storyScenarioFor, type StoryScenario } from '../content/scenarios';
+import { LIMBO_TEXT, storyScenarioById, storyScenarioFor, type ChoiceEffect, type StoryScenario } from '../content/scenarios';
 import { schemeConfig } from '../sim/config';
 import { makeRng } from '../sim/rng';
 import { trustDrift } from '../sim/simulate';
@@ -15,6 +15,7 @@ import {
   type LimboScenarioId,
 } from './limboScenarios';
 import type { GameState } from './state';
+import { changeScheme } from './schemeChanges';
 import type { NewsItem } from './views';
 import { reviewYear, type YearReview } from './yearReview';
 
@@ -37,6 +38,9 @@ export interface LastOutcome {
   budgetBefore: number;
   budgetAfter: number;
   trustBefore: number;
+  /** Trust and budget changes from earlier choices that landed as this year began. */
+  carriedTrust: number;
+  carriedBudget: number;
   trustAfter: number;
   quality: number;
   diversity: number;
@@ -66,7 +70,7 @@ const clampTrust = (t: number) => Math.min(100, Math.max(0, t));
 const yearRng = (s: GameState) => makeRng(s.seed + s.world.year);
 const choiceRng = (s: GameState) => makeRng((s.seed ^ 0x9e3779b9) + s.world.year);
 
-/** Money the player's choice costs, in dollars. */
+/** Money the player's choice costs, in dollars. Negative when the choice brings money in. */
 export function choiceCost(current: CurrentScenario, choice: 0 | 1): number {
   if (current.source === 'story') return storyScenarioById(current.id)?.costs[choice] ?? 0;
   if (choice === 1) return 0;
@@ -83,30 +87,48 @@ function unlock(ideas: IdeaId[], id: IdeaId | null): IdeaId[] {
   return id && !ideas.includes(id) ? [...ideas, id] : ideas;
 }
 
-/** Swap the first Relevant Experts block (else the first General Scientists block) for its underrepresented twin. */
-export function swapInUnderrepresented(scheme: Scheme): Scheme {
-  const target =
-    scheme.reviewers.find((r) => r.type === 'relevantExperts') ??
-    scheme.reviewers.find((r) => r.type === 'generalScientists');
-  if (!target) return scheme;
-  const type = target.type === 'relevantExperts' ? 'underrepRelevantExperts' : 'underrepGeneralScientists';
-  return { ...scheme, reviewers: scheme.reviewers.map((r) => (r === target ? { ...r, type } : r)) };
+function applyEffect(s: GameState, effect: ChoiceEffect): GameState {
+  const next = s.world.year + 1;
+  switch (effect.kind) {
+    case 'scheme':
+      return { ...s, scheme: changeScheme(s.scheme, effect.change) };
+    case 'income':
+      return {
+        ...s,
+        pending: [
+          ...s.pending,
+          ...Array.from({ length: effect.years }, (_, i) => ({ year: next + i, kind: 'budget' as const, delta: effect.delta })),
+        ],
+      };
+    case 'applicants':
+      return {
+        ...s,
+        world: { ...s.world, nonEliteMultiplier: { value: effect.nonElite, fromYear: next, untilYear: next + effect.years - 1 } },
+      };
+  }
 }
 
 function applyStoryChoice(s: GameState, story: StoryScenario, choice: 0 | 1): GameState {
   const year = s.world.year;
-  return {
+  const dodged = choice !== story.answers;
+  const scale = dodged ? 1 + schemeConfig.story.dodgeEscalation * s.dodges : 1;
+  const applied: GameState = {
     ...s,
+    dodges: s.dodges + (dodged ? 1 : 0),
     firedScenarios: { ...s.firedScenarios, [story.id]: (s.firedScenarios[story.id] ?? 0) + 1 },
     budget: s.budget - story.costs[choice],
     publicTrust: clampTrust(s.publicTrust + story.trustNow[choice]),
-    scheme: story.redesignSwapsReviewers[choice] ? swapInUnderrepresented(s.scheme) : s.scheme,
     ideasUnlocked: unlock(s.ideasUnlocked, story.ideas[choice]),
     pending: [
       ...s.pending,
-      ...story.trustLater[choice].map(([later, delta]) => ({ year: year + later, kind: 'trust' as const, delta })),
+      ...story.trustLater[choice].map(([later, delta]) => ({
+        year: year + later,
+        kind: 'trust' as const,
+        delta: delta < 0 ? Math.round(delta * scale) : delta,
+      })),
     ],
   };
+  return story.effects[choice].reduce(applyEffect, applied);
 }
 
 /** Quiet-year headlines, picked from how the year went. */
@@ -121,7 +143,10 @@ function quietNews(year: number, funded: number, quality: number, diversity: num
   return item(`Fund announces ${funded} new grants`, 'neutral');
 }
 
-/** Run the year and settle money, trust, news and the outcome record. */
+/**
+ * Run the year and settle money, trust, news and the outcome record. `before` is the state the year
+ * began from (earlier choices' effects already applied); `s` is that state after this year's choice.
+ */
 function settleYear(
   before: GameState,
   s: GameState,
@@ -138,6 +163,7 @@ function settleYear(
   const trustAfter =
     s.publicTrust <= 0 ? 0 : clampTrust(s.publicTrust + trustDrift(result.quality, result.diversity));
   const futureTrust = s.pending.filter((p) => p.kind === 'trust' && p.year > year);
+  const start = before.yearStart ?? { trust: before.publicTrust, budget: before.budget };
   const newIdea = s.ideasUnlocked.find((i) => !before.ideasUnlocked.includes(i)) ?? null;
 
   let news: NewsItem;
@@ -161,6 +187,7 @@ function settleYear(
     grantsFunded: s.grantsFunded + record.funded,
     trustHistory: [...s.trustHistory, trustAfter],
     news: [...s.news, news],
+    yearStart: null,
     schemeCost: estimateCost(world, s.scheme),
     lastOutcome: {
       year,
@@ -168,9 +195,11 @@ function settleYear(
       scenario,
       cost: result.cost,
       choiceCost: cost,
-      budgetBefore: before.budget,
+      budgetBefore: start.budget,
       budgetAfter,
-      trustBefore: before.publicTrust,
+      trustBefore: start.trust,
+      carriedTrust: before.publicTrust - start.trust,
+      carriedBudget: before.budget - start.budget,
       trustAfter,
       quality: record.quality,
       diversity: record.diversity,
@@ -187,17 +216,20 @@ function settleYear(
   return next;
 }
 
+/** The scheme must not cost more than the money left: a funder can't pay reviewers it can't afford. */
+export const canAffordYear = (s: GameState): boolean => s.schemeCost <= s.budget;
+
 /** Hub → scenario, or straight to the outcome in a year with no scenario. */
 export function startYear(state: GameState): GameState {
-  if (state.screen !== 'hub' || state.ended) return state;
-  const s = applyPendingEffects(state);
+  if (state.screen !== 'hub' || state.ended || !canAffordYear(state)) return state;
+  const s = { ...applyPendingEffects(state), yearStart: { trust: state.publicTrust, budget: state.budget } };
   if (s.publicTrust <= 0) return { ...s, ended: 'lost', screen: 'results' };
 
   const limbo = nextLimboScenario(s);
   if (limbo) return { ...s, screen: 'scenario', current: { source: 'limbo', id: limbo.id } };
-  const story = storyScenarioFor(s.world, s.firedScenarios);
+  const story = storyScenarioFor(s.world, s.firedScenarios, s.seed);
   if (story) return { ...s, screen: 'scenario', current: { source: 'story', id: story.id } };
-  return settleYear(state, s, null, null, 0);
+  return settleYear(s, s, null, null, 0);
 }
 
 /** Scenario → outcome. Refused (same state back) when the choice costs more than the budget. */

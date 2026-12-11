@@ -427,6 +427,11 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.up-next__warn {
+  margin: 4px 0 0;
+  color: var(--orange);
+  font-size: 13px;
+}
 
 /* Restart confirmation */
 .scrim {
