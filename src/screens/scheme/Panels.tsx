@@ -64,12 +64,11 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
   const ref = usePanelFocus<HTMLDivElement>();
   const node = scheme.reviewers.find((r) => r.id === id);
   if (!node) return null;
-  const label = blockLabels(scheme)[id]!;
   const tip = schemeConfig.blocks[node.type] as { tooltip?: string };
   const cols = maxColumn(scheme);
   return (
-    <div ref={ref} tabIndex={-1} role="dialog" aria-label="Block settings" className="se-panel">
-      <PanelHead title="Block settings" sub={label} onClose={onClose} />
+    <div ref={ref} tabIndex={-1} role="dialog" aria-label="Block settings" className="se-panel se-panel--block">
+      <PanelHead title="Block settings" onClose={onClose} />
       <div className="se-panel__body se-panel__grid">
         <div className="se-field">
           <label className="label" htmlFor={`${uid}-type`}>Block type</label>
@@ -85,7 +84,7 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
             ))}
           </select>
         </div>
-        <div className="se-field se-field--row">
+        <div className="se-field">
           <label className="label" htmlFor={`${uid}-col`}>Column</label>
           <select
             id={`${uid}-col`}

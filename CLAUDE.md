@@ -147,7 +147,7 @@ When the player presses Save scheme:
 Scenarios are the main driver. Delayed effects land when the next year starts; the outcome screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`yearStart`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
 
 ### Edit Scheme UI
-- **Settings live in the left sidebar** (settled), pinned below the block and line lists, which scroll if space is short. Never hide the lists while settings are open: adding a block selects it, so they'd vanish after every step. On phones the panel sits between the board and Save instead. On desktop the editor fills the window, and the board and sidebar scroll separately.
+- **Settings open as a small, squarish card in the board's bottom-right corner** (settled). They were tried in the left sidebar and made it too crowded; the sidebar holds only the block and line lists. On phones the card sits between the board and Save. On desktop the editor fills the window, and the board and sidebar scroll separately.
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
 - Clicking a line opens its settings: type, and Few / Some / Many (Best and Lottery lines that don't end at Funded).
 - Clicking a block opens its settings: type, column, the quality bar slider, and the tooltip for the "Underrepresented" blocks.

@@ -54,19 +54,19 @@ describe('removing blocks', () => {
 });
 
 describe('settings panels', () => {
-  it('opens beside the palette, off the board, and leaves the palette in reach', async () => {
+  it('opens over the board, not in the sidebar, and leaves the palette in reach', async () => {
     const { user } = setup();
-    const side = document.querySelector('.se-side') as HTMLElement;
+    const canvas = document.querySelector('.se-canvas') as HTMLElement;
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
-    expect(side).toContainElement(screen.getByRole('dialog', { name: 'Block settings' }));
+    expect(canvas).toContainElement(screen.getByRole('dialog', { name: 'Block settings' }));
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
-    expect(side).toContainElement(screen.getByRole('dialog', { name: 'Line settings' }));
+    expect(canvas).toContainElement(screen.getByRole('dialog', { name: 'Line settings' }));
     await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' }));
-    expect(side).toContainElement(screen.getByRole('group', { name: /^Connect panel/ }));
+    expect(canvas).toContainElement(screen.getByRole('group', { name: /^Connect panel/ }));
     // Adding a block works while a panel is open.
-    await user.click(within(side).getByRole('button', { name: 'Add General Population' }));
-    expect(side).toContainElement(screen.getByRole('dialog', { name: 'Block settings' }));
-    expect(within(side).getByRole('button', { name: 'Add General Population' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add General Population' }));
+    expect(canvas).toContainElement(screen.getByRole('dialog', { name: 'Block settings' }));
+    expect(screen.getByRole('button', { name: 'Add General Population' })).toBeInTheDocument();
   });
 
   it('keeps the block panel open and relabels it when the type changes', async () => {

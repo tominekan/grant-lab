@@ -168,66 +168,65 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
       </header>
 
       <div className="se-body">
-        {/* On phones the open panel sits under the board instead (CSS `order`). */}
-        <div className="se-side">
-          <Palette
-            onAdd={(reviewerType) => dispatch({ type: 'addReviewer', reviewerType, column: maxColumn(draft) + 1 })}
-            onDragStart={setDragging}
-            onDragEnd={() => setDragging(null)}
-          />
-          {panel && (
-            <div className="se-panel-strip">
-              {panel === 'connect' && connect && (
-                <ConnectPanel
-                  key={`${connect.from}:${connect.port}:${connect.kind ?? ''}`}
-                  scheme={draft}
-                  from={connect.from}
-                  port={connect.port}
-                  kind={connect.kind}
-                  onClose={() => setSelection({})}
-                  onPick={(to) => dispatch({ type: 'connect', from: connect.from, port: connect.port, to, kind: connect.kind })}
-                />
-              )}
-              {panel === 'line' && sel.line && (
-                <LineSettings key={sel.line} scheme={draft} id={sel.line} dispatch={dispatch} onClose={() => setSelection({})} />
-              )}
-              {panel === 'block' && sel.block && (
-                <BlockSettings key={sel.block} scheme={draft} id={sel.block} dispatch={dispatch} onClose={() => setSelection({})} />
-              )}
-            </div>
-          )}
-        </div>
+        <Palette
+          onAdd={(reviewerType) => dispatch({ type: 'addReviewer', reviewerType, column: maxColumn(draft) + 1 })}
+          onDragStart={setDragging}
+          onDragEnd={() => setDragging(null)}
+        />
         <main className="se-main">
-          <Board
-            scheme={draft}
-            dragging={dragging}
-            onDropBlock={(column, insert) => {
-              if (dragging?.what === 'block') dispatch({ type: 'addReviewer', reviewerType: dragging.type, column, insertColumn: insert });
-              setDragging(null);
-            }}
-            onRetypeLine={(lineId) => {
-              if (dragging?.what === 'line') dispatch({ type: 'setLineKind', lineId, kind: dragging.kind });
-              setDragging(null);
-            }}
-            onStartLine={(from, port) => {
-              if (dragging?.what === 'line') {
-                const { kind } = dragging;
-                const targets = connectTargets(draft, from, port, kind);
-                if (targets.length === 1) dispatch({ type: 'connect', from, port, to: targets[0]!, kind });
-                else setSelection({ connect: { from, port, kind } });
+          <div className={`se-canvas${panel ? ' has-panel' : ''}`}>
+            <Board
+              scheme={draft}
+              dragging={dragging}
+              onDropBlock={(column, insert) => {
+                if (dragging?.what === 'block') dispatch({ type: 'addReviewer', reviewerType: dragging.type, column, insertColumn: insert });
+                setDragging(null);
+              }}
+              onRetypeLine={(lineId) => {
+                if (dragging?.what === 'line') dispatch({ type: 'setLineKind', lineId, kind: dragging.kind });
+                setDragging(null);
+              }}
+              onStartLine={(from, port) => {
+                if (dragging?.what === 'line') {
+                  const { kind } = dragging;
+                  const targets = connectTargets(draft, from, port, kind);
+                  if (targets.length === 1) dispatch({ type: 'connect', from, port, to: targets[0]!, kind });
+                  else setSelection({ connect: { from, port, kind } });
+                }
+                setDragging(null);
+              }}
+              warnings={warnings}
+              selection={sel}
+              onSelectBlock={(id) => setSelection({ block: id })}
+              onSelectLine={(id) => setSelection({ line: id })}
+              onConnect={(from: string, port: Port) =>
+                setSelection(connect?.from === from && connect.port === port ? {} : { connect: { from, port } })
               }
-              setDragging(null);
-            }}
-            warnings={warnings}
-            selection={sel}
-            onSelectBlock={(id) => setSelection({ block: id })}
-            onSelectLine={(id) => setSelection({ line: id })}
-            onConnect={(from: string, port: Port) =>
-              setSelection(connect?.from === from && connect.port === port ? {} : { connect: { from, port } })
-            }
-            onWire={(from, port, to) => dispatch({ type: 'connect', from, port, to })}
-            onGrantSlots={(d) => dispatch({ type: 'setGrantSlots', n: draft.grantSlots + d })}
-          />
+              onWire={(from, port, to) => dispatch({ type: 'connect', from, port, to })}
+              onGrantSlots={(d) => dispatch({ type: 'setGrantSlots', n: draft.grantSlots + d })}
+            />
+            {panel && (
+              <div className="se-panel-strip">
+                {panel === 'connect' && connect && (
+                  <ConnectPanel
+                    key={`${connect.from}:${connect.port}:${connect.kind ?? ''}`}
+                    scheme={draft}
+                    from={connect.from}
+                    port={connect.port}
+                    kind={connect.kind}
+                    onClose={() => setSelection({})}
+                    onPick={(to) => dispatch({ type: 'connect', from: connect.from, port: connect.port, to, kind: connect.kind })}
+                  />
+                )}
+                {panel === 'line' && sel.line && (
+                  <LineSettings key={sel.line} scheme={draft} id={sel.line} dispatch={dispatch} onClose={() => setSelection({})} />
+                )}
+                {panel === 'block' && sel.block && (
+                  <BlockSettings key={sel.block} scheme={draft} id={sel.block} dispatch={dispatch} onClose={() => setSelection({})} />
+                )}
+              </div>
+            )}
+          </div>
 
           {messages.length > 0 && (
             <div role="alert" className="se-alert">
