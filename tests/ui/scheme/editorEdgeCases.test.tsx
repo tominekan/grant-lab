@@ -18,6 +18,17 @@ const group = (name: string) => screen.getByRole('group', { name });
 const lineBtn = (re: RegExp) => screen.getByRole('button', { name: re });
 const { minGrantSlots, maxGrantSlots } = schemeConfig.editor;
 
+describe('adding blocks', () => {
+  it('never draws a line past a new column before that column has been measured', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Add General Population' }));
+    expect(error).not.toHaveBeenCalled();
+    expect(lineBtn(/^Line: Relevant Experts · Passed → Funded/)).toBeInTheDocument();
+    error.mockRestore();
+  });
+});
+
 describe('removing blocks', () => {
   it('removing a middle block drops its lines, compacts columns and clears the panel', async () => {
     const { user } = setup();

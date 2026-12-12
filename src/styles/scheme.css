@@ -211,7 +211,40 @@
   gap: var(--col-gap);
   width: max-content;
   min-width: 100%;
-  padding: 0 4px 40px 0;
+  padding: 0 4px 60px 0;
+  transform-origin: 0 0;
+}
+/* Zoom buttons, in the board's bottom right corner. */
+.se-zoom {
+  position: absolute;
+  right: 20px;
+  bottom: 10px;
+  z-index: 4;
+  display: flex;
+  background: var(--white);
+  border: 1px solid var(--ink);
+}
+.se-zoom button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-size: 16px;
+}
+.se-zoom .se-zoom__level {
+  width: 56px;
+  border: solid var(--rule);
+  border-width: 0 1px;
+  font-size: 12px;
+}
+.se-zoom button:hover:not(:disabled) {
+  background: var(--navy-tint);
+}
+.se-zoom button:disabled {
+  color: #9ca3af;
+  cursor: default;
 }
 .se-lines {
   position: absolute;
@@ -515,15 +548,15 @@
 }
 /* Room to scroll blocks out from under the card. */
 .se-canvas.has-panel .se-board__inner {
-  padding-bottom: 320px;
+  padding-bottom: 370px;
 }
 .se-panel-strip {
   position: absolute;
   right: 20px;
-  bottom: 8px;
+  bottom: 56px; /* above the zoom buttons */
   z-index: 4;
   width: 280px;
-  max-height: calc(100% - 20px);
+  max-height: calc(100% - 68px);
   display: flex;
 }
 .se-panel {
@@ -944,6 +977,11 @@
   .se-board__inner {
     --col-gap: 64px;
   }
+  .se-zoom {
+    position: static;
+    align-self: flex-end;
+    margin: 8px 16px 0;
+  }
   .se-panel-strip {
     position: static;
     width: auto;
@@ -998,6 +1036,10 @@
   }
   .se-slots button {
     width: 40px;
+    height: 40px;
+  }
+  .se-zoom button {
+    min-width: 40px;
     height: 40px;
   }
   .se-sizes__option span {

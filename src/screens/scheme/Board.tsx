@@ -3,6 +3,7 @@ import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
 import { connectTargets, maxColumn, setLineKind } from '../../game/schemeEditor';
 import { routeLine, type Box, type Pt } from './route';
+import { MAX_ZOOM, MIN_ZOOM, useZoom } from './useZoom';
 import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName } from './labels';
 
 export interface Selection {
@@ -51,16 +52,23 @@ function blockAt(x: number, y: number): string | null {
 
 const EMPTY: Geometry = { width: 0, height: 0, ports: {}, boxes: {} };
 
-function measure(root: HTMLElement): Geometry {
+/** Where everything is on the unzoomed board, in pixels from its corner. */
+function measure(root: HTMLElement, zoom: number): Geometry {
   const base = root.getBoundingClientRect();
+  const on = (px: number) => Math.round((px / zoom) * 10) / 10;
   const g: Geometry = { width: root.scrollWidth, height: root.scrollHeight, ports: {}, boxes: {} };
   root.querySelectorAll<HTMLElement>('[data-port]').forEach((el) => {
     const r = el.getBoundingClientRect();
-    g.ports[el.dataset.port!] = { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2 };
+    g.ports[el.dataset.port!] = { x: on(r.left - base.left + r.width / 2), y: on(r.top - base.top + r.height / 2) };
   });
   root.querySelectorAll<HTMLElement>('[data-block]').forEach((el) => {
     const r = el.getBoundingClientRect();
-    g.boxes[el.dataset.block!] = { left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top };
+    g.boxes[el.dataset.block!] = {
+      left: on(r.left - base.left),
+      right: on(r.right - base.left),
+      top: on(r.top - base.top),
+      bottom: on(r.bottom - base.top),
+    };
   });
   return g;
 }
@@ -76,6 +84,7 @@ const DASH: Partial<Record<LineKind, string>> = {
 
 export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots }: Props) {
   const innerRef = useRef<HTMLDivElement>(null);
+  const { scroller, zoom, shown, zoomIn, zoomOut, reset } = useZoom(innerRef);
   const [geo, setGeo] = useState<Geometry>(EMPTY);
   const [hover, setHover] = useState<string | null>(null);
   // A drag that ends without a drop (Esc, or released off the board) must not leave a slot highlighted.
@@ -98,7 +107,7 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
       if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < WIRE_START_PX) return;
       moved = true;
       const base = innerRef.current!.getBoundingClientRect();
-      setWire({ from, port, at: { x: ev.clientX - base.left, y: ev.clientY - base.top }, over: blockAt(ev.clientX, ev.clientY) });
+      setWire({ from, port, at: { x: (ev.clientX - base.left) / shown.current, y: (ev.clientY - base.top) / shown.current }, over: blockAt(ev.clientX, ev.clientY) });
     };
     const up = (ev: PointerEvent) => {
       stop();
@@ -132,9 +141,9 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
 
   const remeasure = useCallback(() => {
     if (!innerRef.current) return;
-    const next = measure(innerRef.current);
+    const next = measure(innerRef.current, shown.current);
     setGeo((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-  }, []);
+  }, [shown]);
 
   useLayoutEffect(() => {
     remeasure();
@@ -228,108 +237,123 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
     if (!from || !box) continue;
     // Column n is at index n - 1, so this is every column strictly between the two ends.
     const between = [columnOf(l.from), columnOf(l.to) - 1] as const;
+    // A column just added has no measurements until the next pass, so there is nothing to steer around yet.
+    if (columnBoxes.slice(...between).some((boxes) => boxes.length === 0)) continue;
     const to = { x: box.left, y: (box.top + box.bottom) / 2 };
     drawn.push({ line: l, ...routeLine(from, to, columnBoxes.slice(...between), taken.slice(...between)) });
   }
 
   return (
-    <div className={`se-board${wire ? ' se-board--wiring' : ''}`} tabIndex={-1}>
-      <div className="se-board__inner" ref={innerRef}>
-        <svg className="se-lines" width={geo.width} height={geo.height} aria-hidden="true">
-          <defs>
-            <marker id="se-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
-              <path d="M0 1 L9 5 L0 9" fill="none" stroke="context-stroke" strokeWidth="1.5" strokeDasharray="none" />
-            </marker>
-          </defs>
-          {drawn.map(({ line: l, d }) => {
-            const color = COLORS[l.kind];
-            const { className: _, ...drop } = lineDrop(l.id);
+    <>
+      <div className={`se-board${wire ? ' se-board--wiring' : ''}`} tabIndex={-1} ref={scroller}>
+        <div className="se-board__inner" ref={innerRef} style={{ transform: `scale(${zoom})`, minWidth: `${100 / zoom}%` }}>
+          <svg className="se-lines" width={geo.width} height={geo.height} aria-hidden="true">
+            <defs>
+              <marker id="se-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+                <path d="M0 1 L9 5 L0 9" fill="none" stroke="context-stroke" strokeWidth="1.5" strokeDasharray="none" />
+              </marker>
+            </defs>
+            {drawn.map(({ line: l, d }) => {
+              const color = COLORS[l.kind];
+              const { className: _, ...drop } = lineDrop(l.id);
+              return (
+                <g key={l.id}>
+                  <path d={d} fill="none" stroke="transparent" strokeWidth="14" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} onClick={() => onSelectLine(l.id)} {...drop} />
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={selection.line === l.id ? 3.5 : 2}
+                    strokeDasharray={DASH[l.kind]}
+                    markerEnd="url(#se-arrow)"
+                  />
+                </g>
+              );
+            })}
+            {wireStart && <path className="se-wire" d={`M ${wireStart.x} ${wireStart.y} L ${wire!.at.x} ${wire!.at.y}`} />}
+          </svg>
+          {drawn.map(({ line: l, mid }) => {
+            const { className: dropClass, ...drop } = lineDrop(l.id);
             return (
-              <g key={l.id}>
-                <path d={d} fill="none" stroke="transparent" strokeWidth="14" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} onClick={() => onSelectLine(l.id)} {...drop} />
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={color}
-                  strokeWidth={selection.line === l.id ? 3.5 : 2}
-                  strokeDasharray={DASH[l.kind]}
-                  markerEnd="url(#se-arrow)"
-                />
-              </g>
+              <button
+                key={l.id}
+                type="button"
+                className={`se-linelabel se-linelabel--${l.kind}${selection.line === l.id ? ' is-selected' : ''}${dropClass}`}
+                style={{ left: mid.x, top: mid.y }}
+                aria-label={`${lineName(scheme, l, labels)}, ${lineCaption(l)}`}
+                aria-expanded={selection.line === l.id}
+                onClick={() => onSelectLine(l.id)}
+                {...drop}
+              >
+                {lineCaption(l)}
+              </button>
             );
           })}
-          {wireStart && <path className="se-wire" d={`M ${wireStart.x} ${wireStart.y} L ${wire!.at.x} ${wire!.at.y}`} />}
-        </svg>
-        {drawn.map(({ line: l, mid }) => {
-          const { className: dropClass, ...drop } = lineDrop(l.id);
-          return (
-            <button
-              key={l.id}
-              type="button"
-              className={`se-linelabel se-linelabel--${l.kind}${selection.line === l.id ? ' is-selected' : ''}${dropClass}`}
-              style={{ left: mid.x, top: mid.y }}
-              aria-label={`${lineName(scheme, l, labels)}, ${lineCaption(l)}`}
-              aria-expanded={selection.line === l.id}
-              onClick={() => onSelectLine(l.id)}
-              {...drop}
-            >
-              {lineCaption(l)}
-            </button>
-          );
-        })}
 
-        <section className="se-col se-col--fixed">
-          <div role="group" aria-label="Application pool" data-block={POOL_ID} className={`se-block se-block--pool${wireClass(POOL_ID)}`}>
-            <span className="se-block__name">Application pool</span>
-            <span className="se-block__meta">About {schemeConfig.proposals.basePerYear} a year</span>
-            <div className="se-ports">{portRow(POOL_ID, 'out', 'Application pool')}</div>
-          </div>
-        </section>
-
-        {blockDrag && cols === 0 && gapZone(1)}
-        {columns.map((blocks, i) => {
-          const { className, ...handlers } = dropProps(`col${i + 1}`, blockDrag, () => onDropBlock(i + 1, false));
-          return (
-            <Fragment key={i}>
-              {blockDrag && gapZone(i + 1)}
-              <section className={`se-col${className}`} data-drop-column={i + 1} {...handlers}>
-                <span className="label">Column {i + 1}</span>
-                {blocks.map((r) => (
-                  <BlockNode
-                    key={r.id}
-                    node={r}
-                    label={labels[r.id]!}
-                    warnings={warnings[r.id] ?? []}
-                    selected={selection.block === r.id}
-                    wireClass={wireClass(r.id)}
-                    onSettings={() => onSelectBlock(r.id)}
-                    portRow={portRow}
-                  />
-                ))}
-              </section>
-            </Fragment>
-          );
-        })}
-        {blockDrag && cols > 0 && gapZone(cols + 1)}
-
-        <section className="se-col se-col--fixed">
-          <div role="group" aria-label="Funded" data-block={FUNDED_ID} className={`se-block se-block--funded${wireClass(FUNDED_ID)}`}>
-            <span className="se-block__name">Funded</span>
-            <div className="se-slots">
-              <button type="button" aria-label="Decrease grant slots" disabled={scheme.grantSlots <= schemeConfig.editor.minGrantSlots} onClick={() => onGrantSlots(-1)}>
-                −
-              </button>
-              <span className="se-slots__n">
-                <b>{scheme.grantSlots}</b> {scheme.grantSlots === 1 ? 'slot' : 'slots'}
-              </span>
-              <button type="button" aria-label="Increase grant slots" disabled={scheme.grantSlots >= schemeConfig.editor.maxGrantSlots} onClick={() => onGrantSlots(1)}>
-                +
-              </button>
+          <section className="se-col se-col--fixed">
+            <div role="group" aria-label="Application pool" data-block={POOL_ID} className={`se-block se-block--pool${wireClass(POOL_ID)}`}>
+              <span className="se-block__name">Application pool</span>
+              <span className="se-block__meta">About {schemeConfig.proposals.basePerYear} a year</span>
+              <div className="se-ports">{portRow(POOL_ID, 'out', 'Application pool')}</div>
             </div>
-          </div>
-        </section>
+          </section>
+
+          {blockDrag && cols === 0 && gapZone(1)}
+          {columns.map((blocks, i) => {
+            const { className, ...handlers } = dropProps(`col${i + 1}`, blockDrag, () => onDropBlock(i + 1, false));
+            return (
+              <Fragment key={i}>
+                {blockDrag && gapZone(i + 1)}
+                <section className={`se-col${className}`} data-drop-column={i + 1} {...handlers}>
+                  <span className="label">Column {i + 1}</span>
+                  {blocks.map((r) => (
+                    <BlockNode
+                      key={r.id}
+                      node={r}
+                      label={labels[r.id]!}
+                      warnings={warnings[r.id] ?? []}
+                      selected={selection.block === r.id}
+                      wireClass={wireClass(r.id)}
+                      onSettings={() => onSelectBlock(r.id)}
+                      portRow={portRow}
+                    />
+                  ))}
+                </section>
+              </Fragment>
+            );
+          })}
+          {blockDrag && cols > 0 && gapZone(cols + 1)}
+
+          <section className="se-col se-col--fixed">
+            <div role="group" aria-label="Funded" data-block={FUNDED_ID} className={`se-block se-block--funded${wireClass(FUNDED_ID)}`}>
+              <span className="se-block__name">Funded</span>
+              <div className="se-slots">
+                <button type="button" aria-label="Decrease grant slots" disabled={scheme.grantSlots <= schemeConfig.editor.minGrantSlots} onClick={() => onGrantSlots(-1)}>
+                  −
+                </button>
+                <span className="se-slots__n">
+                  <b>{scheme.grantSlots}</b> {scheme.grantSlots === 1 ? 'slot' : 'slots'}
+                </span>
+                <button type="button" aria-label="Increase grant slots" disabled={scheme.grantSlots >= schemeConfig.editor.maxGrantSlots} onClick={() => onGrantSlots(1)}>
+                  +
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
-    </div>
+      <div role="group" aria-label="Zoom" className="se-zoom">
+        <button type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={zoomOut}>
+          −
+        </button>
+        <button type="button" className="se-zoom__level" aria-label={`Zoom ${Math.round(zoom * 100)}%, reset to 100%`} title="Reset to 100%" onClick={reset}>
+          {Math.round(zoom * 100)}%
+        </button>
+        <button type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={zoomIn}>
+          +
+        </button>
+      </div>
+    </>
   );
 }
 
