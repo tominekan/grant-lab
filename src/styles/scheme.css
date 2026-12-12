@@ -214,10 +214,10 @@
   padding: 0 4px 60px 0;
   transform-origin: 0 0;
 }
-/* Zoom buttons, in the board's bottom left corner. */
+/* Zoom buttons, in the board's bottom right corner. */
 .se-zoom {
   position: absolute;
-  left: 20px;
+  right: 20px;
   bottom: 10px;
   z-index: 4;
   display: flex;
@@ -552,7 +552,7 @@
 }
 .se-panel-strip {
   position: absolute;
-  right: 20px;
+  left: 20px;
   bottom: 8px;
   z-index: 4;
   width: 280px;
@@ -979,7 +979,7 @@
   }
   .se-zoom {
     position: static;
-    align-self: flex-start;
+    align-self: flex-end;
     margin: 8px 16px 0;
   }
   .se-panel-strip {
