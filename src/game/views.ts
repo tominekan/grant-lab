@@ -90,7 +90,7 @@ export interface OutcomeView {
   /** The Daily Ledger, next morning. */
   headline: string;
   changes: StatChange[];
-  explanation: string;
+  explanation?: string;
   idea: IdeaCardView | null;
   ideasTotal: number;
   /** The next screen is the results: the final year is over, or public trust hit 0. */

@@ -26,7 +26,7 @@ export function Outcome({ view, onNext }: { view: OutcomeView; onNext: () => voi
         <section className="scene__right scene__right--center">
           <div className="ask">
             <h2 className="outcome__choice">{view.choiceLabel}</h2>
-            <p className="ask__prompt">{view.explanation}</p>
+            {view.explanation && <p className="ask__prompt">{view.explanation}</p>}
           </div>
           <StatChanges changes={view.changes} />
           {view.idea && (

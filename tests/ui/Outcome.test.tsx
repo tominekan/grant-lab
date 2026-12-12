@@ -17,7 +17,7 @@ describe('Outcome screen', () => {
     const { view } = setup();
     expect(screen.getByRole('heading', { name: view.headline })).toBeInTheDocument();
     expect(screen.getByText(view.choiceLabel)).toBeInTheDocument();
-    expect(screen.getByText(view.explanation)).toBeInTheDocument();
+    expect(screen.getByText(view.explanation!)).toBeInTheDocument();
   });
 
   it('shows every stat change row', () => {
@@ -28,6 +28,11 @@ describe('Outcome screen', () => {
       if (c.note) expect(screen.getByText(c.note, { exact: false })).toBeInTheDocument();
       expect(screen.getAllByText(c.delta).length).toBeGreaterThan(0);
     }
+  });
+
+  it('leaves no empty paragraph when there is no explanation', () => {
+    const { container } = setup({ explanation: undefined });
+    expect(container.querySelector('.ask p')).toBeNull();
   });
 
   it('draws public trust as a bar, with the part that changed picked out', () => {

@@ -145,8 +145,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     outcomes: [
       {
         headline: 'Fund: “We would rather raise a false alarm than miss a real danger”',
-        explanation:
-          'Saying which mistake you chose to risk, and why, lets people judge that choice for themselves.',
       },
       {
         headline: 'Fund says sweetener scare was “purely a matter of data”',

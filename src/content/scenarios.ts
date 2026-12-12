@@ -14,8 +14,8 @@ const E = schemeConfig.story.eliteExpose;
 export interface OutcomeText {
   /** The Daily Ledger, next morning. */
   headline: string;
-  /** Teaches the idea without lecturing. */
-  explanation: string;
+  /** Teaches the idea without lecturing. Left out when the idea card already says it. */
+  explanation?: string;
 }
 
 export interface ChoiceText {

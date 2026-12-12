@@ -43,7 +43,7 @@ The order is settled: **edit the scheme → the reviews run → a news event →
 
 Reviews are paid for, and the year's income arrives, before the news breaks, so a choice can only cost what is really left. `world.year` moves on as soon as the reviews have run; the year on the scenario and outcome screens is `lastYear.year`.
 
-**Keep text short (settled).** The UI was trimmed on purpose. No decorative labels (volume numbers, kickers, stamps), no text that repeats a button or heading, no teasers. A scenario prompt gives only context the two choices don't, and never gives the idea away. An outcome explanation is one to three sentences. The Newsroom and Reviewers pages, the grants-funded count and the last-year summary were removed; don't bring them back without asking.
+**Keep text short (settled).** The UI was trimmed on purpose. No decorative labels (volume numbers, kickers, stamps), no text that repeats a button or heading, no teasers. A scenario prompt gives only context the two choices don't, and never gives the idea away. An outcome explanation is one to three sentences, or none when the idea card already says it. The Newsroom and Reviewers pages, the grants-funded count and the last-year summary were removed; don't bring them back without asking.
 
 The foundation's name in the mockups is "The Open Science Fund" (a placeholder).
 
