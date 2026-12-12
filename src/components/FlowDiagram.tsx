@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { LineFlow } from '../sim/simulate';
 import { FUNDED_ID, POOL_ID, type Scheme } from '../sim/types';
 import { blockLabels } from '../screens/scheme/labels';
+import { ELITE, ELSEWHERE, SchoolDot } from './SchoolDot';
 import { DOT_GAP_S, MAX_DOTS, TRAVEL_S, stageSeconds } from './flowTiming';
 
 const COL = 236;
@@ -121,8 +122,8 @@ export function FlowDiagram(props: {
         ))}
       </svg>
       <p className="flow__key">
-        <span className="flow__swatch flow__swatch--elite" aria-hidden="true" /> From the five elite schools
-        <span className="flow__swatch" aria-hidden="true" /> From everywhere else
+        <SchoolDot elite /> {ELITE}
+        <SchoolDot elite={false} /> {ELSEWHERE}
       </p>
     </div>
   );

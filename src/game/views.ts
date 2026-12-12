@@ -99,8 +99,10 @@ export interface OutcomeView {
 export interface ReviewedProposalView {
   id: number;
   title: string;
-  /** e.g. "Elite school · Bold idea" */
-  origin: string;
+  /** From one of the five elite schools. */
+  elite: boolean;
+  /** An unusually novel idea. */
+  bold: boolean;
   /** What it was really worth. */
   worth: 'Excellent' | 'Strong' | 'Fair' | 'Weak';
   /** Missed proposals only: why, e.g. "Never read" */

@@ -46,6 +46,24 @@ describe('YearReview', () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
+  it('marks each proposal with a dot for its school, and says which to screen readers', async () => {
+    const [first] = view().funded;
+    const funded = [
+      { ...first!, id: 1, title: 'From a big name', elite: true, bold: false },
+      { ...first!, id: 2, title: 'From elsewhere', elite: false, bold: true },
+    ];
+    setup(view({ funded, missed: [] }));
+    await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    const [big, other] = screen.getAllByRole('listitem');
+    expect(big!.querySelector('.school-dot')).toHaveClass('school-dot--elite');
+    expect(other!.querySelector('.school-dot')).not.toHaveClass('school-dot--elite');
+    expect(big).toHaveTextContent('From a big name, From the five elite schools');
+    expect(other).toHaveTextContent('From elsewhere, From everywhere else');
+    expect(other).toHaveTextContent('Bold idea');
+    // Nothing to say about the first one, so it has no second line.
+    expect(big!.querySelector('.proposals__note')).toBeNull();
+  });
+
   it('skips the animation for people who prefer reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const { v } = setup();

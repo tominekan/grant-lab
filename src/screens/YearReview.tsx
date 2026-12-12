@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ELITE, ELSEWHERE, SchoolDot } from '../components/SchoolDot';
 import { FlowDiagram } from '../components/FlowDiagram';
 import { flowDuration } from '../components/flowTiming';
 import { StatChanges } from '../components/StatChanges';
@@ -14,12 +15,19 @@ function ProposalList({ items }: { items: ReviewedProposalView[] }) {
     <ul className="proposals">
       {items.map((p) => (
         <li key={p.id} className="proposals__row">
-          <span className="proposals__title">{p.title}</span>
-          <span className={`proposals__worth proposals__worth--${p.worth.toLowerCase()}`}>{p.worth}</span>
-          <span className="proposals__origin">
-            {p.origin}
-            {p.reason && <b> · {p.reason}</b>}
+          <SchoolDot elite={p.elite} />
+          <span className="proposals__title">
+            {p.title}
+            <span className="sr-only">, {p.elite ? ELITE : ELSEWHERE}</span>
           </span>
+          <span className={`proposals__worth proposals__worth--${p.worth.toLowerCase()}`}>{p.worth}</span>
+          {(p.bold || p.reason) && (
+            <span className="proposals__note">
+              {p.bold && 'Bold idea'}
+              {p.bold && p.reason && ' · '}
+              {p.reason && <b>{p.reason}</b>}
+            </span>
+          )}
         </li>
       ))}
     </ul>

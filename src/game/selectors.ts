@@ -169,7 +169,8 @@ export function yearReviewView(state: GameState): YearReviewView {
   const view = (p: ReviewedProposal): ReviewedProposalView => ({
     id: p.id,
     title: proposalTitle(p),
-    origin: `${p.elite ? 'Elite school' : 'Outside the elite schools'}${p.novelty >= BOLD_NOVELTY ? ' · Bold idea' : ''}`,
+    elite: p.elite,
+    bold: p.novelty >= BOLD_NOVELTY,
     worth: worthOf(p.trueQuality),
     ...(p.fate === 'funded' ? {} : { reason: missedReason(p) }),
   });
