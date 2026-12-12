@@ -175,8 +175,8 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
           </fieldset>
         )}
         {sharesOutput && (
-          <p className="se-panel__tip">
-            Several lines leave this output. Best picks first, then Lottery, and Everyone takes whoever is left.
+          <p className="se-panel__tip se-panel__tip--warn">
+            Each proposal can only follow one line. Best picks first, then Lottery, then Everyone.
           </p>
         )}
         <div className="se-panel__actions">

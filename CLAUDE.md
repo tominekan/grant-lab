@@ -120,7 +120,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
 - From the Application pool only Lottery and Everyone are allowed (nothing has been scored yet).
 
 ### Multiple lines in and out of a box
-- **Fan-out**: several lines can leave the same output, and a proposal never travels down two of them. The picking order is fixed: Best, then Lottery, then Everyone (`linesInPickOrder`). Two lines of the same type pick in the order they were drawn. Line settings explain this only when lines share an output.
+- **Fan-out**: several lines can leave the same output, and a proposal never travels down two of them. The picking order is fixed: Best, then Lottery, then Everyone (`linesInPickOrder`). Two lines of the same type pick in the order they were drawn. Line settings explain this in a yellow note, only when lines share an output.
 - **Fan-in**: a block with several incoming lines reviews the union of all incoming proposals, with duplicates removed.
 - **Graph rules**:
   - Must be acyclic.
@@ -201,6 +201,7 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
   - page background on full-page scenes #f3f4f6
   - accent navy #1e3a8a (highlight tint #eff3fb)
   - accent orange #c2410c (warnings, "idea unlocked", the Next button's shadow)
+  - yellow #eab308 on tint #fef9c3 (the line-order note in Edit Scheme)
 - **Motifs:**
   - double rule under headers: a 1px line, a 3px gap, then a 1px line (not on Edit Scheme, where the board hides half of it: one line only)
   - hard offset shadows, e.g. `5px 5px 0 #111827` or `5px 5px 0 #c2410c`

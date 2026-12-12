@@ -696,6 +696,11 @@
   background: var(--navy-tint);
   border-left: 3px solid var(--navy);
 }
+.se-panel__tip--warn {
+  color: var(--ink);
+  background: var(--yellow-tint);
+  border-left-color: var(--yellow);
+}
 .se-panel__actions {
   grid-column: 1 / -1;
   display: flex;

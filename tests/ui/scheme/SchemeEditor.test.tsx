@@ -209,7 +209,7 @@ describe('connecting and lines', () => {
     const { user } = setup(fanOutScheme());
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Funded/));
     const panel = () => screen.getByRole('dialog', { name: 'Line settings' });
-    expect(panel()).toHaveTextContent(/Best picks first/);
+    expect(panel()).toHaveTextContent(/Each proposal can only follow one line/);
     expect(within(panel()).queryByLabelText('Claim order')).toBeNull();
     await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/));
     expect(panel()).not.toHaveTextContent(/picks first/);
