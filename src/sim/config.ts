@@ -17,13 +17,7 @@ export interface BlockStats {
   S: number;
   Q: number;
   D: number;
-  tooltip?: string;
 }
-
-const UNDERREP_TOOLTIP =
-  'Reviewers from outside the usual elite institutions and from groups often left off review panels. ' +
-  'They are just as accurate as their mainstream counterparts. They cost a little more and take a little ' +
-  'longer only because there are fewer of them to recruit, and the ones there are get asked to review constantly.';
 
 export const schemeConfig = {
   proposals: {
@@ -43,7 +37,6 @@ export const schemeConfig = {
       S: 4,
       Q: 5,
       D: 9,
-      tooltip: UNDERREP_TOOLTIP,
     },
     underrepRelevantExperts: {
       label: 'Underrepresented Relevant Experts',
@@ -51,7 +44,6 @@ export const schemeConfig = {
       S: 3,
       Q: 9,
       D: 9,
-      tooltip: UNDERREP_TOOLTIP,
     },
   } satisfies Record<ReviewerType, BlockStats>,
 

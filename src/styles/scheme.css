@@ -661,20 +661,15 @@
   outline: 3px solid var(--orange);
   outline-offset: 1px;
 }
-.se-panel__tip {
+.se-panel__warn {
   grid-column: 1 / -1;
   margin: 0;
   font-size: 12px;
-  color: var(--body);
+  color: var(--ink);
   line-height: 1.45;
   padding: 6px 8px;
-  background: var(--navy-tint);
-  border-left: 3px solid var(--navy);
-}
-.se-panel__tip--warn {
-  color: var(--ink);
   background: var(--yellow-tint);
-  border-left-color: var(--yellow);
+  border-left: 3px solid var(--yellow);
 }
 .se-panel__actions {
   grid-column: 1 / -1;

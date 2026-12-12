@@ -93,7 +93,7 @@ Fixed blocks, always present and not deletable:
 - **Application pool**: the source. No stats.
 - **Funded**: the sink. It has `grantSlots` (default 8).
 
-The "Underrepresented" blocks are as accurate (Q) as their mainstream counterparts. Their tooltip (text in config) explains the small cost and time premium as a smaller, overloaded recruiting pool, so it never reads as "diversity is a burden."
+The "Underrepresented" blocks are as accurate (Q) as their mainstream counterparts. Their small cost and time premium stands for a smaller, overloaded recruiting pool, not worse reviewers. The game doesn't explain this (the block settings text was removed on purpose).
 
 #### How stats drive the simulation (formulas in `src/sim/simulate.ts`, constants in config)
 - **Cost (C):** paid per proposal actually reviewed, so cutting proposals before an expensive block makes it cheaper.
@@ -158,7 +158,7 @@ Scenarios are the main driver. Delayed effects land when the next year starts; t
 - **Settings open as a small, squarish card in the board's bottom-right corner** (settled). They were tried in the left sidebar and made it too crowded; the sidebar holds only the block and line lists. On phones the card sits between the board and Save. On desktop the editor fills the window, and the board and sidebar scroll separately.
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
 - Clicking a line opens its settings: type, and Few / Some / Many (Best and Lottery lines that don't end at Funded).
-- Clicking a block opens its settings: type, the quality bar slider (no column picker, removed on purpose), and the tooltip for the "Underrepresented" blocks.
+- Clicking a block opens its settings: type and the quality bar slider. No column picker and no explanatory text (both removed on purpose).
 
 ## Idea cards (14 total)
 

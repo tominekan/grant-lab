@@ -13,7 +13,7 @@
  *  - Pool and Funded have no remove button.
  *  - each reviewer group has a button "<label> settings"; opens non-modal role="dialog" named "Block settings"
  *    containing: one range input "Quality bar", a select "Block type" (option labels = type
- *    labels), button "Remove block", and (Underrepresented types only) the tooltip text.
+ *    labels), button "Remove block". No explanatory text.
  *    Removing the block closes the panel.
  *  - ports: button "Connect from <label> · <Port>" with Port in Passed | Turned down;
  *    the pool's is "Connect from Application pool". It opens a list of buttons "Connect to <target label>"
@@ -137,15 +137,6 @@ describe('block settings', () => {
     expect((bar).parentElement).toHaveTextContent(/^LowHigh$/);
     fireEvent.change(bar, { target: { value: '0.8' } });
     expect(Number(bar.value)).toBeCloseTo(0.8);
-  });
-
-  it('shows the tooltip only for Underrepresented types', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
-    expect(within(screen.getByRole('dialog', { name: 'Block settings' })).queryByText(/fewer of them to recruit/)).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Add Underrepresented Relevant Experts' }));
-    await user.click(screen.getByRole('button', { name: 'Underrepresented Relevant Experts settings' }));
-    expect(within(screen.getByRole('dialog', { name: 'Block settings' })).getByText(/fewer of them to recruit/)).toBeVisible();
   });
 
   it('changes the block type through the select', async () => {

@@ -76,14 +76,6 @@ describe('settings panels', () => {
     await user.selectOptions(within(panel).getByLabelText('Block type'), 'Underrepresented Relevant Experts');
     expect(screen.getByRole('dialog', { name: 'Block settings' })).toBe(panel);
     expect(panel).toHaveTextContent('Underrepresented Relevant Experts');
-    expect(within(panel).getByText(/fewer of them to recruit/)).toBeInTheDocument();
-  });
-
-  it('never frames Underrepresented blocks as a burden', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Add Underrepresented General Scientists' }));
-    const tip = within(screen.getByRole('dialog', { name: 'Block settings' })).getByText(/just as accurate/);
-    expect(tip.textContent).not.toMatch(/burden|problem|penalt/i);
   });
 
   const sizes = () => screen.queryByRole('group', { name: 'How many' });

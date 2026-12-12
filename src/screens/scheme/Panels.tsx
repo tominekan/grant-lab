@@ -65,7 +65,6 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
   const ref = usePanelFocus<HTMLDivElement>();
   const node = scheme.reviewers.find((r) => r.id === id);
   if (!node) return null;
-  const tip = schemeConfig.blocks[node.type] as { tooltip?: string };
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="Block settings" className="se-panel">
       <PanelHead title="Block settings" onClose={onClose} />
@@ -104,7 +103,6 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
             <span aria-hidden="true">High</span>
           </div>
         </div>
-        {tip.tooltip && <p className="se-panel__tip">{tip.tooltip}</p>}
         <div className="se-panel__actions">
           <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'removeReviewer', id })}>
             Remove block
@@ -162,13 +160,13 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
           </fieldset>
         )}
         {siblings.length > 0 && (
-          <p className="se-panel__tip se-panel__tip--warn">
+          <p className="se-panel__warn">
             Each proposal can only follow one line. Best picks first, then Lottery, then Everyone.
             {splitsRest && ' Everyone lines split what’s left evenly.'}
           </p>
         )}
         {splitsGrants && (
-          <p className="se-panel__tip se-panel__tip--warn">Lines into Funded split the grants evenly.</p>
+          <p className="se-panel__warn">Lines into Funded split the grants evenly.</p>
         )}
         <div className="se-panel__actions">
           <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'disconnect', lineId: id })}>
