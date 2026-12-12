@@ -22,7 +22,7 @@ Implications for the build:
 - **Layout: Retro Bowl-style hub.** A home screen shows the stats and menu buttons, with a large **Next** button in the bottom-right corner. Scenarios and outcomes take over the whole page. Edit Scheme and How to Play open as separate pages with a Back to hub button.
 - **Visual style: "research journal" made to feel like a game.** Serif headlines, thin double lines, offset block shadows and stamps (e.g. "ACCEPTED"). Not cartoony, not dark mode.
 - **No author names or citations in the game.** It teaches ideas in plain language. The mapping from ideas to readings (below) is for the developer and the professor only.
-- **Stats shown to the player:** public trust (0–100) and budget left. The home page also shows grants funded and ideas collected. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only in the Edit Scheme forecast and in outcomes.
+- **Stats shown to the player:** public trust (0–100) and budget left. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only in the Edit Scheme forecast and in outcomes.
 - **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars.
 - **Each scenario has exactly two choices.** For example: redesign the process, or say nothing.
 - **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it opens a forecast dialog that shows each stat now vs. after the change, plus budget left. The dialog has two buttons: Keep editing, and Confirm and return to hub. There is no extra text below the forecast table.
@@ -32,12 +32,18 @@ Implications for the build:
 
 ## Game loop
 
+The order is settled: **edit the scheme → the reviews run → a news event → back to edit.**
+
 1. Title screen → **New game** goes straight to the hub.
-2. **Hub**: shows stats and menu. Tiles: Edit Scheme (large), Reviewers, Idea Collection, Newsroom, How to Play. The bottom bar previews the next scenario; **Next** starts it.
-3. **Scenario** (full page, every year): a newspaper clipping (fictional paper: "The Daily Ledger") with a small chart, then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
-4. **Outcome** (full page): a stamp, the next-morning headline, the changes to budget and public trust, and often a **New idea unlocked** card.
-5. **Your scheme at work** (full page, `src/screens/YearReview.tsx`): the year's proposals flow through the player's scheme as dots (orange for the elite schools, navy for everyone else; Skip, and no motion with reduced-motion). Then the reveal: how many of the year's excellent proposals were funded (true quality ≥ `schemeConfig.review.excellent`), the funded list and the best missed ones with made-up titles (`src/content/proposals.ts`) and the reason each was missed (never read, scored below the bar, not picked, no grant left), plus Quality and Diversity. It ends: "Real foundations never get to see this page." **Next** returns to the hub, so the player can act on what they saw.
-6. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the idea collection.
+2. **Hub**: public trust, budget left, and three tiles: Edit Scheme (large), Idea Collection, How to Play. **Next** runs the year.
+3. **Reviews** (full page, `src/screens/YearReview.tsx`): the year's proposals flow through the player's scheme as dots (orange for the elite schools, navy for everyone else; Skip, and no motion with reduced-motion). Then the reveal: how many of the year's excellent proposals were funded (true quality ≥ `schemeConfig.review.excellent`), the funded list and the best missed ones with made-up titles (`src/content/proposals.ts`) and the reason each was missed (never read, scored below the bar, not picked, no grant left), plus Quality, Diversity, public trust and budget. It ends: "Real foundations never get to see this page."
+4. **Scenario** (full page, every year): a newspaper clipping (fictional paper: "The Daily Ledger"), then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
+5. **Outcome** (full page): a stamp, the next-morning headline, the change to public trust (and budget, if the choice moved money), and often a **New idea unlocked** card. **Next** returns to the hub.
+6. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the ideas found.
+
+Reviews are paid for, and the year's income arrives, before the news breaks, so a choice can only cost what is really left. `world.year` moves on as soon as the reviews have run; the year on the scenario and outcome screens is `lastYear.year`.
+
+**Keep text short (settled).** The UI was trimmed on purpose. No decorative labels (volume numbers, kickers, "Year 1" on stamps), no text that repeats a button or heading, no teasers. A scenario prompt gives only context the two choices don't, and never gives the idea away. An outcome explanation is one to three sentences. The Newsroom and Reviewers pages, the grants-funded count and the last-year summary were removed; don't bring them back without asking.
 
 The foundation's name in the mockups is "The Open Science Fund" (a placeholder).
 
@@ -129,7 +135,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
   - Enforce these when the player saves, with clear error messages.
 - **Funded**: the lines into it split `grantSlots` evenly (settled), each funding its own picks in its own order; they never compete on score, so a lottery winner keeps its grant. An odd grant goes to the line that picks first (Best, Lottery, Everyone). If a line runs out, the others fill its slots. Line settings say so in a yellow note when Funded has several lines.
 
-### Yearly outputs (what the forecast and the outcome screens show; formulas in `simulate.ts`)
+### Yearly outputs (what the forecast and the reviews screens show; formulas in `simulate.ts`)
 - **Cost ($):** the sum over blocks of cost per proposal × proposals reviewed. Saving is blocked if it exceeds budget left.
 - **Time (weeks):** the longest path from Application pool to Funded (parallel branches take the max).
 - **Quality (1–10):** how close the funded set comes to the best possible: 1 = no better than the pool average, 10 = the true best N.
@@ -144,7 +150,7 @@ When the player presses Save scheme:
 4. Keep the existing dialog design (Keep editing / Confirm and return to hub; no text below the table).
 
 ### Public trust
-Scenarios are the main driver. Delayed effects land when the next year starts; the outcome screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`yearStart`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
+Scenarios are the main driver. Delayed effects land when the next year starts; the reviews screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`lastYear.trustBefore`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
 
 ### Edit Scheme UI
 - **Settings open as a small, squarish card in the board's bottom-right corner** (settled). They were tried in the left sidebar and made it too crowded; the sidebar holds only the block and line lists. On phones the card sits between the board and Save. On desktop the editor fills the window, and the board and sidebar scroll separately.
@@ -227,7 +233,7 @@ The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) 
 ## Tech stack (settled)
 
 - **Vite + React + TypeScript**, a static site deployed to **Netlify** (`netlify.toml`: build `npm run build`, publish `dist`).
-- **No router.** Screens are a state machine (`screen` in state): title → hub → scenario → outcome → review → … → results. Edit Scheme and How to Play are hub sub-screens.
+- **No router.** Screens are a state machine (`screen` in state): title → hub → review → scenario → outcome → … → results. Edit Scheme and How to Play are hub sub-screens.
 - **The game logic is pure TS with no React**, in `src/sim/` (simulation) and `src/game/` (reducer, state). React only renders state and dispatches actions through `useReducer`.
 - **Seeded random numbers** (`src/sim/rng.ts`) so runs replay exactly. The Edit Scheme forecast simulates "now" and "after" with the same seed.
 - **Content as typed data:** `src/content/scenarios.ts` and `src/content/ideas.ts`.
@@ -239,4 +245,4 @@ The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) 
 
 ## Open questions
 
-- Contents of the Reviewers, Idea Collection and Newsroom pages, and of the final-results screen in the hub layout.
+- None.

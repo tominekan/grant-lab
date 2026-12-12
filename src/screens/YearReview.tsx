@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FlowDiagram } from '../components/FlowDiagram';
 import { flowDuration } from '../components/flowTiming';
+import { StatChanges } from '../components/StatChanges';
 import { NextButton } from '../components/NextButton';
 import type { ReviewedProposalView, YearReviewView } from '../game/views';
 import '../styles/story.css';
@@ -38,7 +39,7 @@ export function YearReview({ view, onNext }: { view: YearReviewView; onNext: () 
   return (
     <div className="scene">
       <header className="scene__bar">
-        <span className="scene__tag scene__tag--blue">Your scheme at work</span>
+        <span className="scene__tag scene__tag--blue">Reviews</span>
         <span className="scene__year">
           Year {view.year} of {view.totalYears}
         </span>
@@ -57,25 +58,15 @@ export function YearReview({ view, onNext }: { view: YearReviewView; onNext: () 
             <div className="review__reveal">
               <h1 className="review__title">{view.title}</h1>
               <p className="review__lesson">{view.lesson}</p>
-              <dl className="review__stats">
-                {[view.quality, view.diversity].map((s) => (
-                  <div key={s.label}>
-                    <dt>{s.label}</dt>
-                    <dd>
-                      {s.detail}
-                      {s.delta !== 'new' && <span className={`review__delta changes__delta--${s.tone}`}> {s.delta}</span>}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <StatChanges changes={view.stats} />
               <div className="review__lists">
                 <section>
                   <h2 className="review__heading">You funded</h2>
                   {view.funded.length ? <ProposalList items={view.funded} /> : <p>Nobody. No proposal reached Funded.</p>}
                 </section>
                 <section>
-                  <h2 className="review__heading">The ones that got away</h2>
-                  {view.missed.length ? <ProposalList items={view.missed} /> : <p>None of the excellent ones.</p>}
+                  <h2 className="review__heading">Excellent ones you missed</h2>
+                  {view.missed.length ? <ProposalList items={view.missed} /> : <p>None this year.</p>}
                   {view.moreMissed > 0 && <p className="review__more">And {view.moreMissed} more excellent {view.moreMissed === 1 ? 'proposal' : 'proposals'}.</p>}
                   <p className="review__aside">
                     Real foundations never get to see this page. They only know the scores, not what each proposal was worth.
@@ -87,9 +78,8 @@ export function YearReview({ view, onNext }: { view: YearReviewView; onNext: () 
         </div>
       </main>
       <footer className="scene__footer">
-        <span className="scene__nextup">{done ? view.nextUp : `${view.applied} applications are going through your scheme.`}</span>
         <span className="scene__spacer" />
-        <NextButton label={!done ? 'Skip' : view.lastYear ? 'See results' : 'Next'} onClick={done ? onNext : () => setDone(true)} />
+        <NextButton label={!done ? 'Skip' : view.gameOver ? 'See results' : 'Next'} onClick={done ? onNext : () => setDone(true)} />
       </footer>
     </div>
   );

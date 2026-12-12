@@ -93,13 +93,14 @@ describe('yearReviewView', () => {
     expect(v.missed.length).toBeGreaterThan(0);
     expect(v.missed.every((p) => p.reason && p.worth === 'Excellent')).toBe(true);
     expect(v.title).toMatch(/^You funded \d+ of the \d+ excellent proposals\.$/);
-    expect(v.lastYear).toBe(false);
+    expect(v.gameOver).toBe(false);
+    expect(v.stats.map((c) => c.label)).toEqual(['Quality', 'Diversity of ideas', 'Public trust', 'Budget']);
   });
 
   it('says why most of the excellent ones were missed', () => {
     const g = atReview();
     const lesson = (scheme: Scheme) =>
-      yearReviewView({ ...g, lastOutcome: { ...g.lastOutcome!, review: reviewYear(yearOf(scheme)) } }).lesson;
+      yearReviewView({ ...g, lastYear: { ...g.lastYear!, review: reviewYear(yearOf(scheme)) } }).lesson;
     expect(lesson(SKIM)).toMatch(/your reviewers saw 50 of 200 applications/);
     // The starting scheme reads everyone, so that can never be the reason.
     expect(lesson(DEFAULT_SCHEME)).not.toMatch(/never read/);
@@ -110,16 +111,17 @@ describe('yearReviewView', () => {
     const g = atReview();
     const withReview = (over: object): GameState => ({
       ...g,
-      lastOutcome: { ...g.lastOutcome!, review: { ...g.lastOutcome!.review, missed: 0, missedBy: {}, topMissed: [], ...over } },
+      lastYear: { ...g.lastYear!, review: { ...g.lastYear!.review, missed: 0, missedBy: {}, topMissed: [], ...over } },
     });
     expect(yearReviewView(withReview({ excellentApplied: 0, excellentFunded: 0 })).title).toMatch(/^No excellent/);
     expect(yearReviewView(withReview({ excellentApplied: 1, excellentFunded: 1 })).lesson).toMatch(/^Nothing excellent slipped/);
   });
 
-  it('points at the results after the final year', () => {
-    const g = atReview();
-    const v = yearReviewView({ ...g, lastOutcome: { ...g.lastOutcome!, year: schemeConfig.game.totalYears } });
-    expect(v.lastYear).toBe(true);
-    expect(v.nextUp).toMatch(/final year/);
+  it('points at the results when earlier choices cost the last of the trust', () => {
+    const hub = startGame(2);
+    const g = step({ ...hub, publicTrust: 5, pending: [{ year: 1, kind: 'trust', delta: -6 }] });
+    expect(g.screen).toBe('review');
+    expect(yearReviewView(g).gameOver).toBe(true);
+    expect(step(g)).toMatchObject({ screen: 'results', ended: 'lost' });
   });
 });

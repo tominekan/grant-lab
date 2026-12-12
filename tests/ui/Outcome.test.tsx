@@ -13,12 +13,11 @@ function setup(over = {}) {
 }
 
 describe('Outcome screen', () => {
-  it('shows stamp, title heading and next-morning headline', () => {
+  it('shows the stamp, the choice, the next-morning headline and what it means', () => {
     const { view } = setup();
     expect(screen.getByText(view.stamp.text)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: view.title })).toBeInTheDocument();
-    expect(screen.getByText(/the daily ledger\s*·\s*next morning/i)).toBeInTheDocument();
-    expect(screen.getByText(view.headline)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: view.headline })).toBeInTheDocument();
+    expect(screen.getByText(view.choiceLabel)).toBeInTheDocument();
     expect(screen.getByText(view.explanation)).toBeInTheDocument();
   });
 
@@ -46,30 +45,16 @@ describe('Outcome screen', () => {
     expect(screen.queryByText(/of 14/i)).toBeNull();
   });
 
-  it('says "You chose A" after a choice, not in a quiet year', () => {
-    const { unmount } = setup();
-    expect(screen.getByText(/you chose a/i)).toBeInTheDocument();
-    unmount();
-    setup({ choiceLetter: null, choiceLabel: '' });
-    expect(screen.queryByText(/you chose/i)).toBeNull();
-  });
-
-  it('shows B when B was chosen', () => {
-    setup({ choiceLetter: 'B', choiceLabel: 'Say nothing' });
-    expect(screen.getByText(/you chose b/i)).toBeInTheDocument();
-  });
-
-  it('Next calls onNext and nextUp is shown', async () => {
+  it('Next calls onNext', async () => {
     const user = userEvent.setup();
-    const { onNext, view } = setup();
-    expect(screen.getByText(view.nextUp)).toBeInTheDocument();
+    const { onNext } = setup();
     await user.click(screen.getByRole('button', { name: /next/i }));
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  it('when gameOver the button reads "See results" and still calls onNext', async () => {
+  it('on the last screen the button reads "See results" and still calls onNext', async () => {
     const user = userEvent.setup();
-    const { onNext } = setup({ gameOver: true });
+    const { onNext } = setup({ lastScreen: true });
     expect(screen.queryByRole('button', { name: /^next/i })).toBeNull();
     await user.click(screen.getByRole('button', { name: /see results/i }));
     expect(onNext).toHaveBeenCalledTimes(1);

@@ -15,20 +15,14 @@ function setup(over: Partial<HubView> = {}) {
   return { onNext, onOpen, onRestart, view, ...utils };
 }
 
-async function openMenu() {
-  await userEvent.click(screen.getByRole('button', { name: /menu/i }));
-}
-
 describe('Hub stats', () => {
-  it('shows public trust, budget, year, grants and ideas', () => {
+  it('shows public trust, budget, year and ideas', () => {
     const { container } = setup();
     expect(screen.getByText('72')).toBeInTheDocument();
     expect(screen.getByText(/\/\s*100/)).toBeInTheDocument();
     expect(screen.getByText('$14k')).toBeInTheDocument();
     expect(screen.getByText(/year 3 of 10/i)).toBeInTheDocument();
-    expect(screen.getByText('16')).toBeInTheDocument();
-    expect(container.textContent).toMatch(/5\s*\/\s*14/);
-    expect(container.textContent).toMatch(/grants funded/i);
+    expect(screen.getByText('5 of 14 found')).toBeInTheDocument();
     expect(container.textContent).toMatch(/public trust/i);
   });
 
@@ -51,19 +45,6 @@ describe('Hub stats', () => {
     expect(screen.queryByText(/mission/i)).not.toBeInTheDocument();
   });
 
-  it('shows last-year summary only when present', () => {
-    const { unmount } = setup();
-    expect(screen.getByText(/fast, but narrow/i)).toBeInTheDocument();
-    expect(screen.getByText(/last year/i)).toBeInTheDocument();
-    unmount();
-    setup({ lastYearSummary: null });
-    expect(screen.queryByText(/last year/i)).not.toBeInTheDocument();
-  });
-
-  it('shows the up-next teaser', () => {
-    setup();
-    expect(screen.getByText(/reporter has been asking questions/i)).toBeInTheDocument();
-  });
 });
 
 describe('Hub navigation', () => {
@@ -75,9 +56,7 @@ describe('Hub navigation', () => {
 
   it.each([
     [/^edit scheme/i, 'scheme'],
-    [/^reviewers/i, 'reviewers'],
     [/^idea collection/i, 'ideas'],
-    [/^newsroom/i, 'newsroom'],
     [/^how to play/i, 'howTo'],
   ])('tile %s opens %s', async (name, target) => {
     const { onOpen, onNext } = setup();
@@ -102,17 +81,10 @@ describe('Hub navigation', () => {
   });
 });
 
-describe('Hub menu and restart', () => {
-  it('menu offers Restart game', async () => {
-    setup();
-    await openMenu();
-    expect(screen.getByRole('button', { name: /restart game/i })).toBeInTheDocument();
-  });
-
+describe('Hub restart', () => {
   it('Restart asks for confirmation before calling onRestart', async () => {
     const { onRestart } = setup();
-    await openMenu();
-    await userEvent.click(screen.getByRole('button', { name: /restart game/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Restart' }));
     expect(onRestart).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog', {}) ?? screen.getByRole('dialog');
     const confirm = within(dialog).getByRole('button', { name: /^(yes|confirm|restart)/i });
@@ -122,8 +94,7 @@ describe('Hub menu and restart', () => {
 
   it('cancelling the confirmation does not restart', async () => {
     const { onRestart } = setup();
-    await openMenu();
-    await userEvent.click(screen.getByRole('button', { name: /restart game/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Restart' }));
     const dialog = screen.getByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: /cancel|keep playing|no/i }));
     expect(onRestart).not.toHaveBeenCalled();
@@ -155,11 +126,6 @@ describe('Hub edge cases', () => {
     expect(screen.getByText('−$3k')).toBeInTheDocument();
   });
 
-  it('very long up-next text renders', () => {
-    const long = 'A very long teaser about the next scenario. '.repeat(30).trim();
-    const { container } = setup({ upNext: long });
-    expect(container.textContent).toContain(long);
-  });
 });
 
 describe('Hub accessibility', () => {

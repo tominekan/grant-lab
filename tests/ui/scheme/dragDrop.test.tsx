@@ -11,12 +11,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
 import type { Scheme } from '../../../src/sim/types';
-import { BUDGET, YEAR, defaultScheme, schemeWorld } from '../fixtures/scheme';
+import { BUDGET, defaultScheme, schemeWorld } from '../fixtures/scheme';
 
 function setup(scheme: Scheme = defaultScheme()) {
   const user = userEvent.setup();
   const utils = render(
-    <SchemeEditor scheme={scheme} world={schemeWorld()} budget={BUDGET} year={YEAR} onSave={vi.fn()} onBack={vi.fn()} />,
+    <SchemeEditor scheme={scheme} world={schemeWorld()} budget={BUDGET} onSave={vi.fn()} onBack={vi.fn()} />,
   );
   return { user, ...utils };
 }

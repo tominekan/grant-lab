@@ -4,134 +4,68 @@ import { schemeConfig } from '../sim/config';
 import { SubHeader } from './SubHeader';
 import '../styles/hub.css';
 
-function SchemeArt() {
-  return (
-    <span className="art art--scheme" aria-hidden="true">
-      <span className="art__box" style={{ width: 80 }} />
-      <span className="art__line" />
-      <i>Best</i>
-      <span className="art__line" />
-      <span className="art__box art__box--hot" style={{ width: 96 }} />
-      <span className="art__line art__line--dashed" />
-      <span className="art__end" />
-    </span>
-  );
-}
+const STEPS: [string, string][] = [
+  [
+    'Build your scheme',
+    `About ${schemeConfig.proposals.basePerYear} applications arrive each year. Choose who reviews them and how the winners are picked. Drag reviewers onto the board, then drag from a dot to connect them.`,
+  ],
+  ['See what it funded', 'Press Next to run the year. You see which proposals won, and which excellent ones your scheme missed.'],
+  ['Respond to the news', 'A story breaks about your foundation. Your choice can cost money, and it moves public trust now and in later years.'],
+];
 
-function ScenarioArt() {
-  return (
-    <span className="art" aria-hidden="true">
-      <span className="art__card">
-        <span className="art__card-bar">SCENARIO</span>
-        <span className="art__card-body">
-          <span className="art__strip" style={{ width: '85%' }} />
-          <span className="art__strip" style={{ width: '60%' }} />
-          <span className="art__strip art__strip--navy" />
-          <span className="art__strip art__strip--outline" />
-        </span>
-      </span>
-    </span>
-  );
-}
+const RULES: [string, string][] = [
+  ['Winning', 'Keep the foundation open for ten years. Your grade counts quality, diversity and public trust most, then speed and cost.'],
+  ['Losing', 'If public trust reaches zero, the foundation closes.'],
+  ['Money', `You get ${formatMoney(schemeConfig.budget.yearlyIncome)} a year, and what you don’t spend rolls over.`],
+];
 
-function TrustArt() {
-  return (
-    <span className="art art--trust" aria-hidden="true">
-      <span className="art__trust-row">
-        <span className="label">Public trust</span>
-        <span className="art__trust-num">72</span>
-      </span>
-      <span className="bar">
-        <span className="bar__fill" style={{ width: '72%', display: 'block' }} />
-      </span>
-      <span className="art__trust-row art__trust-row--small">
-        <span style={{ color: 'var(--orange)' }}>0 · GAME OVER</span>
-        <span>100</span>
-      </span>
-    </span>
-  );
-}
-
-function IdeaArt() {
-  return (
-    <span className="art" aria-hidden="true">
-      <span className="art__card art__card--idea">
-        <span className="art__card-bar art__card-bar--orange">IDEA UNLOCKED</span>
-        <span className="art__card-body">
-          <span className="art__idea-title">Prestige isn’t expertise</span>
-          <span className="art__strip art__strip--grey" style={{ width: '90%' }} />
-          <span className="art__strip art__strip--grey" style={{ width: '70%' }} />
-        </span>
-      </span>
-    </span>
-  );
-}
+/** What the C, S, Q and D on a reviewer block mean. */
+const STATS: [string, string][] = [
+  ['Cost', 'the price of each proposal they read'],
+  ['Speed', 'how quickly they work'],
+  ['Quality', 'how accurately they judge'],
+  ['Diversity', 'how fairly they treat unusual ideas and people outside the elite schools'],
+];
 
 export function HowTo({ onBack }: { onBack: () => void }) {
   return (
     <div className="screen">
-      <SubHeader title="How to Play" aside="2 minute read" onBack={onBack} />
-      <main className="screen__main">
-        <p className="howto-intro">
-          You run a science foundation for ten years. Each year you decide how proposals get judged, then deal with
-          whatever happens next.
-        </p>
-
-        <ol className="howto-steps" aria-label="Steps">
-          <li className="howto-step">
-            <SchemeArt />
-            <div className="howto-step__text">
-              <span className="howto-step__num">1</span>
-              <h2>Build your scheme</h2>
-              <p>
-                In <strong>Edit Scheme</strong>, connect reviewers and selection rules. Each year about{' '}
-                {schemeConfig.proposals.basePerYear} applications run through it, and your results come from what
-                actually gets funded.
-              </p>
-            </div>
-          </li>
-          <li className="howto-step">
-            <ScenarioArt />
-            <div className="howto-step__text">
-              <span className="howto-step__num">2</span>
-              <h2>Press Next</h2>
-              <p>
-                Each year brings a scenario: a scandal, a disagreement, an audit. Pick how your foundation responds.
-              </p>
-            </div>
-          </li>
-          <li className="howto-step">
-            <TrustArt />
-            <div className="howto-step__text">
-              <span className="howto-step__num">3</span>
-              <h2>Keep public trust up</h2>
-              <p>Every choice moves it. Quick fixes can win a little now, but real changes hold up better over time.</p>
-            </div>
-          </li>
-          <li className="howto-step">
-            <IdeaArt />
-            <div className="howto-step__text">
-              <span className="howto-step__num">4</span>
-              <h2>Collect ideas</h2>
-              <p>Your choices unlock idea cards about how science earns trust. There are 14 to find.</p>
-            </div>
-          </li>
+      <SubHeader title="How to Play" onBack={onBack} />
+      <main className="screen__main howto">
+        <ol className="howto__steps" aria-label="Each year">
+          {STEPS.map(([title, text], i) => (
+            <li key={title}>
+              <span className="howto__num" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div>
+                <h2>{title}</h2>
+                <p>{text}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-
-        <div className="rules">
-          <div className="rules__cell">
-            <span className="label">How you win</span>
-            <p>Finish ten years. Your grade weighs quality, diversity of ideas and public trust most, then speed and cost.</p>
+        <dl className="howto__rules">
+          {RULES.map(([name, text]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
+          <div>
+            <dt>Reviewers</dt>
+            <dd>
+              Each kind is scored from 1 to 10 on four things.
+              <ul>
+                {STATS.map(([name, text]) => (
+                  <li key={name}>
+                    <b>{name}:</b> {text}
+                  </li>
+                ))}
+              </ul>
+            </dd>
           </div>
-          <div className="rules__cell">
-            <span className="label">How you lose</span>
-            <p>If public trust hits zero, your funding is pulled and the foundation closes.</p>
-          </div>
-          <div className="rules__cell">
-            <span className="label">Money</span>
-            <p>You get {formatMoney(schemeConfig.budget.yearlyIncome)} a year and unspent money rolls over. The strongest reviewers take saving up for.</p>
-          </div>
-        </div>
+        </dl>
       </main>
       <footer className="sub-foot">
         <NextButton label="Got it" onClick={onBack} />

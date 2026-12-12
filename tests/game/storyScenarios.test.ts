@@ -30,15 +30,14 @@ describe('Elite-schools exposé', () => {
     const s = atExpose();
     expect(s).not.toBeNull();
     expect(s.screen).toBe('scenario');
-    expect(s.world.year).toBe(3);
+    expect(scenarioView(s).year).toBe(3);
     expect(s.current).toEqual({ id: 'eliteExpose' });
   });
 
   it('A costs $4,000, drops trust by 2 now, and queues +4 next year and +4 after', () => {
     const s = atExpose();
     const a = reducer(s, { type: 'choose', choice: 0 });
-    // Budget: pay $4k plus the year's actual simulated cost, then income.
-    expect(a.budget).toBe(s.budget - 4000 - a.lastOutcome!.cost + schemeConfig.budget.yearlyIncome);
+    expect(a.budget).toBe(s.budget - 4000);
     const trust = a.pending.filter((p) => p.kind === 'trust' && !s.pending.includes(p));
     expect(trust.map((p) => [p.year, (p as { delta: number }).delta]).sort()).toEqual([
       [4, 4],
@@ -80,7 +79,7 @@ describe('Elite-schools exposé', () => {
     const b = reducer(s, { type: 'choose', choice: 1 });
     expect(b.scheme).toEqual(s.scheme);
     expect(b.ideasUnlocked).toEqual(s.ideasUnlocked);
-    expect(b.budget).toBe(s.budget - b.lastOutcome!.cost + schemeConfig.budget.yearlyIncome);
+    expect(b.budget).toBe(s.budget);
     const trust = b.pending.filter((p) => p.kind === 'trust' && !s.pending.includes(p));
     expect(trust.map((p) => [p.year, (p as { delta: number }).delta]).sort()).toEqual([
       [4, -4],
@@ -178,7 +177,7 @@ describe('Elite-schools exposé with the starting scheme (many seeds)', () => {
         if (g.screen !== 'outcome') continue;
         const from = g.world.history.length;
         for (let i = 0; i < 60 && g.screen !== 'results' && g.world.history.length < from + 3; i++) g = step(g);
-        for (const r of g.world.history.slice(from - 1)) {
+        for (const r of g.world.history.slice(from)) {
           total += r.fundedEliteShare * r.funded;
           n += r.funded;
         }

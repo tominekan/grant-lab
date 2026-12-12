@@ -3,10 +3,8 @@ import { IDEAS } from './content/ideas';
 import {
   hubView,
   ideaViews,
-  newsItems,
   outcomeView,
   resultsView,
-  reviewerTypeViews,
   scenarioView,
   yearReviewView,
 } from './game/selectors';
@@ -14,10 +12,8 @@ import { loadGame, reducer, saveGame } from './game/state';
 import { HowTo } from './screens/HowTo';
 import { Hub } from './screens/Hub';
 import { IdeaCollection } from './screens/IdeaCollection';
-import { Newsroom } from './screens/Newsroom';
 import { Outcome } from './screens/Outcome';
 import { Results } from './screens/Results';
-import { Reviewers } from './screens/Reviewers';
 import { Scenario } from './screens/Scenario';
 import { SchemeEditor } from './screens/scheme/SchemeEditor';
 import { Title } from './screens/Title';
@@ -36,7 +32,6 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [state.screen]);
 
-  const ideasTotal = Object.keys(IDEAS).length;
   const toHub = () => dispatch({ type: 'goTo', screen: 'hub' });
   const newGame = () => {
     dispatch({ type: 'restart' });
@@ -49,8 +44,6 @@ export default function App() {
         <Title
           canContinue={state.started && state.ended === null}
           continueYear={state.world.year}
-          ideasFound={state.ideasUnlocked.length}
-          ideasTotal={ideasTotal}
           onNewGame={newGame}
           onContinue={toHub}
         />
@@ -70,25 +63,14 @@ export default function App() {
           scheme={state.scheme}
           world={state.world}
           budget={state.budget}
-          year={state.world.year}
           onSave={(scheme) => dispatch({ type: 'saveScheme', scheme })}
           onBack={toHub}
         />
       );
     case 'howTo':
       return <HowTo onBack={toHub} />;
-    case 'reviewers':
-      return (
-        <Reviewers
-          types={reviewerTypeViews(state)}
-          onBack={toHub}
-          onEditScheme={() => dispatch({ type: 'goTo', screen: 'scheme' })}
-        />
-      );
     case 'ideas':
-      return <IdeaCollection ideas={ideaViews(state)} total={ideasTotal} onBack={toHub} />;
-    case 'newsroom':
-      return <Newsroom items={newsItems(state)} onBack={toHub} />;
+      return <IdeaCollection ideas={ideaViews(state)} total={Object.keys(IDEAS).length} onBack={toHub} />;
     case 'scenario':
       return <Scenario view={scenarioView(state)} onChoose={(choice) => dispatch({ type: 'choose', choice })} />;
     case 'outcome':

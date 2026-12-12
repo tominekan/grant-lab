@@ -5,7 +5,6 @@
  *
  * Money is whole dollars (format with formatMoney from src/components/format.ts).
  */
-import type { ReviewerType } from '../sim/config';
 import type { LineFlow } from '../sim/simulate';
 import type { Scheme } from '../sim/types';
 
@@ -25,14 +24,9 @@ export interface HubView {
   budget: number;
   /** Forecast cost of the current scheme for one year, for the split budget bar. */
   schemeYearlyCost: number;
-  grantsFunded: number;
   ideasFound: number;
   ideasTotal: number;
   reviewerBlocks: number;
-  /** One or two sentences about last year; null in year 1. */
-  lastYearSummary: string | null;
-  /** Teaser for the next scenario shown in the bottom bar. */
-  upNext: string;
   /** The scheme costs more than the money left, so the year can't start until it is made cheaper. */
   cantAfford: boolean;
 }
@@ -67,14 +61,10 @@ export interface ScenarioView {
   totalYears: number;
   publicTrust: number;
   budget: number;
-  /** Newspaper section line, e.g. "SCIENCE · MONDAY" */
-  section: string;
   headline: string;
   /** Italic standfirst under the headline. */
   dek: string;
   chart: ChartSpec | null;
-  /** Small orange kicker above "What do you do?", e.g. "THE STORY IS EVERYWHERE" */
-  kicker: string;
   /** Paragraph under "What do you do?" */
   prompt: string;
   choices: [ChoiceView, ChoiceView];
@@ -86,7 +76,7 @@ export interface StatChange {
   detail: string;
   /** Optional muted suffix, e.g. "expected to reach 78 by year 5" */
   note?: string;
-  /** e.g. "−4k", "+3", "0" */
+  /** e.g. "−4k", "+3", "0". Empty when there is nothing to compare with. */
   delta: string;
   tone: 'good' | 'bad' | 'neutral';
 }
@@ -94,21 +84,16 @@ export interface StatChange {
 export interface OutcomeView {
   year: number;
   totalYears: number;
-  /** null for a quiet year with no scenario. */
-  choiceLetter: 'A' | 'B' | null;
   choiceLabel: string;
   stamp: { text: string; tone: 'navy' | 'orange' };
-  title: string;
   /** The Daily Ledger, next morning. */
   headline: string;
   changes: StatChange[];
   explanation: string;
   idea: IdeaCardView | null;
   ideasTotal: number;
-  /** Footer line, e.g. "Next up: Year 4." */
-  nextUp: string;
-  /** True when trust hit 0: the Next button leads to the results screen. */
-  gameOver: boolean;
+  /** The next screen is the results: the final year is over, or public trust hit 0. */
+  lastScreen: boolean;
 }
 
 export interface ReviewedProposalView {
@@ -138,11 +123,10 @@ export interface YearReviewView {
   missed: ReviewedProposalView[];
   /** Missed excellent proposals not in the `missed` list. */
   moreMissed: number;
-  quality: StatChange;
-  diversity: StatChange;
-  nextUp: string;
-  /** True after the final year: the next screen is the results. */
-  lastYear: boolean;
+  /** Quality, diversity, public trust and budget. */
+  stats: StatChange[];
+  /** Public trust hit 0: the next screen is the results. */
+  gameOver: boolean;
 }
 
 export interface ResultsView {
@@ -157,24 +141,5 @@ export interface ResultsView {
   trustSeries: number[];
   /** Averages over the years played, 1–10. */
   averages: { label: string; value: number }[];
-  grantsFunded: number;
   ideas: IdeaCardView[];
-}
-
-export interface ReviewerTypeView {
-  type: ReviewerType;
-  label: string;
-  C: number;
-  S: number;
-  Q: number;
-  D: number;
-  tooltip?: string;
-  /** How many blocks of this type are in the current scheme. */
-  inScheme: number;
-}
-
-export interface NewsItem {
-  year: number;
-  headline: string;
-  tone: 'good' | 'bad' | 'neutral';
 }

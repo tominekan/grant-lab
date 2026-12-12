@@ -4,24 +4,12 @@ import { schemeConfig } from '../../src/sim/config';
 import {
   hubView,
   ideaViews,
-  newsItems,
   outcomeView,
   resultsView,
-  reviewerTypeViews,
   scenarioView,
 } from '../../src/game/selectors';
-import { reducer, type GameState } from '../../src/game/state';
-import { playToEnd, playToScenario, quietGame, run, startGame, step } from './playHelpers';
-
-/** First outcome screen that follows a year with no scenario. */
-function quietOutcome(seed = 1): GameState {
-  let g = quietGame(seed);
-  for (let i = 0; i < 60; i++) {
-    if (g.screen === 'outcome' && g.lastOutcome?.choice === null) return g;
-    g = step(g);
-  }
-  throw new Error('no quiet year found');
-}
+import { reducer } from '../../src/game/state';
+import { playToEnd, playToScenario, startGame } from './playHelpers';
 
 const atExpose = () => playToScenario(startGame(1), 'eliteExpose')!;
 
@@ -33,20 +21,12 @@ describe('hubView', () => {
     expect(v.totalYears).toBe(schemeConfig.game.totalYears);
     expect(v.budget).toBe(g.budget);
     expect(v.publicTrust).toBe(g.publicTrust);
-    expect(v.grantsFunded).toBe(g.grantsFunded);
     expect(v.schemeYearlyCost).toBe(g.schemeCost);
     expect(v.reviewerBlocks).toBe(g.scheme.reviewers.length);
     expect(v.ideasFound).toBe(g.ideasUnlocked.length);
     expect(v.ideasTotal).toBe(Object.keys(IDEAS).length);
-    expect(v.upNext.length).toBeGreaterThan(0);
   });
 
-  it('has no last-year summary in year 1 and a string afterwards', () => {
-    expect(hubView(startGame(1)).lastYearSummary).toBeNull();
-    const g = run(quietOutcome(), { type: 'continue' }, { type: 'continue' });
-    expect(g.screen).toBe('hub');
-    expect(typeof hubView(g).lastYearSummary).toBe('string');
-  });
 });
 
 describe('scenarioView', () => {
@@ -85,30 +65,25 @@ describe('scenarioView', () => {
 });
 
 describe('outcomeView', () => {
-  it('a quiet year has no choice letter and no idea', () => {
-    const v = outcomeView(quietOutcome());
-    expect(v.choiceLetter).toBeNull();
-    expect(v.idea).toBeNull();
-    expect(v.headline.length).toBeGreaterThan(0);
-    expect(v.gameOver).toBe(false);
-  });
-
-  it('records the choice letter and the idea it unlocked', () => {
+  it('shows the headline, the choice and the idea it unlocked', () => {
     const a = outcomeView(reducer(atExpose(), { type: 'choose', choice: 0 }));
-    expect(a.choiceLetter).toBe('A');
+    expect(a.choiceLabel).toBe('Redesign the process');
+    expect(a.headline).toMatch(/too narrow/);
     expect(a.idea?.id).toBe('prestigeNotExpertise');
     expect(a.idea?.unlocked).toBe(true);
     expect(a.ideasTotal).toBe(Object.keys(IDEAS).length);
-    expect(a.changes.length).toBeGreaterThan(0);
+    expect(a.changes.map((c) => c.label)).toEqual(['Public trust', 'Budget']);
 
     const b = outcomeView(reducer(atExpose(), { type: 'choose', choice: 1 }));
-    expect(b.choiceLetter).toBe('B');
     expect(b.idea).toBeNull();
+    // Free, so there is no budget row.
+    expect(b.changes.map((c) => c.label)).toEqual(['Public trust']);
   });
 
-  it('flags game over when trust hit 0', () => {
+  it('leads to the results when trust hit 0', () => {
     const out = reducer({ ...atExpose(), publicTrust: 0 }, { type: 'choose', choice: 1 });
-    expect(outcomeView(out).gameOver).toBe(true);
+    expect(outcomeView(out).lastScreen).toBe(true);
+    expect(outcomeView(reducer(atExpose(), { type: 'choose', choice: 1 })).lastScreen).toBe(false);
   });
 });
 
@@ -122,7 +97,6 @@ describe('resultsView', () => {
     expect(v.totalYears).toBe(schemeConfig.game.totalYears);
     expect(v.grade).toMatch(/^[A-DF][+-]?$/);
     expect(v.rank.length).toBeGreaterThan(0);
-    expect(v.grantsFunded).toBe(end.grantsFunded);
   });
 
   it('trust series starts at the starting trust and has one point per year plus one', () => {
@@ -143,29 +117,5 @@ describe('ideaViews', () => {
     const v = ideaViews(g);
     expect(v).toHaveLength(Object.keys(IDEAS).length);
     expect(v.filter((i) => i.unlocked).map((i) => i.id)).toEqual(['prestigeNotExpertise']);
-  });
-});
-
-describe('reviewerTypeViews', () => {
-  it('lists the five types with counts matching the scheme', () => {
-    const g = startGame(1);
-    const v = reviewerTypeViews(g);
-    expect(v).toHaveLength(5);
-    for (const t of v) {
-      expect(t.inScheme).toBe(g.scheme.reviewers.filter((r) => r.type === t.type).length);
-      const cfg = schemeConfig.blocks[t.type];
-      expect([t.label, t.C, t.S, t.Q, t.D]).toEqual([cfg.label, cfg.C, cfg.S, cfg.Q, cfg.D]);
-    }
-    expect(v.find((t) => t.type === 'underrepRelevantExperts')?.tooltip).toBeTruthy();
-  });
-});
-
-describe('newsItems', () => {
-  it('is empty in year 1 and grows by one per played year', () => {
-    expect(newsItems(startGame(1))).toEqual([]);
-    const g = quietOutcome();
-    const items = newsItems(g);
-    expect(items).toHaveLength(g.world.history.length);
-    expect(items[items.length - 1].year).toBe(g.world.year - 1);
   });
 });

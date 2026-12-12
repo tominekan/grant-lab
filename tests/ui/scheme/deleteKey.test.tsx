@@ -9,11 +9,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
-import { BUDGET, YEAR, defaultScheme, schemeWorld } from '../fixtures/scheme';
+import { BUDGET, defaultScheme, schemeWorld } from '../fixtures/scheme';
 
 function setup() {
   const user = userEvent.setup();
-  render(<SchemeEditor scheme={defaultScheme()} world={schemeWorld()} budget={BUDGET} year={YEAR} onSave={vi.fn()} onBack={vi.fn()} />);
+  render(<SchemeEditor scheme={defaultScheme()} world={schemeWorld()} budget={BUDGET} onSave={vi.fn()} onBack={vi.fn()} />);
   return user;
 }
 

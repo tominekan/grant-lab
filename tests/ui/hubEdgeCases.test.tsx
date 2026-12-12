@@ -6,23 +6,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { Hub } from '../../src/screens/Hub';
 import { Title } from '../../src/screens/Title';
 import { HowTo } from '../../src/screens/HowTo';
-import { Reviewers } from '../../src/screens/Reviewers';
 import { IdeaCollection } from '../../src/screens/IdeaCollection';
-import { Newsroom } from '../../src/screens/Newsroom';
-import type { HubView, IdeaCardView, NewsItem } from '../../src/game/views';
-import { hasEmoji, hubView, ideaViews, newsItems, reviewerTypeViews } from './fixtures/hub';
+import type { HubView, IdeaCardView } from '../../src/game/views';
+import { hasEmoji, hubView, ideaViews } from './fixtures/hub';
 
 function setup(over: Partial<HubView> = {}) {
   const props = { onNext: vi.fn(), onOpen: vi.fn(), onRestart: vi.fn() };
   const utils = render(<Hub view={hubView(over)} {...props} />);
   return { ...props, ...utils };
 }
-const menuButton = () => screen.getByRole('button', { name: 'Menu' });
+const restartButton = () => screen.getByRole('button', { name: 'Restart' });
 
 describe('Hub numbers at the extremes', () => {
-  it('year 1 has no last-year panel and one current pip', () => {
-    const { container } = setup({ year: 1, lastYearSummary: null });
-    expect(screen.queryByText(/last year/i)).toBeNull();
+  it('year 1 has one current pip', () => {
+    const { container } = setup({ year: 1 });
     expect(container.querySelectorAll('.year-pip--now')).toHaveLength(1);
     expect(container.querySelectorAll('.year-pip--done')).toHaveLength(0);
     expect(container.querySelectorAll('.year-pip')).toHaveLength(10);
@@ -94,67 +91,25 @@ describe('Hub numbers at the extremes', () => {
   });
 
   it('shows 0 of 14 and 14 of 14 ideas', () => {
-    const { container, unmount } = setup({ ideasFound: 0, ideasTotal: 14 });
-    expect(container.textContent).toMatch(/0\s*\/\s*14/);
+    const { unmount } = setup({ ideasFound: 0, ideasTotal: 14 });
     expect(screen.getByText('0 of 14 found')).toBeInTheDocument();
     unmount();
-    const full = setup({ ideasFound: 14, ideasTotal: 14 });
-    expect(full.container.textContent).toMatch(/14\s*\/\s*14/);
-  });
-
-  it('copes with a very long teaser', () => {
-    const upNext = 'A very long teaser '.repeat(30);
-    setup({ upNext });
-    expect(screen.getByText(upNext.trim())).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
+    setup({ ideasFound: 14, ideasTotal: 14 });
+    expect(screen.getByText('14 of 14 found')).toBeInTheDocument();
   });
 
   it('uses singular wording for one reviewer block and handles zero', () => {
     const { unmount } = setup({ reviewerBlocks: 1 });
-    expect(screen.getByText(/1 block in your scheme/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 reviewer block ·/)).toBeInTheDocument();
     unmount();
     setup({ reviewerBlocks: 0, schemeYearlyCost: 0 });
-    expect(screen.getByText(/0 blocks in your scheme/)).toBeInTheDocument();
+    expect(screen.getByText(/^0 reviewer blocks ·/)).toBeInTheDocument();
   });
 });
 
-describe('Hub menu and restart dialog', () => {
-  it('menu button exposes expanded state and controls', async () => {
-    setup();
-    const btn = menuButton();
-    expect(btn).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(btn);
-    expect(btn).toHaveAttribute('aria-expanded', 'true');
-    const id = btn.getAttribute('aria-controls')!;
-    expect(document.getElementById(id)).not.toBeNull();
-  });
-
-  it('clicking the menu twice closes it', async () => {
-    setup();
-    await userEvent.click(menuButton());
-    await userEvent.click(menuButton());
-    expect(screen.queryByRole('button', { name: 'Restart game' })).toBeNull();
-    expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('Escape closes the menu and returns focus to its button', async () => {
-    setup();
-    await userEvent.click(menuButton());
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('button', { name: 'Restart game' })).toBeNull();
-    expect(menuButton()).toHaveFocus();
-  });
-
-  it('clicking elsewhere closes the menu', async () => {
-    setup();
-    await userEvent.click(menuButton());
-    await userEvent.click(screen.getByRole('heading', { name: 'Your foundation' }));
-    expect(screen.queryByRole('button', { name: 'Restart game' })).toBeNull();
-  });
-
+describe('Hub restart dialog', () => {
   async function openDialog() {
-    await userEvent.click(menuButton());
-    await userEvent.click(screen.getByRole('button', { name: 'Restart game' }));
+    await userEvent.click(restartButton());
     return screen.getByRole('alertdialog');
   }
 
@@ -163,24 +118,24 @@ describe('Hub menu and restart dialog', () => {
     const dlg = await openDialog();
     expect(dlg).toHaveAttribute('aria-modal', 'true');
     expect(dlg).toHaveAccessibleName('Restart the game?');
-    expect(dlg).toHaveAccessibleDescription(/can’t be undone/);
+    expect(dlg).toHaveAccessibleDescription(/lose this game/);
     expect(within(dlg).getByRole('button', { name: 'Keep playing' })).toHaveFocus();
   });
 
-  it('Escape cancels without restarting and returns focus to the menu button', async () => {
+  it('Escape cancels without restarting and returns focus to the Restart button', async () => {
     const { onRestart } = setup();
     await openDialog();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(onRestart).not.toHaveBeenCalled();
-    expect(menuButton()).toHaveFocus();
+    expect(restartButton()).toHaveFocus();
   });
 
-  it('Keep playing returns focus to the menu button', async () => {
+  it('Keep playing returns focus to the Restart button', async () => {
     setup();
     await openDialog();
     await userEvent.click(screen.getByRole('button', { name: 'Keep playing' }));
-    expect(menuButton()).toHaveFocus();
+    expect(restartButton()).toHaveFocus();
   });
 
   it('Tab stays inside the dialog', async () => {
@@ -197,8 +152,7 @@ describe('Hub menu and restart dialog', () => {
   it('re-rendering the hub does not steal focus back into the dialog', async () => {
     const props = { onNext: vi.fn(), onOpen: vi.fn(), onRestart: vi.fn() };
     const { rerender } = render(<Hub view={hubView()} {...props} />);
-    await userEvent.click(menuButton());
-    await userEvent.click(screen.getByRole('button', { name: 'Restart game' }));
+    await userEvent.click(restartButton());
     await userEvent.tab();
     const yes = screen.getByRole('button', { name: 'Yes, restart' });
     expect(yes).toHaveFocus();
@@ -218,14 +172,11 @@ describe('Hub menu and restart dialog', () => {
 describe('Headings: one h1 per screen, no skipped levels', () => {
   const noop = () => {};
   const screens: [string, () => ReturnType<typeof render>][] = [
-    ['Title', () => render(<Title canContinue ideasFound={0} ideasTotal={14} continueYear={2} onNewGame={noop} onContinue={noop} />)],
+    ['Title', () => render(<Title canContinue continueYear={2} onNewGame={noop} onContinue={noop} />)],
     ['Hub', () => render(<Hub view={hubView()} onNext={noop} onOpen={noop} onRestart={noop} />)],
     ['HowTo', () => render(<HowTo onBack={noop} />)],
-    ['Reviewers', () => render(<Reviewers types={reviewerTypeViews()} onBack={noop} onEditScheme={noop} />)],
     ['IdeaCollection (some found)', () => render(<IdeaCollection ideas={ideaViews()} total={14} onBack={noop} />)],
     ['IdeaCollection (none found)', () => render(<IdeaCollection ideas={ideaViews([])} total={14} onBack={noop} />)],
-    ['Newsroom', () => render(<Newsroom items={newsItems()} onBack={noop} />)],
-    ['Newsroom (empty)', () => render(<Newsroom items={[]} onBack={noop} />)],
   ];
   it.each(screens)('%s', (_name, mount) => {
     mount();
@@ -258,11 +209,11 @@ describe('Other screens at the extremes', () => {
     }));
     const { unmount } = render(<IdeaCollection ideas={none} total={14} onBack={() => {}} />);
     expect(screen.getByText('0 of 14 found')).toBeInTheDocument();
-    expect(screen.getAllByText('Not found yet')).toHaveLength(14);
+    expect(screen.getByText(/kept here/)).toBeInTheDocument();
     unmount();
     render(<IdeaCollection ideas={none.map((i) => ({ ...i, unlocked: true }))} total={14} onBack={() => {}} />);
     expect(screen.getByText('14 of 14 found')).toBeInTheDocument();
-    expect(screen.queryByText('Not found yet')).toBeNull();
+    expect(screen.getAllByRole('article')).toHaveLength(14);
   });
 
   it('Idea Collection with no ideas at all does not crash', () => {
@@ -270,35 +221,6 @@ describe('Other screens at the extremes', () => {
     expect(screen.getByText('0 of 14 found')).toBeInTheDocument();
   });
 
-  it('Newsroom with 30 items lists newest first and keeps duplicate years', () => {
-    const items: NewsItem[] = Array.from({ length: 30 }, (_, i) => ({
-      year: (i % 10) + 1,
-      headline: `Headline ${i}`,
-      tone: (['good', 'bad', 'neutral'] as const)[i % 3],
-    }));
-    render(<Newsroom items={items} onBack={() => {}} />);
-    const rows = screen.getAllByRole('listitem');
-    expect(rows).toHaveLength(30);
-    const years = rows.map((r) => Number(/Year (\d+)/.exec(r.textContent ?? '')![1]));
-    expect([...years].sort((a, b) => b - a)).toEqual(years);
-  });
-
-  it('Newsroom does not mutate the items it is given', () => {
-    const items = newsItems();
-    const before = items.map((i) => i.headline);
-    render(<Newsroom items={items} onBack={() => {}} />);
-    expect(items.map((i) => i.headline)).toEqual(before);
-  });
-
-  it('Reviewers copes with no blocks in the scheme', () => {
-    render(<Reviewers types={reviewerTypeViews(reviewerTypeViews().map(() => ({ inScheme: 0 })))} onBack={() => {}} onEditScheme={() => {}} />);
-    expect(screen.getAllByText('0 in your scheme')).toHaveLength(5);
-  });
-
-  it('Reviewers copes with an empty type list', () => {
-    render(<Reviewers types={[]} onBack={() => {}} onEditScheme={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Edit Scheme' })).toBeInTheDocument();
-  });
 });
 
 describe('hub.css rules', () => {

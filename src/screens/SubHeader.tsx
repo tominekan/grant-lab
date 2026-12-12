@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react';
 import { BackButton } from '../components/BackButton';
 
 /** Header for hub sub-screens: Back to hub, a title, and an optional right-hand label. */
-export function SubHeader({ title, aside, onBack }: { title: string; aside?: ReactNode; onBack: () => void }) {
+export function SubHeader({ title, aside, onBack }: { title: string; aside?: string; onBack: () => void }) {
   return (
     <header className="top-header">
       <BackButton onClick={onBack} />

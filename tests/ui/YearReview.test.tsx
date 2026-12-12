@@ -54,10 +54,10 @@ describe('YearReview', () => {
   });
 
   it('handles a year with nobody funded and nobody missed', async () => {
-    setup(view({ funded: [], missed: [], moreMissed: 0, lastYear: true }));
+    setup(view({ funded: [], missed: [], moreMissed: 0, gameOver: true }));
     await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.getByText(/No proposal reached Funded/)).toBeInTheDocument();
-    expect(screen.getByText(/None of the excellent ones/)).toBeInTheDocument();
+    expect(screen.getByText(/None this year/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'See results' })).toBeInTheDocument();
   });
 

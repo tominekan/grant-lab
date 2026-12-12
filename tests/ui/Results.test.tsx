@@ -56,7 +56,7 @@ describe('Results screen', () => {
     setup();
     expect(screen.getByText(/6 of 14/)).toBeInTheDocument();
     expect(screen.getByText('Found idea 1')).toBeInTheDocument();
-    expect(screen.getAllByText(/not found yet/i)).toHaveLength(8);
+    expect(screen.getAllByRole('article')).toHaveLength(6);
     expect(screen.queryByText(/secret locked/i)).toBeNull();
   });
 

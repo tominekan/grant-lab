@@ -5,28 +5,25 @@ import type { Scheme } from '../sim/types';
 import { validateScheme } from '../sim/validate';
 import { newWorld, type WorldState } from '../sim/world';
 import type { PendingEffect } from './pending';
-import { chooseOption, estimateCost, continueYear, startYear, type CurrentScenario, type LastOutcome } from './loop';
-import type { NewsItem } from './views';
+import { chooseOption, estimateCost, continueYear, startYear, type CurrentScenario, type LastOutcome, type LastYear } from './loop';
 
 export type Screen =
   | 'title'
   | 'hub'
   | 'scheme'
   | 'howTo'
-  | 'reviewers'
   | 'ideas'
-  | 'newsroom'
   | 'scenario'
   | 'outcome'
   | 'review'
   | 'results';
 
 const SCREENS: Screen[] = [
-  'title', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom', 'scenario', 'outcome', 'review', 'results',
+  'title', 'hub', 'scheme', 'howTo', 'ideas', 'scenario', 'outcome', 'review', 'results',
 ];
 
 /** Screens `goTo` may open: the ones that need no scenario or outcome data behind them. */
-const NAVIGABLE: Screen[] = ['title', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom'];
+const NAVIGABLE: Screen[] = ['title', 'hub', 'scheme', 'howTo', 'ideas'];
 
 /** The current year is `world.year`. Money is in whole dollars. */
 export interface GameState {
@@ -34,7 +31,6 @@ export interface GameState {
   scheme: Scheme;
   publicTrust: number;
   budget: number;
-  grantsFunded: number;
   ideasUnlocked: IdeaId[];
   /** Times each scenario has fired, by id. */
   firedScenarios: Partial<Record<string, number>>;
@@ -48,15 +44,13 @@ export interface GameState {
   trustHistory: number[];
   /** The scenario on screen (only while `screen` is 'scenario'). */
   current: CurrentScenario | null;
-  /** The year that just ran, for the outcome screen. */
+  /** The year that just ran, for the review screen. */
+  lastYear: LastYear | null;
+  /** The last choice made, for the outcome screen. */
   lastOutcome: LastOutcome | null;
-  /** One news item per year played, oldest first. */
-  news: NewsItem[];
   ended: 'won' | 'lost' | null;
   /** How many story scenarios the player has dodged (chosen the option that doesn't respond). */
   dodges: number;
-  /** Trust and budget when the player pressed Next, before last years' choices caught up. */
-  yearStart: { trust: number; budget: number } | null;
   /** Estimated yearly cost of the current scheme, for the hub (a few-run average). */
   schemeCost: number;
 }
@@ -70,18 +64,16 @@ export function newGame(seed = Date.now()): GameState {
     world,
     publicTrust: schemeConfig.game.startingTrust,
     budget: schemeConfig.budget.startingBudget,
-    grantsFunded: 0,
     ideasUnlocked: [],
     scheme: DEFAULT_SCHEME,
     firedScenarios: {},
     pending: [],
     trustHistory: [],
     current: null,
+    lastYear: null,
     lastOutcome: null,
-    news: [],
     ended: null,
     dodges: 0,
-    yearStart: null,
     schemeCost: estimateCost(world, DEFAULT_SCHEME),
   };
 }
@@ -122,7 +114,7 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-const SAVE_KEY = 'grant-lab-save-v7';
+const SAVE_KEY = 'grant-lab-save-v8';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -141,15 +133,14 @@ function looksLikeGameState(x: unknown): x is GameState {
     Array.isArray(world.history) &&
     isNum(x.publicTrust) &&
     isNum(x.budget) &&
-    isNum(x.grantsFunded) &&
     isNum(x.schemeCost) &&
     Array.isArray(x.ideasUnlocked) &&
     x.ideasUnlocked.every((i) => typeof i === 'string' && i in IDEAS) &&
     isObject(x.firedScenarios) &&
     Array.isArray(x.pending) &&
     Array.isArray(x.trustHistory) &&
-    Array.isArray(x.news) &&
     'current' in x &&
+    'lastYear' in x &&
     'lastOutcome' in x &&
     (x.ended === null || x.ended === 'won' || x.ended === 'lost') &&
     isObject(scheme) &&
@@ -157,7 +148,8 @@ function looksLikeGameState(x: unknown): x is GameState {
     Array.isArray(scheme.lines) &&
     isNum(scheme.grantSlots) &&
     (x.screen !== 'scenario' || isObject(x.current)) &&
-    ((x.screen !== 'outcome' && x.screen !== 'review') || isObject(x.lastOutcome))
+    (x.screen !== 'outcome' || isObject(x.lastOutcome)) &&
+    ((x.screen !== 'review' && x.screen !== 'scenario') || isObject(x.lastYear))
   );
 }
 

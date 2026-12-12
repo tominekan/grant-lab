@@ -9,8 +9,6 @@ function setup(over: Partial<Parameters<typeof Title>[0]> = {}) {
   const props = {
     canContinue: false,
     continueYear: 3,
-    ideasFound: 6,
-    ideasTotal: 14,
     onNewGame: vi.fn(),
     onContinue: vi.fn(),
     ...over,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { HowTo } from '../../src/screens/HowTo';
@@ -22,34 +22,28 @@ describe('HowTo', () => {
     const { container } = setup();
     const text = container.textContent ?? '';
     expect(text).toContain(`${schemeConfig.proposals.basePerYear} applications`);
-    expect(text).toMatch(/actually (get|gets) funded/i);
+    expect(text).toMatch(/how the winners are picked/i);
   });
 
-  it('has four numbered steps', () => {
-    const { container } = setup();
-    const text = container.textContent ?? '';
-    for (const re of [/build your scheme/i, /press next/i, /keep public trust up/i, /collect ideas/i]) {
-      expect(text).toMatch(re);
-    }
-    const list = screen.queryByRole('list', { name: /steps/i }) ?? screen.queryAllByRole('list').find((l) => l.tagName === 'OL');
-    if (list) expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(4);
-    for (const n of ['1', '2', '3', '4']) expect(text).toContain(n);
+  it('has three numbered steps, in the order a year runs', () => {
+    setup();
+    const steps = within(screen.getByRole('list', { name: 'Each year' })).getAllByRole('heading');
+    expect(steps.map((h) => h.textContent)).toEqual(['Build your scheme', 'See what it funded', 'Respond to the news']);
   });
 
   it('states the win, lose and money rules', () => {
     const { container } = setup();
     const text = container.textContent ?? '';
-    expect(text).toMatch(/how you win/i);
+    expect(text).toMatch(/winning/i);
     expect(text).toMatch(/ten years/i);
-    expect(text).toMatch(/how you lose/i);
-    expect(text).toMatch(/trust hits zero|trust reaches zero|trust hits 0/i);
+    expect(text).toMatch(/losing/i);
+    expect(text).toMatch(/trust reaches zero/i);
     expect(text).toMatch(/money/i);
     expect(text).toMatch(/\$13k a year/i);
   });
 
-  it('mentions 14 ideas and no trustworthiness stat', () => {
+  it('never mentions a trustworthiness stat', () => {
     const { container } = setup();
-    expect(container.textContent).toMatch(/14/);
     expect(container.textContent).not.toMatch(/trustworth/i);
   });
 

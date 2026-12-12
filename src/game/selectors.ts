@@ -2,8 +2,8 @@
 import { formatDelta, formatMoney } from '../components/format';
 import { IDEAS } from '../content/ideas';
 import { BOLD_NOVELTY, proposalTitle } from '../content/proposals';
-import { storyScenarioById, storyScenarioFor } from '../content/scenarios';
-import { schemeConfig, type ReviewerType } from '../sim/config';
+import { storyScenarioById } from '../content/scenarios';
+import { schemeConfig } from '../sim/config';
 import { costDisplay, speedDisplay, type Fate } from '../sim/simulate';
 import { gradeRun } from './grade';
 import { canAffordYear, choiceCost } from './loop';
@@ -11,11 +11,9 @@ import type { GameState } from './state';
 import type {
   HubView,
   IdeaCardView,
-  NewsItem,
   OutcomeView,
   ResultsView,
   ReviewedProposalView,
-  ReviewerTypeView,
   ScenarioView,
   StatChange,
   YearReviewView,
@@ -25,7 +23,6 @@ import type { ReviewedProposal, YearReview } from './yearReview';
 const { totalYears } = schemeConfig.game;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const QUIET = 'A quiet year, as far as anyone knows.';
 
 function ideaView(id: keyof typeof IDEAS, unlocked: boolean): IdeaCardView {
   const i = IDEAS[id];
@@ -35,51 +32,23 @@ function ideaView(id: keyof typeof IDEAS, unlocked: boolean): IdeaCardView {
 export const ideaViews = (state: GameState): IdeaCardView[] =>
   (Object.keys(IDEAS) as (keyof typeof IDEAS)[]).map((id) => ideaView(id, state.ideasUnlocked.includes(id)));
 
-export function reviewerTypeViews(state: GameState): ReviewerTypeView[] {
-  return (Object.keys(schemeConfig.blocks) as ReviewerType[]).map((type) => {
-    const b: { label: string; C: number; S: number; Q: number; D: number; tooltip?: string } = schemeConfig.blocks[type];
-    return {
-      type,
-      label: b.label,
-      C: b.C,
-      S: b.S,
-      Q: b.Q,
-      D: b.D,
-      tooltip: b.tooltip,
-      inScheme: state.scheme.reviewers.filter((r) => r.type === type).length,
-    };
-  });
-}
-
-export const newsItems = (state: GameState): NewsItem[] => state.news;
-
 export function hubView(state: GameState): HubView {
-  const last = state.world.history[state.world.history.length - 1];
-  const lastNews = state.news[state.news.length - 1];
-  let lastYearSummary: string | null = null;
-  if (last) {
-    lastYearSummary = `${last.funded} ${last.funded === 1 ? 'grant' : 'grants'} funded. Quality ${Math.round(last.quality)} of 10, diversity ${Math.round(last.diversity)} of 10.`;
-    if (lastNews) lastYearSummary += ` The Ledger: “${lastNews.headline}.”`;
-  }
   return {
     year: state.world.year,
     totalYears,
     publicTrust: state.publicTrust,
     budget: state.budget,
     schemeYearlyCost: state.schemeCost,
-    grantsFunded: state.grantsFunded,
     ideasFound: state.ideasUnlocked.length,
     ideasTotal: Object.keys(IDEAS).length,
     reviewerBlocks: state.scheme.reviewers.length,
-    lastYearSummary,
-    upNext: storyScenarioFor(state.world, state.firedScenarios, state.seed)?.teaser ?? QUIET,
     cantAfford: !canAffordYear(state),
   };
 }
 
 export function scenarioView(state: GameState): ScenarioView {
   const current = state.current;
-  if (!current) throw new Error('scenarioView called with no current scenario');
+  if (!current || !state.lastYear) throw new Error('scenarioView called with no current scenario');
   const text = storyScenarioById(current.id)!;
   const live = text.live?.(state.world);
   const choice = (i: 0 | 1) => {
@@ -95,15 +64,13 @@ export function scenarioView(state: GameState): ScenarioView {
     };
   };
   return {
-    year: state.world.year,
+    year: state.lastYear.year,
     totalYears,
     publicTrust: state.publicTrust,
     budget: state.budget,
-    section: text.section,
     headline: live?.headline ?? text.headline,
     dek: live?.dek ?? text.dek,
     chart: live?.chart ?? null,
-    kicker: text.kicker,
     prompt: live?.prompt ?? text.prompt,
     choices: [choice(0), choice(1)],
   };
@@ -111,77 +78,52 @@ export function scenarioView(state: GameState): ScenarioView {
 
 const tone = (n: number): StatChange['tone'] => (n > 0 ? 'good' : n < 0 ? 'bad' : 'neutral');
 
-/** Plain-language lesson for a year with no scenario, picked from how it went. */
-function quietExplanation(quality: number, diversity: number): string {
-  if (diversity <= 4)
-    return 'The grants went mostly to applicants who look like your reviewers. Nobody has noticed yet. Reviewers who share a background share blind spots, and patterns like this tend to make the news eventually.';
-  if (quality >= 7)
-    return 'Careful review found strong work. A scheme that picks well earns trust slowly, a few points at a time, with no scenario needed.';
-  if (quality <= 4)
-    return 'Your reviewers had a hard time telling strong proposals from weak ones. A cheap or noisy review mostly funds luck, and over the years the public can tell.';
-  return 'Nothing dramatic happened. The scheme you built keeps doing what it does, for better or worse, and the small differences add up year after year.';
+const signed = (dollars: number) => `${dollars < 0 ? '−' : '+'}${formatMoney(Math.abs(dollars))}`;
+
+function budgetChange(before: number, after: number, notes: (string | false)[] = []): StatChange {
+  const note = notes.filter(Boolean).join(', ');
+  return {
+    label: 'Budget',
+    detail: `${formatMoney(before)} → ${formatMoney(after)}`,
+    ...(note ? { note } : {}),
+    delta: before === after ? '0' : signed(after - before),
+    tone: 'neutral',
+  };
+}
+
+function trustChange(before: number, after: number, note: string | false): StatChange {
+  return {
+    label: 'Public trust',
+    detail: `${before} → ${after}`,
+    ...(note ? { note } : {}),
+    delta: formatDelta(after - before),
+    tone: tone(after - before),
+  };
 }
 
 export function outcomeView(state: GameState): OutcomeView {
   const o = state.lastOutcome;
-  if (!o) throw new Error('outcomeView called before any year was played');
-  const story = o.scenario && o.choice !== null ? storyScenarioById(o.scenario.id)! : null;
-  const text = story?.outcomes[o.choice!] ?? null;
-  const choiceLabel = story?.choices[o.choice!].label ?? 'A quiet year';
-  const lastNews = state.news[state.news.length - 1];
-  const trustDelta = o.trustAfter - o.trustBefore;
-  const budgetDelta = o.budgetAfter - o.budgetBefore;
-
-  const budgetNotes = [
-    o.carriedBudget !== 0 && `${o.carriedBudget > 0 ? '+' : '−'}${formatMoney(Math.abs(o.carriedBudget))} from an earlier decision`,
-    o.choiceCost > 0 && `${formatMoney(o.choiceCost)} for your choice`,
-    o.choiceCost < 0 && `${formatMoney(-o.choiceCost)} received`,
-    `${formatMoney(o.cost)} for reviews`,
-    `${formatMoney(schemeConfig.budget.yearlyIncome)} income`,
-  ].filter(Boolean);
-  const trustNotes = [
-    o.carriedTrust !== 0 && `${formatDelta(o.carriedTrust)} from earlier choices`,
-    o.pendingDelta > 0 && o.pendingYear !== null && `expected to reach ${Math.min(100, o.trustAfter + o.pendingDelta)} by year ${o.pendingYear}`,
-  ].filter(Boolean);
-
-  const changes: StatChange[] = [
-    {
-      label: 'Budget',
-      detail: `${formatMoney(o.budgetBefore)} → ${formatMoney(o.budgetAfter)}`,
-      note: budgetNotes.join(', '),
-      delta: budgetDelta === 0 ? '0' : `${budgetDelta > 0 ? '+' : '−'}${Math.abs(Math.round(budgetDelta / 100) / 10)}k`,
-      tone: 'neutral',
-    },
-    {
-      label: 'Public trust',
-      detail: `${o.trustBefore} → ${o.trustAfter}${o.pendingDelta > 0 ? ' now' : ''}`,
-      ...(trustNotes.length ? { note: trustNotes.join('; ') } : {}),
-      delta: formatDelta(trustDelta),
-      tone: tone(trustDelta),
-    },
-  ];
-
-  const idea = o.idea ? ideaView(o.idea, true) : null;
-  const gameOver = state.publicTrust <= 0;
-  const lastYear = o.year >= totalYears;
-  const nextUp = gameOver
-    ? 'The public has stopped trusting the foundation. It closes.'
-    : `Next: see who your scheme funded this year.${!lastYear && text?.nextNote ? ` ${text.nextNote}` : ''}`;
-
+  if (!o) throw new Error('outcomeView called before any choice was made');
+  const story = storyScenarioById(o.scenario.id)!;
+  const text = story.outcomes[o.choice];
   return {
     year: o.year,
     totalYears,
-    choiceLetter: o.choice === null ? null : o.choice === 0 ? 'A' : 'B',
-    choiceLabel,
-    stamp: text?.stamp ?? { text: 'FILED', tone: 'navy' },
-    title: text?.title ?? 'A quiet year.',
-    headline: text?.headline ?? lastNews?.headline ?? 'Fund announces new grants',
-    changes,
-    explanation: text?.explanation ?? quietExplanation(o.quality, o.diversity),
-    idea,
+    choiceLabel: story.choices[o.choice].label,
+    stamp: text.stamp,
+    headline: text.headline,
+    changes: [
+      trustChange(
+        o.trustBefore,
+        o.trustAfter,
+        o.pendingDelta > 0 && `expected to reach ${Math.min(100, o.trustAfter + o.pendingDelta)} by year ${o.pendingYear}`,
+      ),
+      ...(o.choiceCost === 0 ? [] : [budgetChange(o.budgetBefore, o.budgetAfter)]),
+    ],
+    explanation: text.explanation,
+    idea: o.idea ? ideaView(o.idea, true) : null,
     ideasTotal: Object.keys(IDEAS).length,
-    nextUp,
-    gameOver,
+    lastScreen: state.publicTrust <= 0 || o.year >= totalYears,
   };
 }
 
@@ -206,7 +148,7 @@ function missedReason(p: ReviewedProposal): string {
 
 /** The main reason excellent proposals were missed, in plain language. */
 function missedLesson(r: YearReview): string {
-  if (r.missed === 0) return 'Nothing excellent slipped past you this year. That is rare, and it takes some luck.';
+  if (r.missed === 0) return 'Nothing excellent slipped past you this year.';
   const why = (Object.entries(r.missedBy) as [Fate, number][]).sort((a, b) => b[1] - a[1])[0]![0];
   const reason: Record<Fate, string> = {
     funded: '',
@@ -221,7 +163,7 @@ function missedLesson(r: YearReview): string {
 }
 
 export function yearReviewView(state: GameState): YearReviewView {
-  const o = state.lastOutcome;
+  const o = state.lastYear;
   if (!o) throw new Error('yearReviewView called before any year was played');
   const r = o.review;
   const view = (p: ReviewedProposal): ReviewedProposalView => ({
@@ -237,11 +179,10 @@ export function yearReviewView(state: GameState): YearReviewView {
     return {
       label,
       detail: b === null ? `${v} out of 10` : `${b} → ${v} out of 10`,
-      delta: b === null ? 'new' : formatDelta(v - b),
+      delta: b === null ? '' : formatDelta(v - b),
       tone: b === null ? 'neutral' : tone(v - b),
     };
   };
-  const lastYear = o.year >= totalYears;
   return {
     year: o.year,
     totalYears,
@@ -253,14 +194,21 @@ export function yearReviewView(state: GameState): YearReviewView {
       r.excellentApplied === 0
         ? 'No excellent proposals applied this year.'
         : `You funded ${r.excellentFunded} of the ${r.excellentApplied} excellent ${r.excellentApplied === 1 ? 'proposal' : 'proposals'}.`,
-    lesson: r.excellentApplied === 0 ? 'Some years are like that. You funded the best you could find.' : missedLesson(r),
+    lesson: r.excellentApplied === 0 ? 'You funded the best you could find.' : missedLesson(r),
     funded: r.funded.map(view),
     missed: r.topMissed.map(view),
     moreMissed: r.missed - r.topMissed.length,
-    quality: stat('Quality', o.quality, o.prevQuality),
-    diversity: stat('Diversity of ideas', o.diversity, o.prevDiversity),
-    nextUp: lastYear ? 'That was the final year. See how you did.' : `Next up: Year ${o.year + 1}. You can change your scheme first.`,
-    lastYear,
+    stats: [
+      stat('Quality', o.quality, o.prevQuality),
+      stat('Diversity of ideas', o.diversity, o.prevDiversity),
+      trustChange(o.trustBefore, o.trustAfter, o.carriedTrust !== 0 && `${formatDelta(o.carriedTrust)} from earlier choices`),
+      budgetChange(o.budgetBefore, o.budgetAfter, [
+        `${formatMoney(o.cost)} for reviews`,
+        `${formatMoney(schemeConfig.budget.yearlyIncome)} income`,
+        o.carriedBudget !== 0 && `${signed(o.carriedBudget)} from an earlier decision`,
+      ]),
+    ],
+    gameOver: state.publicTrust <= 0,
   };
 }
 
@@ -283,7 +231,6 @@ export function resultsView(state: GameState): ResultsView {
       { label: 'Quality', value: round1(mean(hist.map((r) => r.quality))) },
       { label: 'Diversity of ideas', value: round1(mean(hist.map((r) => r.diversity))) },
     ],
-    grantsFunded: state.grantsFunded,
     ideas: ideaViews(state),
   };
 }

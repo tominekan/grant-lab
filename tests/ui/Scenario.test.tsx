@@ -13,18 +13,16 @@ function setup(over = {}) {
 }
 
 describe('Scenario screen', () => {
-  it('shows the newspaper, section, headline, dek', () => {
+  it('shows the newspaper, headline, dek', () => {
     const { view } = setup();
     expect(screen.getByText(/the daily ledger/i)).toBeInTheDocument();
-    expect(screen.getByText(view.section)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: view.headline })).toBeInTheDocument();
     expect(screen.getByText(view.dek)).toBeInTheDocument();
   });
 
-  it('shows the question, kicker and prompt', () => {
+  it('shows the question and prompt', () => {
     const { view } = setup();
     expect(screen.getByRole('heading', { name: /what do you do\?/i })).toBeInTheDocument();
-    expect(screen.getByText(view.kicker)).toBeInTheDocument();
     expect(screen.getByText(view.prompt)).toBeInTheDocument();
   });
 

@@ -20,7 +20,7 @@ export const respond = (id: string): 0 | 1 => STORY_SCENARIOS.find((s) => s.id =
 export const dodge = (id: string): 0 | 1 => (respond(id) === 0 ? 1 : 0);
 
 /**
- * Play one step: hub -> next, scenario -> choose, outcome and review -> continue.
+ * Play one step: hub -> next, review -> continue, scenario -> choose, outcome -> continue.
  * `pick` chooses 0 (A) or 1 (B) from the scenario id. If a choice is refused (unchanged state),
  * the other one is tried.
  */

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { HubView } from '../game/views';
 import { formatMoney } from '../components/format';
 import { NextButton } from '../components/NextButton';
-import { ArrowRight, BookIcon, HelpIcon, MenuIcon, NewsIcon, PeopleIcon } from '../components/Icons';
+import { ArrowRight, BookIcon, HelpIcon } from '../components/Icons';
 import '../styles/hub.css';
 
-type Target = 'scheme' | 'reviewers' | 'ideas' | 'newsroom' | 'howTo';
+type Target = 'scheme' | 'ideas' | 'howTo';
 
 function MiniPipeline() {
   return (
@@ -67,7 +67,7 @@ function RestartDialog({ onConfirm, onCancel }: { onConfirm: () => void; onCance
         className="confirm"
       >
         <h2 id="restart-title">Restart the game?</h2>
-        <p id="restart-desc">Your foundation, scheme and idea collection for this run will be cleared. This can’t be undone.</p>
+        <p id="restart-desc">You will lose this game, including the ideas you found.</p>
         <div className="confirm__buttons">
           <button type="button" ref={cancelRef} className="btn" onClick={onCancel}>
             Keep playing
@@ -92,32 +92,9 @@ export function Hub({
   onOpen: (screen: Target) => void;
   onRestart: () => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  const menuBtnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // Close the menu with Escape (focus goes back to its button) or a click elsewhere.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false);
-        menuBtnRef.current?.focus();
-      }
-    };
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!menuRef.current?.contains(t) && !menuBtnRef.current?.contains(t)) setMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [menuOpen]);
+  const restartRef = useRef<HTMLButtonElement>(null);
 
   const trust = Math.round(Math.max(0, Math.min(100, Number.isFinite(view.publicTrust) ? view.publicTrust : 0)));
   const budget = view.budget;
@@ -137,7 +114,6 @@ export function Hub({
     <div className="screen screen--hub">
       <header className="top-header">
         <h1 className="top-header__name">Grant Lab</h1>
-        <span className="label top-header__hide-sm">The Open Science Fund</span>
         <span className="top-header__spacer" />
         <div className="year-box">
           <span className="label">
@@ -152,37 +128,14 @@ export function Hub({
             ))}
           </span>
         </div>
-        <div className="menu-wrap">
-          <button
-            type="button"
-            className="icon-button"
-            ref={menuBtnRef}
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            aria-controls="hub-menu"
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <MenuIcon />
-          </button>
-          {menuOpen && (
-            <div className="menu-pop" id="hub-menu" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setConfirming(true);
-                }}
-              >
-                Restart game
-              </button>
-            </div>
-          )}
-        </div>
+        <button type="button" className="btn btn--quiet" ref={restartRef} onClick={() => setConfirming(true)}>
+          Restart
+        </button>
       </header>
 
       <main className="hub-grid">
         <section className="hub-left">
-          <h2 className="label label--orange label--heading">Your foundation</h2>
+          <h2 className="sr-only">Your foundation</h2>
 
           <div className="meter-block meter-block--strong">
             <div className="meter-block__row">
@@ -216,47 +169,20 @@ export function Hub({
             </div>
           </div>
 
-          <div className="stat-strip">
-            <div className="stat-strip__cell">
-              <span className="stat-strip__label">Grants funded</span>
-              <span className="stat-strip__num">{view.grantsFunded}</span>
-            </div>
-            <div className="stat-strip__cell">
-              <span className="stat-strip__label">Ideas</span>
-              <span className="stat-strip__num">
-                {view.ideasFound}
-                <span className="stat-strip__of"> / {view.ideasTotal}</span>
-              </span>
-            </div>
-          </div>
-
-          {view.lastYearSummary && (
-            <div className="last-year">
-              <span className="label">Last year</span>
-              <p>{view.lastYearSummary}</p>
-            </div>
-          )}
         </section>
 
         <section className="hub-right">
-          <h2 className="label label--heading">Menu</h2>
+          <h2 className="sr-only">Menu</h2>
           <div className="tiles">
             <button type="button" className="tile tile--big" onClick={() => onOpen('scheme')}>
               <MiniPipeline />
               <span className="tile__text">
                 <span className="tile__title tile__title--big">Edit Scheme</span>
                 <span className="tile__desc tile__desc--dark">
-                  Change who reviews proposals and how winners are picked. {blocks} · {formatMoney(view.schemeYearlyCost)} a year.
+                  {blocks} · {formatMoney(view.schemeYearlyCost)} a year
                 </span>
               </span>
               <ArrowRight color="currentColor" size={20} />
-            </button>
-            <button type="button" className="tile" onClick={() => onOpen('reviewers')}>
-              <PeopleIcon />
-              <span className="tile__title">Reviewers</span>
-              <span className="tile__desc">
-                {view.reviewerBlocks} block{view.reviewerBlocks === 1 ? '' : 's'} in your scheme
-              </span>
             </button>
             <button type="button" className="tile" onClick={() => onOpen('ideas')}>
               <BookIcon />
@@ -265,33 +191,20 @@ export function Hub({
                 {view.ideasFound} of {view.ideasTotal} found
               </span>
             </button>
-            <button type="button" className="tile" onClick={() => onOpen('newsroom')}>
-              <NewsIcon />
-              <span className="tile__title">Newsroom</span>
-              <span className="tile__desc">What the press said about you</span>
-            </button>
             <button type="button" className="tile" onClick={() => onOpen('howTo')}>
               <HelpIcon />
               <span className="tile__title">How to Play</span>
-              <span className="tile__desc">Rules, meters and scoring</span>
             </button>
           </div>
         </section>
       </main>
 
       <footer className="hub-foot">
-        <div className="up-next">
-          <span className="up-next__dot" aria-hidden="true" />
-          <div>
-            <span className="label">Up next · Year {view.year}</span>
-            <p className="up-next__text">{view.upNext}</p>
-            {view.cantAfford && (
-              <p className="up-next__warn" role="status">
-                Your scheme costs more than you have left. Make it cheaper in Edit Scheme to start the year.
-              </p>
-            )}
-          </div>
-        </div>
+        {view.cantAfford && (
+          <p className="hub-foot__warn" role="status">
+            Your scheme costs more than you have left. Make it cheaper in Edit Scheme to start the year.
+          </p>
+        )}
         <NextButton onClick={onNext} disabled={view.cantAfford} />
       </footer>
 
@@ -299,7 +212,7 @@ export function Hub({
         <RestartDialog
           onCancel={() => {
             setConfirming(false);
-            menuBtnRef.current?.focus();
+            restartRef.current?.focus();
           }}
           onConfirm={() => {
             setConfirming(false);

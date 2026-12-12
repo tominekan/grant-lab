@@ -1,8 +1,4 @@
-import type { HubView, IdeaCardView, NewsItem, ReviewerTypeView } from '../../../src/game/views';
-
-const UNDERREP_TIP =
-  'Reviewers from outside the usual elite institutions. They are just as accurate as their mainstream counterparts. ' +
-  'They cost a little more only because there are fewer of them to recruit.';
+import type { HubView, IdeaCardView } from '../../../src/game/views';
 
 export function hubView(overrides: Partial<HubView> = {}): HubView {
   return {
@@ -11,12 +7,9 @@ export function hubView(overrides: Partial<HubView> = {}): HubView {
     publicTrust: 72,
     budget: 14000,
     schemeYearlyCost: 8000,
-    grantsFunded: 16,
     ideasFound: 5,
     ideasTotal: 14,
     reviewerBlocks: 3,
-    lastYearSummary: 'Eight grants funded. The press called your process "fast, but narrow."',
-    upNext: 'A reporter has been asking questions about your committee.',
     cantAfford: false,
     ...overrides,
   };
@@ -30,29 +23,6 @@ export function ideaViews(unlockedIds: string[] = ['a', 'c']): IdeaCardView[] {
     { id: 'd', number: '07', title: 'Trust is earned by responding', text: 'Owning a mistake and explaining the fix builds trust that is deserved.' },
   ];
   return all.map((i) => ({ ...i, unlocked: unlockedIds.includes(i.id) }));
-}
-
-export function reviewerTypeViews(overrides: Partial<ReviewerTypeView>[] = []): ReviewerTypeView[] {
-  const base: ReviewerTypeView[] = [
-    { type: 'generalPopulation', label: 'General Population', C: 2, S: 5, Q: 3, D: 8, inScheme: 0 },
-    { type: 'generalScientists', label: 'General Scientists', C: 5, S: 5, Q: 5, D: 5, inScheme: 2 },
-    { type: 'relevantExperts', label: 'Relevant Experts', C: 8, S: 4, Q: 9, D: 3, inScheme: 1 },
-    { type: 'underrepGeneralScientists', label: 'Underrepresented General Scientists', C: 6, S: 4, Q: 5, D: 9, tooltip: UNDERREP_TIP, inScheme: 0 },
-    { type: 'underrepRelevantExperts', label: 'Underrepresented Relevant Experts', C: 9, S: 3, Q: 9, D: 9, tooltip: UNDERREP_TIP, inScheme: 4 },
-  ];
-  return base.map((t, i) => ({ ...t, ...(overrides[i] ?? {}) }));
-}
-
-export const UNDERREP_TOOLTIP_TEXT = UNDERREP_TIP;
-
-export function newsItems(items?: NewsItem[]): NewsItem[] {
-  return (
-    items ?? [
-      { year: 1, headline: 'New foundation opens its doors', tone: 'neutral' },
-      { year: 3, headline: 'Elite schools take most grants', tone: 'bad' },
-      { year: 2, headline: 'First results published on time', tone: 'good' },
-    ]
-  );
 }
 
 /** True if the text contains an emoji / pictograph. */

@@ -5,13 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
 import { schemeConfig } from '../../../src/sim/config';
 import type { Scheme } from '../../../src/sim/types';
-import { BUDGET, YEAR, defaultScheme, schemeWorld, wideScheme } from '../fixtures/scheme';
+import { BUDGET, defaultScheme, schemeWorld, wideScheme } from '../fixtures/scheme';
 
 function setup(scheme: Scheme = defaultScheme(), budget = BUDGET) {
   const onSave = vi.fn();
   const onBack = vi.fn();
   const user = userEvent.setup();
-  render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={budget} year={YEAR} onSave={onSave} onBack={onBack} />);
+  render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={budget} onSave={onSave} onBack={onBack} />);
   return { user, onSave, onBack };
 }
 const group = (name: string) => screen.getByRole('group', { name });
@@ -287,7 +287,7 @@ describe('document structure and scale', () => {
     vi.stubGlobal('ResizeObserver', RO);
     try {
       const { unmount } = render(
-        <SchemeEditor scheme={defaultScheme()} world={schemeWorld()} budget={BUDGET} year={YEAR} onSave={() => {}} onBack={() => {}} />,
+        <SchemeEditor scheme={defaultScheme()} world={schemeWorld()} budget={BUDGET} onSave={() => {}} onBack={() => {}} />,
       );
       unmount();
       expect(disconnect).toHaveBeenCalled();
@@ -300,6 +300,6 @@ describe('document structure and scale', () => {
 describe('application pool', () => {
   it('says how many applications arrive each year, from config', () => {
     setup();
-    expect(within(group('Application pool')).getByText(`About ${schemeConfig.proposals.basePerYear} new applications each year`)).toBeInTheDocument();
+    expect(within(group('Application pool')).getByText(`About ${schemeConfig.proposals.basePerYear} a year`)).toBeInTheDocument();
   });
 });

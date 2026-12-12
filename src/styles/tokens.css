@@ -56,15 +56,6 @@ button {
   color: var(--muted);
 }
 
-/* Double rule: 1px line, 3px gap, 1px line */
-.double-rule {
-  border: 0;
-  height: 5px;
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-  margin: 8px 0 16px;
-}
-
 .btn {
   font-family: var(--font-serif);
   font-size: 16px;
@@ -78,10 +69,6 @@ button {
 .btn:active {
   transform: translate(2px, 2px);
   box-shadow: 3px 3px 0 var(--ink);
-}
-
-.btn-next {
-  box-shadow: var(--shadow-orange);
 }
 
 :focus-visible {

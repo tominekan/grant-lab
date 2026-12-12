@@ -3,8 +3,6 @@ import '../styles/hub.css';
 export interface TitleProps {
   canContinue: boolean;
   continueYear: number;
-  ideasFound: number;
-  ideasTotal: number;
   onNewGame: () => void;
   onContinue: () => void;
 }
@@ -12,23 +10,16 @@ export interface TitleProps {
 function PipelineIllustration() {
   return (
     <div className="title-art" aria-hidden="true">
-      <span className="title-art__vol">VOL. 1 · ISSUE 1</span>
       <div className="title-art__flow">
-        <div className="title-art__box">
-          <b className="title-art__tag title-art__tag--navy">(a)</b>Applications
-        </div>
+        <div className="title-art__box">Applications</div>
         <span className="title-art__line" />
         <i className="title-art__label">lottery</i>
         <span className="title-art__line" />
-        <div className="title-art__box">
-          <b className="title-art__tag title-art__tag--orange">(b)</b>Experts
-        </div>
+        <div className="title-art__box">Experts</div>
         <span className="title-art__line" />
         <i className="title-art__label">best</i>
         <span className="title-art__line" />
-        <div className="title-art__box title-art__box--hot">
-          <b className="title-art__tag title-art__tag--orange">(c)</b>Outside experts
-        </div>
+        <div className="title-art__box title-art__box--hot">Outside experts</div>
         <span className="title-art__line title-art__line--dashed" />
         <i className="title-art__label">lottery</i>
         <span className="title-art__line title-art__line--dashed" />
@@ -37,27 +28,20 @@ function PipelineIllustration() {
       <div className="title-art__stamp">
         <span>PEER</span>
         <span>REVIEWED</span>
-        <small>BY YOU</small>
       </div>
     </div>
   );
 }
 
-export function Title({ canContinue, continueYear, ideasFound, ideasTotal, onNewGame, onContinue }: TitleProps) {
+export function Title({ canContinue, continueYear, onNewGame, onContinue }: TitleProps) {
   return (
     <div className="screen screen--title">
-      <div className="title-top">
-        <span className="label">A game about how science gets funded</span>
-        <span className="label">
-          {ideasFound} of {ideasTotal} ideas found
-        </span>
-      </div>
       <div className="title-body">
         <section className="title-main">
           <h1 className="title-name">Grant Lab</h1>
           <div className="title-rule" aria-hidden="true" />
           <p className="title-sub">
-            Run a science funder for ten years. Keep the public’s trust, and make sure you deserve it.
+            Decide which science gets funded for ten years, without losing the public’s trust.
           </p>
           <nav className="title-menu" aria-label="Main menu">
             <button type="button" className="title-menu__primary" onClick={onNewGame}>
@@ -77,10 +61,6 @@ export function Title({ canContinue, continueYear, ideasFound, ideasTotal, onNew
         <section className="title-aside">
           <PipelineIllustration />
         </section>
-      </div>
-      <div className="title-foot label">
-        <span>14 ideas to collect</span>
-        <span>10 years · about 20 minutes</span>
       </div>
     </div>
   );

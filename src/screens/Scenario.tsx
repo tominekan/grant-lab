@@ -7,7 +7,7 @@ export function Scenario({ view, onChoose }: { view: ScenarioView; onChoose: (ch
   return (
     <div className="scene">
       <header className="scene__bar">
-        <span className="scene__tag scene__tag--orange">Scenario</span>
+        <span className="scene__tag scene__tag--orange">In the news</span>
         <span className="scene__year">
           Year {view.year} of {view.totalYears}
         </span>
@@ -24,7 +24,6 @@ export function Scenario({ view, onChoose }: { view: ScenarioView; onChoose: (ch
           <article className="clipping">
             <div className="clipping__masthead">
               <span className="clipping__paper">The Daily Ledger</span>
-              <span className="clipping__section">{view.section}</span>
             </div>
             <h1 className="clipping__headline">{view.headline}</h1>
             <p className="clipping__dek">{view.dek}</p>
@@ -37,7 +36,6 @@ export function Scenario({ view, onChoose }: { view: ScenarioView; onChoose: (ch
         </section>
         <section className="scene__right scene__right--center">
           <div className="ask">
-            <span className="ask__kicker">{view.kicker}</span>
             <h2 className="ask__title">What do you do?</h2>
             <p className="ask__prompt">{view.prompt}</p>
           </div>
@@ -58,7 +56,6 @@ export function Scenario({ view, onChoose }: { view: ScenarioView; onChoose: (ch
               <span className="choice__cost">{c.costLabel}</span>
             </button>
           ))}
-          <span className="scene__hint">Choose one to continue. You won’t see the effects until afterwards.</span>
         </section>
       </main>
     </div>

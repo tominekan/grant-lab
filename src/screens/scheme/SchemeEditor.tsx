@@ -19,7 +19,6 @@ interface Props {
   scheme: Scheme;
   world: WorldState;
   budget: number;
-  year: number;
   onSave: (scheme: Scheme) => void;
   onBack: () => void;
 }
@@ -43,7 +42,7 @@ function isTyping(t: EventTarget | null): boolean {
   return t instanceof HTMLInputElement && !['range', 'checkbox', 'radio', 'button'].includes(t.type);
 }
 
-export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Props) {
+export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
   const [draft, setDraft] = useState<Scheme>(scheme);
   const [selection, setSelection] = useState<Selection>({});
   const [messages, setMessages] = useState<string[]>([]);
@@ -146,7 +145,7 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
       <header className="se-header">
         <BackButton onClick={back} />
         <h1 className="se-header__title">Edit Scheme</h1>
-        <span className="se-header__sub">Year {year} · changes take effect next scenario</span>
+        <span className="se-header__spacer" />
         <div className="se-cost">
           <div className="se-cost__row">
             <span className="label">Yearly cost</span>

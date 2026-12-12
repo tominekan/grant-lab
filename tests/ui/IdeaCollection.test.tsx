@@ -27,7 +27,6 @@ describe('IdeaCollection', () => {
   it('shows all found when everything is unlocked', () => {
     const { container } = setup(ideaViews(['a', 'b', 'c', 'd']), 4);
     expect(container.textContent).toMatch(/4 of 4 found/i);
-    expect(screen.queryByText(/not found yet/i)).not.toBeInTheDocument();
   });
 
   it('unlocked cards show title and text', () => {
@@ -38,9 +37,9 @@ describe('IdeaCollection', () => {
     }
   });
 
-  it('locked cards say Not found yet and do not leak title or text', () => {
+  it('ideas not found yet are left out, title and all', () => {
     const { ideas, container } = setup();
-    expect(screen.getAllByText(/not found yet/i)).toHaveLength(2);
+    expect(screen.getAllByRole('article')).toHaveLength(2);
     for (const i of ideas.filter((x) => !x.unlocked)) {
       expect(container.textContent).not.toContain(i.title);
       expect(container.textContent).not.toContain(i.text);

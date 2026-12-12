@@ -25,7 +25,7 @@ describe('new game and navigation', () => {
     expect(g.budget).toBe(schemeConfig.budget.startingBudget);
     expect(g.current).toBeNull();
     expect(g.lastOutcome).toBeNull();
-    expect(g.news).toEqual([]);
+    expect(g.lastYear).toBeNull();
     expect(g.ended).toBeNull();
     expect(g.schemeCost).toBeGreaterThan(0);
   });
@@ -35,7 +35,7 @@ describe('new game and navigation', () => {
     const g = startGame(1);
     expect(g.screen).toBe('hub');
     expect(g.started).toBe(true);
-    for (const screen of ['scheme', 'howTo', 'reviewers', 'ideas', 'newsroom'] as const) {
+    for (const screen of ['scheme', 'howTo', 'ideas'] as const) {
       expect(reducer(g, { type: 'goTo', screen }).screen).toBe(screen);
     }
   });
@@ -76,39 +76,36 @@ describe('reducer purity', () => {
 });
 
 describe('year flow', () => {
-  it('next from the hub opens a scenario or plays a quiet year; year 1 is quiet or a scenario, never stuck', () => {
-    const g = reducer(startGame(1), { type: 'next' });
-    expect(['scenario', 'outcome']).toContain(g.screen);
-    if (g.screen === 'scenario') expect(g.current).not.toBeNull();
-    else {
-      expect(g.current).toBeNull();
-      expect(g.lastOutcome?.choice).toBeNull();
-      expect(g.world.year).toBe(2);
-    }
+  it('a year goes hub → reviews → news → outcome → hub', () => {
+    const seen = [startGame(1)];
+    for (let i = 0; i < 4; i++) seen.push(step(seen.at(-1)!));
+    expect(seen.map((g) => g.screen)).toEqual(['hub', 'review', 'scenario', 'outcome', 'hub']);
+    expect(seen.at(-1)!.world.year).toBe(2);
   });
 
-  it('a quiet year funds grants, charges the scheme, adds income, logs news and trust history', () => {
-    let g = quietGame(1);
-    // Find the first quiet year by playing until an outcome with no choice shows.
-    for (let i = 0; i < 40 && !(g.screen === 'outcome' && g.lastOutcome?.choice === null); i++) g = step(g);
-    expect(g.screen).toBe('outcome');
-    expect(g.lastOutcome?.choice).toBeNull();
-    expect(g.grantsFunded).toBeGreaterThan(0);
-    expect(g.news.length).toBeGreaterThan(0);
-    expect(g.news[g.news.length - 1].year).toBe(g.world.year - 1);
-    expect(g.trustHistory).toHaveLength(g.world.year - 1);
-    expect(g.publicTrust).toBeGreaterThanOrEqual(0);
-    expect(g.publicTrust).toBeLessThanOrEqual(100);
-    expect(g.trustHistory[g.trustHistory.length - 1]).toBe(g.publicTrust);
+  it('a year with no news goes from the reviews straight back to the hub', () => {
+    const review = step(quietGame(1));
+    expect(review.screen).toBe('review');
+    expect(step(review).screen).toBe('hub');
   });
 
-  it('budget goes down by the scheme cost and up by income each played year', () => {
-    let g = reducer(startGame(1), { type: 'next' });
-    if (g.screen === 'scenario') g = reducer(g, { type: 'choose', choice: 1 });
-    // The year charges the ACTUAL simulated cost (lastOutcome.cost), not the hub's estimate.
-    const spent = schemeConfig.budget.startingBudget - g.budget;
-    expect(g.lastOutcome!.cost).toBeGreaterThan(0);
-    expect(spent).toBe(g.lastOutcome!.cost - schemeConfig.budget.yearlyIncome);
+  it('the reviews are paid for, and income arrives, before the news breaks', () => {
+    const hub = startGame(1);
+    const review = reducer(hub, { type: 'next' });
+    const y = review.lastYear!;
+    expect(y.cost).toBeGreaterThan(0);
+    expect(review.budget).toBe(hub.budget - y.cost + schemeConfig.budget.yearlyIncome);
+    expect(y.budgetAfter).toBe(review.budget);
+    const news = reducer(review, { type: 'continue' });
+    expect(news.budget).toBe(review.budget);
+    expect(reducer(news, { type: 'choose', choice: 1 }).world).toBe(news.world);
+  });
+
+  it('keeps one trust value per year, counting the choice', () => {
+    const review = reducer(startGame(1), { type: 'next' });
+    expect(review.trustHistory).toEqual([review.publicTrust]);
+    const out = run(review, { type: 'continue' }, { type: 'choose', choice: 1 });
+    expect(out.trustHistory).toEqual([out.publicTrust]);
   });
 
   it('next is ignored away from the hub; choose is ignored away from a scenario', () => {
@@ -117,7 +114,8 @@ describe('year flow', () => {
     const title = newGame(1);
     expect(reducer(title, { type: 'next' })).toEqual(title);
     const out = playToEnd(startGame(1), undefined, 3);
-    if (out.screen === 'outcome') expect(reducer(out, { type: 'next' })).toEqual(out);
+    expect(out.screen).toBe('outcome');
+    expect(reducer(out, { type: 'next' })).toEqual(out);
   });
 
   it('choose is ignored when the option costs more than the budget', () => {
@@ -129,23 +127,16 @@ describe('year flow', () => {
     expect(reducer(poor, { type: 'choose', choice: 1 }).screen).toBe('outcome');
   });
 
-  it('after choosing, the scenario is cleared, the year advances and lastOutcome records it', () => {
+  it('after choosing, the scenario is cleared and lastOutcome records it', () => {
     const s = playToScenario(startGame(1), 'eliteExpose')!;
-    const year = s.world.year;
     const after = reducer(s, { type: 'choose', choice: 0 });
     expect(after.screen).toBe('outcome');
     expect(after.current).toBeNull();
-    expect(after.world.year).toBe(year + 1);
+    expect(after.lastOutcome?.year).toBe(s.lastYear!.year);
     expect(after.lastOutcome?.choice).toBe(0);
     expect(after.ideasUnlocked).toContain('prestigeNotExpertise');
   });
 
-  it('continue goes from the outcome to the year in review, then to the hub', () => {
-    const g = playToScenario(startGame(1), 'eliteExpose')!;
-    const review = run(g, { type: 'choose', choice: 1 }, { type: 'continue' });
-    expect(review.screen).toBe('review');
-    expect(reducer(review, { type: 'continue' }).screen).toBe('hub');
-  });
 });
 
 describe('endings', () => {
@@ -176,7 +167,7 @@ describe('endings', () => {
     const g = startGame(1);
     const late: GameState = {
       ...g,
-      screen: 'review',
+      screen: 'outcome',
       world: { ...g.world, year: schemeConfig.game.totalYears + 1 },
       publicTrust: 50,
     };

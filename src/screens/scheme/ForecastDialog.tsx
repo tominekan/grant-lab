@@ -45,9 +45,7 @@ export function ForecastDialog({ result, budget, onKeep, onConfirm }: Props) {
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="se-forecast-title" className="se-forecast">
         <div className="se-forecast__bar">
           <h2 id="se-forecast-title">Forecast</h2>
-          <span>Average of 20 simulated years</span>
         </div>
-        <p className="se-forecast__lead">Here is what your new scheme should do.</p>
         {!canAfford && (
           <p className="se-forecast__warn" id="se-afford">
             You can&rsquo;t afford this scheme: it costs about {formatMoney(num(after.costDollars))} a year and you have{' '}

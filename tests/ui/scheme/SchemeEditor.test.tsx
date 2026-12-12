@@ -44,7 +44,6 @@ import { validateScheme } from '../../../src/sim/validate';
 import type { Scheme } from '../../../src/sim/types';
 import {
   BUDGET,
-  YEAR,
   defaultScheme,
   fanOutScheme,
   noLinesScheme,
@@ -56,7 +55,7 @@ function setup(scheme: Scheme = defaultScheme(), budget = BUDGET) {
   const onSave = vi.fn();
   const onBack = vi.fn();
   const user = userEvent.setup();
-  render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={budget} year={YEAR} onSave={onSave} onBack={onBack} />);
+  render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={budget} onSave={onSave} onBack={onBack} />);
   return { user, onSave, onBack };
 }
 
@@ -75,7 +74,6 @@ describe('layout', () => {
     expect(within(group('Funded')).queryByRole('button', { name: /remove/i })).toBeNull();
     expect(group('General Scientists')).toBeInTheDocument();
     expect(group('Relevant Experts')).toBeInTheDocument();
-    expect(screen.getByText(/Year 3/)).toBeInTheDocument();
     expect(screen.getByText(/of \$14k/)).toBeInTheDocument();
     screen.getByRole('button', { name: 'Back to hub' }).click();
     expect(onBack).toHaveBeenCalledTimes(1);

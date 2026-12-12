@@ -22,7 +22,6 @@ export function scenarioView(over: Partial<ScenarioView> = {}): ScenarioView {
     totalYears: 10,
     publicTrust: 72,
     budget: 14000,
-    section: 'SCIENCE · MONDAY',
     headline: "Five universities took 80% of the Open Science Fund's grants",
     dek: "Critics say the foundation's committee funds people who look like itself.",
     chart: {
@@ -33,7 +32,6 @@ export function scenarioView(over: Partial<ScenarioView> = {}): ScenarioView {
         { label: 'Everyone else', value: 0.2, display: '20%', tone: 'ink' },
       ],
     },
-    kicker: 'THE STORY IS EVERYWHERE',
     prompt: 'Reporters want a statement by Friday.',
     choices: [
       {
@@ -59,10 +57,8 @@ export function outcomeView(over: Partial<OutcomeView> = {}): OutcomeView {
   return {
     year: 3,
     totalYears: 10,
-    choiceLetter: 'A',
     choiceLabel: 'Redesign the process',
     stamp: { text: 'ACCEPTED', tone: 'navy' },
-    title: 'The redesign holds up.',
     headline: 'Foundation admits its panel was too narrow, brings in outside reviewers',
     changes: [
       { label: 'Budget', detail: '$14k → $10k', delta: '−4k', tone: 'bad' },
@@ -78,8 +74,7 @@ export function outcomeView(over: Partial<OutcomeView> = {}): OutcomeView {
     explanation: 'Owning a mistake costs a little trust at first.',
     idea: ideaCardView(),
     ideasTotal: 14,
-    nextUp: 'Next up: Year 4. Your new committee is in place.',
-    gameOver: false,
+    lastScreen: false,
     ...over,
   };
 }
@@ -108,7 +103,6 @@ export function resultsView(over: Partial<ResultsView> = {}): ResultsView {
       { label: 'Quality', value: 8 },
       { label: 'Diversity', value: 4 },
     ],
-    grantsFunded: 64,
     ideas,
     ...over,
   };

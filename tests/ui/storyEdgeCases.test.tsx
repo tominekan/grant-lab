@@ -152,8 +152,8 @@ describe('Outcome edge cases', () => {
     expect(container.querySelectorAll('.changes__row')).toHaveLength(6);
   });
 
-  it('with no idea and gameOver, shows See results and no idea card', () => {
-    const { container } = render(<Outcome view={outcomeView({ idea: null, gameOver: true })} onNext={vi.fn()} />);
+  it('with no idea on the last screen, shows See results and no idea card', () => {
+    const { container } = render(<Outcome view={outcomeView({ idea: null, lastScreen: true })} onNext={vi.fn()} />);
     expect(screen.getByRole('button', { name: /see results/i })).toBeInTheDocument();
     expect(screen.queryByText(/new idea unlocked/i)).toBeNull();
     expect(container.querySelector('.scene__grid--solo')).not.toBeNull();
@@ -164,7 +164,6 @@ describe('Outcome edge cases', () => {
     render(
       <Outcome
         view={outcomeView({
-          title: LONG,
           headline: LONG + 'x',
           changes: [{ label: 'L', detail: LONG + 'y', note: LONG + 'z', delta: '+1', tone: 'good' }],
         })}
@@ -189,17 +188,17 @@ describe('Results edge cases', () => {
       />,
     );
     expect(h1s()).toHaveLength(1);
-    expect(screen.getByText(/year 1 of 10/i)).toBeInTheDocument();
+    expect(screen.getByText(/closed in year 1/i)).toBeInTheDocument();
     expect(screen.getAllByText('F').length).toBeGreaterThan(0);
     expect(screen.getByText(/0 of 0/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /2 points/ })).toBeInTheDocument();
   });
 
-  it('with 0 ideas unlocked shows 14 locked cards and hides their text', () => {
+  it('with 0 ideas unlocked shows no cards', () => {
     const base = resultsView().ideas.map((i) => ({ ...i, unlocked: false }));
     render(<Results view={resultsView({ ideas: base })} onPlayAgain={vi.fn()} />);
     expect(screen.getByText(/0 of 14/)).toBeInTheDocument();
-    expect(screen.getAllByText('Not found yet')).toHaveLength(14);
+    expect(screen.queryByRole('article')).toBeNull();
     expect(screen.queryByText(/Secret locked text/)).toBeNull();
   });
 
@@ -207,7 +206,7 @@ describe('Results edge cases', () => {
     const ideas = resultsView().ideas.map((i) => ({ ...i, unlocked: true }));
     render(<Results view={resultsView({ ideas })} onPlayAgain={vi.fn()} />);
     expect(screen.getByText(/14 of 14/)).toBeInTheDocument();
-    expect(screen.queryByText('Not found yet')).toBeNull();
+    expect(screen.getAllByRole('article')).toHaveLength(14);
   });
 
   it.each(['A+', 'F', 'B−'])('shows grade %s', (grade) => {

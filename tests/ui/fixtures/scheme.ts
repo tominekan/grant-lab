@@ -3,10 +3,9 @@ import { line, reviewer } from '../../../src/sim/scheme';
 import { newWorld, type WorldState } from '../../../src/sim/world';
 
 export const BUDGET = 14_000;
-export const YEAR = 3;
 
 export function schemeWorld(over: Partial<WorldState> = {}): WorldState {
-  return { ...newWorld(), year: YEAR, ...over };
+  return { ...newWorld(), year: 3, ...over };
 }
 
 /**

@@ -16,10 +16,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectTargets } from '../../../src/game/schemeEditor';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
 import type { Port, Scheme } from '../../../src/sim/types';
-import { BUDGET, YEAR, defaultScheme, schemeWorld } from '../fixtures/scheme';
+import { BUDGET, defaultScheme, schemeWorld } from '../fixtures/scheme';
 
 function setup(scheme: Scheme = defaultScheme()) {
-  return render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={BUDGET} year={YEAR} onSave={vi.fn()} onBack={vi.fn()} />);
+  return render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={BUDGET} onSave={vi.fn()} onBack={vi.fn()} />);
 }
 
 afterEach(() => {

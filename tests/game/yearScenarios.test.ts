@@ -3,7 +3,7 @@ import { IDEAS, type IdeaId } from '../../src/content/ideas';
 import { STORY_SCENARIOS, storyScenarioFor } from '../../src/content/scenarios';
 import { YEAR_SCENARIOS } from '../../src/content/yearScenarios';
 import { changeScheme } from '../../src/game/schemeChanges';
-import { hubView, outcomeView, scenarioView } from '../../src/game/selectors';
+import { hubView, outcomeView, scenarioView, yearReviewView } from '../../src/game/selectors';
 import { reducer, type GameState } from '../../src/game/state';
 import { schemeConfig } from '../../src/sim/config';
 import { DEFAULT_SCHEME, line, reviewer } from '../../src/sim/scheme';
@@ -27,11 +27,11 @@ function scenariosSeen(seed: number, pick: (id: string) => 0 | 1 = respond): str
   return Object.assign(seen, { years: g.world.history.length });
 }
 
-/** Hub → the given story scenario, with nothing else fired before it. */
+/** Hub → reviews → the given story scenario, with nothing else fired before it. */
 function at(id: string, year = 5): GameState {
   const g = startGame(3);
   const others = Object.fromEntries(STORY_SCENARIOS.filter((s) => s.id !== id).map((s) => [s.id, 1]));
-  const s = reducer({ ...g, world: { ...g.world, year }, firedScenarios: others, budget: 20_000 }, { type: 'next' });
+  const s = run({ ...g, world: { ...g.world, year }, firedScenarios: others, budget: 20_000 }, { type: 'next' }, { type: 'continue' });
   expect(s.current).toEqual({ id });
   return s;
 }
@@ -41,7 +41,8 @@ describe('every year brings a scenario', () => {
     for (const seed of SEEDS.slice(0, 12))
       for (const pick of [respond, dodge]) {
         const seen = scenariosSeen(seed, pick);
-        expect(seen.length).toBeGreaterThanOrEqual(seen.years);
+        // A foundation can close as earlier choices catch up, before that year's news breaks.
+        expect(seen.length).toBeGreaterThanOrEqual(pick === respond ? seen.years : seen.years - 1);
         if (pick === respond) expect(seen.years).toBe(schemeConfig.game.totalYears);
         const story = seen.filter((id) => STORY_SCENARIOS.some((s) => s.id === id));
         expect(new Set(story).size).toBe(story.length);
@@ -111,30 +112,27 @@ describe('what the choices do', () => {
     expect(scenarioView(s).choices[0].costLabel).toBe('+$6k');
     const a = reducer(s, { type: 'choose', choice: 0 });
     expect(a.lastOutcome!.choiceCost).toBe(-6000);
-    expect(a.budget).toBe(s.budget + 6000 - a.lastOutcome!.cost + schemeConfig.budget.yearlyIncome);
+    expect(a.budget).toBe(s.budget + 6000);
     expect(a.scheme.reviewers.every((r) => r.type === 'relevantExperts')).toBe(true);
-    expect(outcomeView(a).changes[0]!.note).toMatch(/\$6k received/);
+    expect(outcomeView(a).changes[1]).toMatchObject({ label: 'Budget', delta: '+$6k' });
   });
 
-  it('a budget cut lands over the next two years, and the outcome says where it came from', () => {
-    const s = at('budgetCut');
-    let g = run(s, { type: 'choose', choice: 1 }, { type: 'continue' }, { type: 'continue' });
+  it('a budget cut lands over the next two years, and the reviews say where it came from', () => {
+    let g = run(at('budgetCut'), { type: 'choose', choice: 1 }, { type: 'continue' });
     const before = g.budget;
-    // Every other scenario has fired, so the next year is quiet and goes straight to its outcome.
     g = reducer(g, { type: 'next' });
-    const o = g.lastOutcome!;
-    expect(o.budgetBefore).toBe(before);
-    expect(o.carriedBudget).toBe(-3000);
-    expect(g.budget).toBe(before - 3000 - o.cost + schemeConfig.budget.yearlyIncome);
-    expect(outcomeView(g).changes[0]!.note).toMatch(/^−\$3k from an earlier decision/);
+    const y = g.lastYear!;
+    expect(y.budgetBefore).toBe(before);
+    expect(y.carriedBudget).toBe(-3000);
+    expect(g.budget).toBe(before - 3000 - y.cost + schemeConfig.budget.yearlyIncome);
+    expect(yearReviewView(g).stats[3]!.note).toMatch(/−\$3k from an earlier decision/);
   });
 
-  it('delayed trust is shown on the outcome as coming from earlier choices', () => {
-    const s = at('splitPanel');
-    let g = run(s, { type: 'choose', choice: 1 }, { type: 'continue' }, { type: 'continue' });
+  it('delayed trust is shown with the next reviews as coming from earlier choices', () => {
+    let g = run(at('splitPanel'), { type: 'choose', choice: 1 }, { type: 'continue' });
     const hubTrust = g.publicTrust;
-    g = run(g, { type: 'next' }, { type: 'choose', choice: 0 });
-    const trust = outcomeView(g).changes[1]!;
+    g = reducer(g, { type: 'next' });
+    const trust = yearReviewView(g).stats[2]!;
     expect(trust.detail.startsWith(`${hubTrust} →`)).toBe(true);
     expect(trust.note).toMatch(/−6 from earlier choices/);
   });
@@ -150,10 +148,10 @@ describe('dodging again', () => {
     const s = at('splitPanel');
     const losses = (dodges: number) =>
       reducer({ ...s, dodges }, { type: 'choose', choice: 1 }).pending.filter((p) => !s.pending.includes(p));
-    expect(losses(0)).toEqual([{ year: s.world.year + 1, kind: 'trust', delta: -6 }]);
-    expect(losses(2)).toEqual([{ year: s.world.year + 1, kind: 'trust', delta: Math.round(-6 * (1 + 2 * schemeConfig.story.dodgeEscalation)) }]);
+    expect(losses(0)).toEqual([{ year: s.world.year, kind: 'trust', delta: -6 }]);
+    expect(losses(2)).toEqual([{ year: s.world.year, kind: 'trust', delta: Math.round(-6 * (1 + 2 * schemeConfig.story.dodgeEscalation)) }]);
     expect(reducer({ ...s, dodges: 4 }, { type: 'choose', choice: 0 }).pending.filter((p) => !s.pending.includes(p))).toEqual([
-      { year: s.world.year + 1, kind: 'trust', delta: 4 },
+      { year: s.world.year, kind: 'trust', delta: 4 },
     ]);
     expect(reducer(s, { type: 'choose', choice: 1 }).dodges).toBe(s.dodges + 1);
     expect(reducer(s, { type: 'choose', choice: 0 }).dodges).toBe(s.dodges);

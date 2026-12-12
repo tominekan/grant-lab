@@ -17,29 +17,6 @@ export function ArrowLeft({ color = 'currentColor', size = 16 }: { color?: strin
   );
 }
 
-export function MenuIcon() {
-  return (
-    <svg {...common} width="16" height="16" viewBox="0 0 16 16">
-      <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-export function PeopleIcon() {
-  return (
-    <svg {...common} width="22" height="22" viewBox="0 0 22 22">
-      <circle cx="8" cy="7" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <circle cx="15.5" cy="8" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M2 19c0-3.5 2.7-6 6-6s6 2.5 6 6M13 14.5c3.5-.8 7 1.4 7 4.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-    </svg>
-  );
-}
-
 export function BookIcon() {
   return (
     <svg {...common} width="22" height="22" viewBox="0 0 16 16">
@@ -48,20 +25,6 @@ export function BookIcon() {
         fill="none"
         stroke="currentColor"
         strokeWidth="1"
-      />
-    </svg>
-  );
-}
-
-export function NewsIcon() {
-  return (
-    <svg {...common} width="22" height="22" viewBox="0 0 22 22">
-      <rect x="2.5" y="4" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path
-        d="M16.5 8h3v8.5a1.5 1.5 0 0 1-3 0M5.5 8h8M5.5 11h8M5.5 14h5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
       />
     </svg>
   );

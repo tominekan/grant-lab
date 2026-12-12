@@ -13,16 +13,10 @@ const E = schemeConfig.story.eliteExpose;
 
 export interface OutcomeText {
   stamp: { text: string; tone: 'navy' | 'orange' };
-  /** Short sentence over the stamp, e.g. "The redesign holds up." */
-  title: string;
   /** The Daily Ledger, next morning. */
   headline: string;
   /** Teaches the idea without lecturing. */
   explanation: string;
-  /** Added to "Next up: Year N." */
-  nextNote?: string;
-  /** Tone of the news item this outcome adds to the Newsroom. */
-  newsTone: 'good' | 'bad' | 'neutral';
 }
 
 export interface ChoiceText {
@@ -32,13 +26,9 @@ export interface ChoiceText {
 
 /** What the player reads before choosing. */
 export interface ScenarioText {
-  section: string;
   headline: string;
   dek: string;
-  kicker: string;
   prompt: string;
-  /** A vague hint on the hub the year before. */
-  teaser: string;
   choices: [ChoiceText, ChoiceText];
   outcomes: [OutcomeText, OutcomeText];
 }
@@ -98,7 +88,7 @@ export const STORY_SCENARIOS: StoryScenario[] = [
         headline: `Five universities took ${grants}% of the Open Science Fund’s grants`,
         dek: `They sent only ${applications}% of the applications. Critics say the fund’s reviewers favour people who look like themselves.`,
         prompt:
-          'Nobody on your panel set out to favour anyone. But reviewers from the same few schools share the same habits and blind spots, and your scheme passes their judgment straight through to Funded. Reporters want a statement by Friday.',
+          'Nobody on your panel set out to favour anyone, but reviewers from the same few schools share the same blind spots. Reporters want a statement by Friday.',
         chart: {
           kind: 'bars',
           title: `FIVE ELITE SCHOOLS, LAST ${E.triggerYears} YEARS`,
@@ -109,12 +99,9 @@ export const STORY_SCENARIOS: StoryScenario[] = [
         },
       };
     },
-    section: 'SCIENCE · MONDAY',
     headline: 'Five universities took most of the Open Science Fund’s grants',
     dek: 'Critics say the fund’s reviewers favour people who look like themselves.',
-    kicker: 'THE STORY IS EVERYWHERE',
     prompt: 'Reporters want a statement by Friday.',
-    teaser: 'A reporter has been asking questions about who your panel funds.',
     choices: [
       {
         label: 'Redesign the process',
@@ -122,7 +109,7 @@ export const STORY_SCENARIOS: StoryScenario[] = [
       },
       {
         label: 'Say nothing',
-        description: 'Keep the scheme as it is. The news cycle will move on. Probably.',
+        description: 'Keep the scheme as it is and wait for the story to pass.',
       },
     ],
     costs: [E.redesignCost, 0],
@@ -134,21 +121,15 @@ export const STORY_SCENARIOS: StoryScenario[] = [
     outcomes: [
       {
         stamp: { text: 'ACCEPTED', tone: 'navy' },
-        title: 'The redesign holds up.',
         headline: 'Foundation admits its panel was too narrow, brings in outside reviewers',
         explanation:
-          'Owning a mistake costs a little trust at first. But a system that changes when it is criticized, and says why, is one people have good reason to trust. Staying quiet might have kept the number up for a while without making your grants any better.',
-        nextNote: 'Your new reviewers are in place.',
-        newsTone: 'good',
+          'Admitting it costs a little trust now. But a funder that changes when it is criticized, and says why, gives people a good reason to trust it. Your new reviewers start next year.',
       },
       {
         stamp: { text: 'NOTED', tone: 'orange' },
-        title: 'The story fades. The pattern does not.',
         headline: 'Fund declines to comment on elite-school grants',
         explanation:
-          'Silence looks fine at first: the news cycle moves on and the number barely changes. But nothing about who reviews, or who gets funded, has changed. Reviewers from the same few schools share the same blind spots, so the same pattern shows up again next year, and people remember that you did not answer.',
-        nextNote: 'Reporters have not forgotten.',
-        newsTone: 'neutral',
+          'The news moves on, but nothing about who reviews or who gets funded has changed. The same pattern will show up again, and people will remember that you did not answer.',
       },
     ],
   },
