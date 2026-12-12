@@ -558,7 +558,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 7px 12px;
+  padding: 4px 12px;
   background: var(--navy);
   color: var(--white);
 }
@@ -578,11 +578,19 @@
   color: #dbe3f3;
 }
 .se-panel__close {
-  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px; /* lines the X up with the fields below */
+  padding: 0;
   background: transparent;
   color: var(--white);
-  border: 1px solid #dbe3f3;
-  padding: 3px 10px;
+  border: 0;
+}
+.se-panel__close:hover {
+  background: rgb(255 255 255 / 0.15);
 }
 .se-panel__close:focus-visible,
 .se-panel__head :focus-visible {
@@ -1012,10 +1020,14 @@
   .se-port {
     min-height: 40px;
   }
-  .se-block__gear,
-  .se-panel__close {
+  .se-block__gear {
     min-height: 40px;
     padding: 2px 12px;
+  }
+  .se-panel__close {
+    width: 40px;
+    height: 40px;
+    margin-right: -12px;
   }
   .se-linelabel {
     min-height: 40px;

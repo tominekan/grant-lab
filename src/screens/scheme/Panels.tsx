@@ -14,8 +14,10 @@ function PanelHead({ title, sub, onClose }: { title: string; sub?: string; onClo
         <h2 className="se-panel__title">{title}</h2>
         {sub && <span className="se-panel__sub">{sub}</span>}
       </div>
-      <button type="button" className="se-panel__close" onClick={onClose}>
-        Close
+      <button type="button" className="se-panel__close" aria-label="Close" title="Close" onClick={onClose}>
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
+          <path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
       </button>
     </div>
   );
