@@ -138,9 +138,4 @@ describe('dragging a wire from a port', () => {
     fireEvent.pointerMove(window, at(80));
     expect(wire()).toBeNull();
   });
-
-  it('mentions dragging from a port in the footer hint', () => {
-    setup();
-    expect(document.querySelector('.se-footer__hint')).toHaveTextContent(/drag from a port/i);
-  });
 });

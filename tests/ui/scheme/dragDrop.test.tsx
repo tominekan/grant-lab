@@ -176,12 +176,7 @@ describe('drop permission and hover', () => {
   });
 });
 
-describe('hint and keyboard alternative', () => {
-  it('mentions dragging in the footer hint', () => {
-    setup();
-    expect(screen.getByText(/drag/i, { selector: '.se-footer__hint, .se-footer__hint *' })).toBeInTheDocument();
-  });
-
+describe('keyboard alternative', () => {
   it('still adds a block by clicking', async () => {
     const { user } = setup();
     await user.click(addBtn('General Population'));

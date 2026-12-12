@@ -763,20 +763,11 @@
   margin-top: 12px;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 20px;
   padding: 12px 28px;
   border-top: 1px solid var(--rule);
   background: var(--white);
-}
-.se-footer__hint {
-  flex: 1;
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-.se-footer__navy {
-  color: var(--navy);
 }
 .se-save {
   display: flex;
@@ -993,9 +984,6 @@
   .se-footer {
     padding: 10px 16px;
     gap: 12px;
-  }
-  .se-footer__hint {
-    display: none;
   }
   .se-save {
     min-width: 0;
