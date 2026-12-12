@@ -57,7 +57,7 @@ function updateLine(s: Scheme, lineId: string, patch: (l: Line) => Line | string
   return done({ ...s, lines: s.lines.map((l) => (l.id === lineId ? next : l)) });
 }
 
-/** Only Best and Lottery lines that stop short of Funded have a size. Into Funded, they fill the grant slots. */
+/** Only Best and Lottery lines that stop short of Funded have a size. Into Funded, they fill their share of the grant slots. */
 export const lineHasSize = (l: Line) => (l.kind === 'best' || l.kind === 'lottery') && l.to !== FUNDED_ID;
 
 export function maxColumn(s: Scheme): number {

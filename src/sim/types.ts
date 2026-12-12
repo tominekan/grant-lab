@@ -41,7 +41,7 @@ export interface Line {
   port: Port;
   to: string;
   kind: LineKind;
-  /** Only used by Best and Lottery lines that don't end at Funded (those fill the grant slots). */
+  /** Only used by Best and Lottery lines that don't end at Funded (those fill their share of the grant slots). */
   size: LineSize;
 }
 

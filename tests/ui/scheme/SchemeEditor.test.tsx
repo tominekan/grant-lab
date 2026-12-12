@@ -205,6 +205,14 @@ describe('connecting and lines', () => {
     expect(within(screen.getByLabelText('Line type')).getByRole('option', { name: 'Best' })).toBeDisabled();
   });
 
+  it('says the grants are split only when several lines run into Funded', async () => {
+    const { user } = setup(fanOutScheme());
+    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/));
+    expect(screen.getByRole('dialog', { name: 'Line settings' })).toHaveTextContent(/split the grants evenly/);
+    await user.click(lineBtn(/^Line: Application pool → General Scientists/));
+    expect(screen.getByRole('dialog', { name: 'Line settings' })).not.toHaveTextContent(/split the grants evenly/);
+  });
+
   it('says who picks first only when lines share an output', async () => {
     const { user } = setup(fanOutScheme());
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Funded/));

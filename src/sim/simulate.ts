@@ -62,15 +62,16 @@ export interface LineFlow {
   elite: number;
 }
 
-function sample<T>(items: T[], k: number, rng: Rng): T[] {
+function shuffle<T>(items: T[], rng: Rng): T[] {
   const copy = items.slice();
-  const n = Math.min(k, copy.length);
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < copy.length; i++) {
     const j = i + Math.floor(rng() * (copy.length - i));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy.slice(0, n);
+  return copy;
 }
+
+const lineFlow = (ps: Proposal[]): LineFlow => ({ total: ps.length, elite: ps.filter((p) => p.elite).length });
 
 /** Lines from the same port pick in this order; two of a kind pick in the order they were drawn. */
 const PICK_ORDER: LineKind[] = ['best', 'lottery', 'everyone'];
@@ -79,30 +80,35 @@ const PICK_ORDER: LineKind[] = ['best', 'lottery', 'everyone'];
 export function linesInPickOrder(lines: Line[], from: string, port: Port): Line[] {
   return lines
     .filter((l) => l.from === from && l.port === port)
-    .sort((a, b) => PICK_ORDER.indexOf(a.kind) - PICK_ORDER.indexOf(b.kind));
+    .sort(byPickOrder);
 }
+
+const byPickOrder = (a: Line, b: Line) => PICK_ORDER.indexOf(a.kind) - PICK_ORDER.indexOf(b.kind);
+
+/** The lines into Funded. They split the grants evenly; any left over go one each to the first few. */
+const linesIntoFunded = (scheme: Scheme) => scheme.lines.filter((l) => l.to === FUNDED_ID).sort(byPickOrder);
 
 /** The most proposals a line can take. The player picks a size; this is the only place it becomes a number. */
-export function lineLimit(line: Line, grantSlots: number): number {
+export function lineLimit(line: Line, scheme: Scheme): number {
   if (line.kind === 'everyone') return Infinity;
-  if (line.to === FUNDED_ID) return grantSlots;
+  if (line.to === FUNDED_ID) {
+    const lines = linesIntoFunded(scheme);
+    const before = lines.findIndex((l) => l.id === line.id);
+    return Math.ceil((scheme.grantSlots - before) / lines.length);
+  }
   const { pool, shortlist } = schemeConfig.lineSizes;
-  return line.from === POOL_ID ? pool[line.size] : shortlist[line.size] * grantSlots;
+  return line.from === POOL_ID ? pool[line.size] : shortlist[line.size] * scheme.grantSlots;
 }
 
-function selectForLine(line: Line, limit: number, available: Proposal[], node: ReviewerNode | undefined, rng: Rng): Proposal[] {
-  switch (line.kind) {
-    case 'everyone':
-      return available.slice();
-    case 'best':
-      return available
-        .slice()
-        .sort((a, b) => (b.panelScore ?? -1) - (a.panelScore ?? -1))
-        .slice(0, limit);
-    case 'lottery':
-      // Out of Reviewed, only proposals over the bar get a ticket. Elsewhere everyone does.
-      return sample(node && line.port === 'reviewed' ? available.filter((p) => p.panelScore! >= node.bar) : available, limit, rng);
+/** Everyone a line could take, in the order it would take them. */
+function rankForLine(line: Line, available: Proposal[], node: ReviewerNode | undefined, rng: Rng): Proposal[] {
+  // Nothing to rank by straight out of the pool, so the order is a draw.
+  if (line.kind === 'lottery' || !node) {
+    // Out of Reviewed, only proposals over the bar get a ticket. Elsewhere everyone does.
+    const tickets = node && line.port === 'reviewed' ? available.filter((p) => p.panelScore! >= node.bar) : available;
+    return shuffle(tickets, rng);
   }
+  return available.slice().sort((a, b) => b.panelScore! - a.panelScore!);
 }
 
 export function qualityScore(funded: Proposal[], pool: Proposal[]): number {
@@ -155,6 +161,8 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   const reviewedBy: Record<string, number> = {};
   const blindSpots = new Map<string, number>();
   const flow: Record<string, LineFlow> = {};
+  /** By line into Funded: its candidates in order, past its own share, in case another line falls short. */
+  const candidates = new Map<string, Proposal[]>();
   /** Proposals below the bar of the last block that read them. */
   const belowBar = new Set<number>();
   let cost = 0;
@@ -171,8 +179,10 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   const dispatch = (fromId: string, port: Port, proposals: Proposal[]) => {
     let unclaimed = proposals;
     for (const line of linesFrom(fromId, port)) {
-      const taken = selectForLine(line, lineLimit(line, scheme.grantSlots), unclaimed, nodes.get(fromId), rng);
-      flow[line.id] = { total: taken.length, elite: taken.filter((p) => p.elite).length };
+      const ranked = rankForLine(line, unclaimed, nodes.get(fromId), rng);
+      const taken = ranked.slice(0, lineLimit(line, scheme));
+      flow[line.id] = lineFlow(taken);
+      if (line.to === FUNDED_ID) candidates.set(line.id, ranked);
       const takenIds = new Set(taken.map((p) => p.id));
       unclaimed = unclaimed.filter((p) => !takenIds.has(p.id));
       deliver(line.to, taken);
@@ -216,16 +226,25 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     dispatch(id, 'turnedDown', turnedDown);
   }
 
-  // Funded: top grantSlots by panelScore; unscored proposals rank below scored ones, in random order.
+  // Funded: the lines take turns giving a grant to their next candidate. That is an even split, and
+  // when one runs out (or its pick already has a grant) the others fill the slots it leaves.
+  const fundedIds = new Set<number>();
+  const funded: Proposal[] = [];
+  const turns = linesIntoFunded(scheme).map((line) => ({ line, queue: candidates.get(line.id) ?? [], grants: [] as Proposal[] }));
+  for (let gave = true; gave && funded.length < scheme.grantSlots; ) {
+    gave = false;
+    for (const { queue, grants } of turns) {
+      if (funded.length === scheme.grantSlots) break;
+      const next = queue.find((p) => !fundedIds.has(p.id));
+      if (!next) continue;
+      fundedIds.add(next.id);
+      funded.push(next);
+      grants.push(next);
+      gave = true;
+    }
+  }
+  for (const { line, grants } of turns) if (line.kind !== 'everyone') flow[line.id] = lineFlow(grants);
   const arrivals = [...(incoming.get(FUNDED_ID)?.values() ?? [])];
-  const scored = arrivals.filter((p) => p.panelScore !== undefined).sort((a, b) => b.panelScore! - a.panelScore!);
-  const unscored = sample(
-    arrivals.filter((p) => p.panelScore === undefined),
-    arrivals.length,
-    rng,
-  );
-  const funded = [...scored, ...unscored].slice(0, scheme.grantSlots);
-  const fundedIds = new Set(funded.map((p) => p.id));
   const weeks = Math.max(0, ...linesInto(FUNDED_ID).map((l) => finish.get(l.from) ?? 0));
 
   const arrivedIds = new Set(arrivals.map((p) => p.id));
@@ -241,7 +260,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
 
   return {
     funded,
-    overCapacity: Math.max(0, arrivals.length - scheme.grantSlots),
+    overCapacity: arrivals.filter((p) => !fundedIds.has(p.id)).length,
     reviewedBy,
     cost,
     weeks,

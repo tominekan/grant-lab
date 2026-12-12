@@ -115,7 +115,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
 - **Lottery**: a uniform random draw. From Reviewed, only proposals over the bar get a ticket. From the pool or Turned down, everyone does. It doesn't add the upstream block's bias.
 - **Everyone**: no limit.
 - **Sizes, not numbers.** Players should think about the trade-off, not count proposals. A Best or Lottery line is **Few, Some (default) or Many**. The line settings have no explanatory note and no "from → to" subtitle (removed on purpose); the selected line is highlighted on the board. `lineLimit()` in `simulate.ts` is the only place a size becomes a number, from `schemeConfig.lineSizes`: out of the pool, 25 / 50 / 100 applications read; between reviewers, 2× / 4× / 8× the grant slots.
-- **A Best or Lottery line into Funded has no size**: it fills `grantSlots`. The slots on the Funded block are the only count the player sets.
+- **A Best or Lottery line into Funded has no size**: it fills its share of `grantSlots`. The slots on the Funded block are the only count the player sets.
 - If a line's size is more than what's available, it takes all of them.
 - From the Application pool only Lottery and Everyone are allowed (nothing has been scored yet).
 
@@ -127,7 +127,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
   - Must have at least one path from Application pool to Funded.
   - Every reviewer block needs at least one incoming line.
   - Enforce these when the player saves, with clear error messages.
-- **Funded**: if more proposals arrive than `grantSlots`, fund the top `grantSlots` by `panelScore`. Proposals that were never scored (e.g. a Lottery line straight from the pool) rank below scored ones and are drawn at random among themselves.
+- **Funded**: the lines into it split `grantSlots` evenly (settled), each funding its own picks in its own order; they never compete on score, so a lottery winner keeps its grant. An odd grant goes to the line that picks first (Best, Lottery, Everyone). If a line runs out, the others fill its slots. Line settings say so in a yellow note when Funded has several lines.
 
 ### Yearly outputs (what the forecast and the outcome screens show; formulas in `simulate.ts`)
 - **Cost ($):** the sum over blocks of cost per proposal × proposals reviewed. Saving is blocked if it exceeds budget left.

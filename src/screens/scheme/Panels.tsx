@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { schemeConfig, type ReviewerType } from '../../sim/config';
-import type { LineKind, Port, Scheme } from '../../sim/types';
+import { FUNDED_ID, type LineKind, type Port, type Scheme } from '../../sim/types';
 import { applyEdit, connectTargets, lineHasSize, maxColumn, type EditAction } from '../../game/schemeEditor';
 import { usePanelFocus } from './focusTrap';
 import { KIND_LABEL, KIND_ORDER, PORT_LABEL, SIZE_LABEL, SIZE_ORDER, blockLabels } from './labels';
@@ -137,6 +137,7 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
   const line = scheme.lines.find((l) => l.id === id);
   if (!line) return null;
   const sharesOutput = scheme.lines.some((l) => l !== line && l.from === line.from && l.port === line.port);
+  const splitsGrants = line.to === FUNDED_ID && scheme.lines.some((l) => l !== line && l.to === FUNDED_ID);
   const valid = (kind: LineKind) => kind === line.kind || applyEdit(scheme, { type: 'setLineKind', lineId: id, kind }).ok;
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="Line settings" className="se-panel">
@@ -178,6 +179,9 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
           <p className="se-panel__tip se-panel__tip--warn">
             Each proposal can only follow one line. Best picks first, then Lottery, then Everyone.
           </p>
+        )}
+        {splitsGrants && (
+          <p className="se-panel__tip se-panel__tip--warn">Lines into Funded split the grants evenly.</p>
         )}
         <div className="se-panel__actions">
           <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'disconnect', lineId: id })}>

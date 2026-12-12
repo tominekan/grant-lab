@@ -87,7 +87,7 @@ export const schemeConfig = {
     topMissed: 4,
   },
 
-  /** What Few / Some / Many mean for a Best or Lottery line. Lines into Funded fill the grant slots instead. */
+  /** What Few / Some / Many mean for a Best or Lottery line. Lines into Funded split the grant slots instead. */
   lineSizes: {
     /** Out of the Application pool: how many applications get read. */
     pool: { few: 25, some: 50, many: 100 },

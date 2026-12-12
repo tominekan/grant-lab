@@ -131,31 +131,32 @@ describe('who picks first from a shared output', () => {
 describe('line sizes', () => {
   const { pool, shortlist } = schemeConfig.lineSizes;
   const sizes = ['few', 'some', 'many'] as const;
+  const limit = (l: Scheme['lines'][number], grantSlots: number) => lineLimit(l, { reviewers: [], lines: [l], grantSlots });
 
   it('out of the pool, a size is a fixed number of applications', () => {
     for (const size of sizes) {
       const l = line(POOL_ID, 'out', 'a', 'lottery', size);
-      expect(lineLimit(l, 8)).toBe(pool[size]);
-      expect(lineLimit(l, 20)).toBe(pool[size]);
+      expect(limit(l, 8)).toBe(pool[size]);
+      expect(limit(l, 20)).toBe(pool[size]);
     }
   });
 
   it('between reviewers, a size grows with the number of grants', () => {
     for (const size of sizes)
       for (const kind of ['best', 'lottery'] as const) {
-        expect(lineLimit(line('a', 'reviewed', 'b', kind, size), 8)).toBe(8 * shortlist[size]);
-        expect(lineLimit(line('a', 'reviewed', 'b', kind, size), 20)).toBe(20 * shortlist[size]);
+        expect(limit(line('a', 'reviewed', 'b', kind, size), 8)).toBe(8 * shortlist[size]);
+        expect(limit(line('a', 'reviewed', 'b', kind, size), 20)).toBe(20 * shortlist[size]);
       }
   });
 
   it('Everyone has no limit', () => {
-    expect(lineLimit(line('a', 'reviewed', FUNDED_ID, 'everyone', 'few'), 8)).toBe(Infinity);
+    expect(limit(line('a', 'reviewed', FUNDED_ID, 'everyone', 'few'), 8)).toBe(Infinity);
   });
 
   it('into Funded, the size is ignored and the line fills the grant slots', () => {
     for (const size of sizes) {
-      expect(lineLimit(line('a', 'reviewed', FUNDED_ID, 'best', size), 8)).toBe(8);
-      expect(lineLimit(line(POOL_ID, 'out', FUNDED_ID, 'lottery', size), 5)).toBe(5);
+      expect(limit(line('a', 'reviewed', FUNDED_ID, 'best', size), 8)).toBe(8);
+      expect(limit(line(POOL_ID, 'out', FUNDED_ID, 'lottery', size), 5)).toBe(5);
     }
   });
 
@@ -184,6 +185,59 @@ describe('line sizes', () => {
       expect(f!).toBeLessThan(s!);
       expect(s!).toBeLessThan(m!);
     }
+  });
+});
+
+describe('several lines into Funded', () => {
+  const run = (scheme: Scheme, seed = 11) => {
+    const rng = makeRng(seed);
+    return runYear(scheme, generateProposals(rng), rng);
+  };
+  const experts = reviewer('a', 'relevantExperts', 1);
+  const toExperts = line(POOL_ID, 'out', 'a', 'lottery', 'some');
+  const expertsBest = line('a', 'reviewed', FUNDED_ID, 'best');
+  const straight = line(POOL_ID, 'out', FUNDED_ID, 'lottery');
+
+  it('split the grants evenly, so a lottery winner without a score keeps its grant', () => {
+    const r = run({ reviewers: [experts], lines: [toExperts, straight, expertsBest], grantSlots: 8 });
+    expect(r.funded).toHaveLength(8);
+    expect(r.funded.filter((p) => p.panelScore === undefined)).toHaveLength(4);
+    expect(r.flow[straight.id]!.total).toBe(4);
+    expect(r.flow[expertsBest.id]!.total).toBe(4);
+    expect(r.overCapacity).toBe(0);
+  });
+
+  it('give the odd grant to the line that picks first, whichever was drawn first', () => {
+    const r = run({ reviewers: [experts], lines: [toExperts, straight, expertsBest], grantSlots: 5 });
+    expect(r.flow[expertsBest.id]!.total).toBe(3);
+    expect(r.flow[straight.id]!.total).toBe(2);
+  });
+
+  it('fill the slots a line leaves empty', () => {
+    const strict = { ...experts, bar: 1 };
+    const none = line('a', 'reviewed', FUNDED_ID, 'lottery');
+    const r = run({ reviewers: [strict], lines: [toExperts, straight, none], grantSlots: 8 });
+    expect(r.flow[none.id]!.total).toBe(0);
+    expect(r.flow[straight.id]!.total).toBe(8);
+    expect(r.funded).toHaveLength(8);
+  });
+
+  it('never fund the same proposal twice', () => {
+    const r = run({
+      reviewers: [experts],
+      lines: [toExperts, line('a', 'reviewed', FUNDED_ID, 'everyone'), line('a', 'turnedDown', FUNDED_ID, 'best')],
+      grantSlots: 20,
+    });
+    expect(new Set(r.funded.map((p) => p.id)).size).toBe(20);
+  });
+
+  it('only take their share, leaving the rest for the next reviewer', () => {
+    const r = run({
+      reviewers: [experts, reviewer('b', 'generalScientists', 2)],
+      lines: [toExperts, expertsBest, line('a', 'reviewed', 'b', 'everyone'), line('b', 'reviewed', FUNDED_ID, 'best')],
+      grantSlots: 8,
+    });
+    expect(r.reviewedBy.b).toBe(46);
   });
 });
 
