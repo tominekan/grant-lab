@@ -99,16 +99,14 @@ describe('settings panels', () => {
     expect(sizes()).toBeInTheDocument();
   });
 
-  it('a line into Funded has no size and points to the grant slots', async () => {
+  it('a line into Funded has no size', async () => {
     const { user } = setup();
     const btn = lineBtn(/^Line: Relevant Experts · Reviewed → Funded/);
     expect(btn).toHaveTextContent(/^Best$/);
     await user.click(btn);
-    const panel = screen.getByRole('dialog', { name: 'Line settings' });
     expect(sizes()).toBeNull();
-    expect(panel).toHaveTextContent(/top scores get the grants.*Funded block/);
     await user.selectOptions(screen.getByLabelText('Line type'), 'Lottery');
-    expect(panel).toHaveTextContent(/random draw gives out the grants/);
+    expect(sizes()).toBeNull();
   });
 
   it('a try-again line has nothing to size', async () => {
@@ -119,10 +117,9 @@ describe('settings panels', () => {
     expect(screen.queryByLabelText('Who tries again')).toBeNull();
   });
 
-  it('a lottery out of the pool talks about reading applications, and arrow keys change its size', async () => {
+  it('arrow keys change the size of a lottery out of the pool', async () => {
     const { user } = setup();
     await user.click(lineBtn(/^Line: Application pool → General Scientists/));
-    expect(screen.getByRole('dialog', { name: 'Line settings' })).toHaveTextContent(/never read/);
     screen.getByRole('radio', { name: 'Some' }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Many' })).toBeChecked();

@@ -3,7 +3,7 @@ import { schemeConfig, type ReviewerType } from '../../sim/config';
 import type { LineKind, Port, Scheme } from '../../sim/types';
 import { applyEdit, connectTargets, lineHasSize, maxColumn, type EditAction } from '../../game/schemeEditor';
 import { usePanelFocus } from './focusTrap';
-import { KIND_LABEL, KIND_ORDER, PORT_LABEL, SIZE_LABEL, SIZE_ORDER, blockLabels, lineName, lineNote } from './labels';
+import { KIND_LABEL, KIND_ORDER, PORT_LABEL, SIZE_LABEL, SIZE_ORDER, blockLabels } from './labels';
 
 type Dispatch = (a: EditAction) => void;
 
@@ -138,10 +138,9 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
   if (!line) return null;
   const sharesOutput = scheme.lines.some((l) => l !== line && l.from === line.from && l.port === line.port);
   const valid = (kind: LineKind) => kind === line.kind || applyEdit(scheme, { type: 'setLineKind', lineId: id, kind }).ok;
-  const note = lineNote(line);
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="Line settings" className="se-panel">
-      <PanelHead title="Line settings" sub={lineName(scheme, line).replace(/^Line: /, '')} onClose={onClose} />
+      <PanelHead title="Line settings" onClose={onClose} />
       <div className="se-panel__body se-panel__grid">
         <div className="se-field">
           <label className="label" htmlFor={`${uid}-kind`}>Line type</label>
@@ -174,11 +173,6 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
               ))}
             </div>
           </fieldset>
-        )}
-        {note && (
-          <p className="se-panel__tip" aria-live="polite">
-            {note}
-          </p>
         )}
         {sharesOutput && (
           <p className="se-panel__tip">

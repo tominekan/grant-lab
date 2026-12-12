@@ -26,7 +26,7 @@
  *  - activating a line opens non-modal role="dialog" named "Line settings": select "Line type" (option values are
  *    LineKind ids; labels Best, Lottery, Everyone, Try again next year; invalid kinds are
  *    disabled OR rejected with a role="alert" holding the applyEdit error), a radio group "How many" (Few, Some, Many; only
- *    on Best and Lottery lines that don't end at Funded) with a note on the trade-off, button "Delete line".
+ *    on Best and Lottery lines that don't end at Funded), button "Delete line".
  * Save
  *  - button "Save scheme". Invalid draft -> role="alert" listing validateScheme errors, no dialog, no onSave.
  *    Valid -> role="dialog" named "Forecast": heading, ONE table (row header + two cells per row; rows Speed, Cost,
@@ -186,7 +186,7 @@ describe('connecting and lines', () => {
     expect(screen.getAllByText(/next year/i).length).toBeGreaterThan(0);
   });
 
-  it('sizes a line with Few / Some / Many and says what each trades', async () => {
+  it('sizes a line with Few / Some / Many, with no extra text in the panel', async () => {
     const { user } = setup();
     expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toHaveTextContent('Best · Some');
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
@@ -196,9 +196,8 @@ describe('connecting and lines', () => {
     expect(within(sizes).getByRole('radio', { name: 'Some' })).toBeChecked();
     await user.click(within(sizes).getByRole('radio', { name: 'Few' }));
     expect(within(sizes).getByRole('radio', { name: 'Few' })).toBeChecked();
-    expect(panel).toHaveTextContent(/mistakes and biases nearly settle/);
     await user.click(within(sizes).getByRole('radio', { name: 'Many' }));
-    expect(panel).toHaveTextContent(/rescue work this block underrated/);
+    expect(panel.querySelector('p, .se-panel__sub')).toBeNull();
     expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toHaveTextContent('Best · Many');
   });
 

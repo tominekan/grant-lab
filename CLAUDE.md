@@ -114,7 +114,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are four t
 - **Lottery**: a uniform random draw. From Reviewed, only proposals over the bar get a ticket. From the pool or Turned down, everyone does. It doesn't add the upstream block's bias.
 - **Everyone**: no limit.
 - **Try again next year**: see the subsection below.
-- **Sizes, not numbers.** Players should think about the trade-off, not count proposals. A Best or Lottery line is **Few, Some (default) or Many**, and its settings say in one sentence what that size trades (`lineNote` in `src/screens/scheme/labels.ts`). `lineLimit()` in `simulate.ts` is the only place a size becomes a number, from `schemeConfig.lineSizes`: out of the pool, 25 / 50 / 100 applications read; between reviewers, 2× / 4× / 8× the grant slots.
+- **Sizes, not numbers.** Players should think about the trade-off, not count proposals. A Best or Lottery line is **Few, Some (default) or Many**. The line settings have no explanatory note and no "from → to" subtitle (removed on purpose); the selected line is highlighted on the board. `lineLimit()` in `simulate.ts` is the only place a size becomes a number, from `schemeConfig.lineSizes`: out of the pool, 25 / 50 / 100 applications read; between reviewers, 2× / 4× / 8× the grant slots.
 - **A Best or Lottery line into Funded has no size**: it fills `grantSlots`. The slots on the Funded block are the only count the player sets.
 - If a line's size is more than what's available, it takes all of them.
 - From the Application pool only Lottery and Everyone are allowed (nothing has been scored yet).
@@ -149,7 +149,7 @@ Scenarios are the main driver. Delayed effects land when the next year starts; t
 ### Edit Scheme UI
 - **Settings live in the left sidebar** (settled), pinned below the block and line lists, which scroll if space is short. Never hide the lists while settings are open: adding a block selects it, so they'd vanish after every step. On phones the panel sits between the board and Save instead. On desktop the editor fills the window, and the board and sidebar scroll separately.
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
-- Clicking a line opens its settings: type, and Few / Some / Many with its trade-off (Best and Lottery lines that don't end at Funded).
+- Clicking a line opens its settings: type, and Few / Some / Many (Best and Lottery lines that don't end at Funded).
 - Clicking a block opens its settings: type, column, the quality bar slider, and the tooltip for the "Underrepresented" blocks.
 
 ### Resubmissions and limbo

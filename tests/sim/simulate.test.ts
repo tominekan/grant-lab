@@ -166,7 +166,7 @@ describe('line sizes', () => {
     expect(lineLimit(line('a', 'turnedDown', POOL_ID, 'tryAgain', 'few'), 8)).toBe(Infinity);
   });
 
-  // What the editor's notes promise about each size.
+  // The trade-off each size stands for.
   it('reading more of the pool costs more, takes longer and finds better work', () => {
     const [few, some, many] = sizes.map((size): Scheme => ({
       reviewers: [reviewer('a', 'relevantExperts')],
