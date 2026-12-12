@@ -91,7 +91,7 @@ function budgetChange(before: number, after: number, notes: (string | false)[] =
   };
 }
 
-function trustChange(before: number, after: number, note: string | false): StatChange {
+function trustChange(before: number, after: number, note: string | false = false): StatChange {
   return {
     label: 'Public trust',
     detail: `${before} → ${after}`,
@@ -113,11 +113,7 @@ export function outcomeView(state: GameState): OutcomeView {
     stamp: text.stamp,
     headline: text.headline,
     changes: [
-      trustChange(
-        o.trustBefore,
-        o.trustAfter,
-        o.pendingDelta > 0 && `expected to reach ${Math.min(100, o.trustAfter + o.pendingDelta)} by year ${o.pendingYear}`,
-      ),
+      trustChange(o.trustBefore, o.trustAfter),
       ...(o.choiceCost === 0 ? [] : [budgetChange(o.budgetBefore, o.budgetAfter)]),
     ],
     explanation: text.explanation,

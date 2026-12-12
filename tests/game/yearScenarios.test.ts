@@ -143,6 +143,16 @@ describe('what the choices do', () => {
   });
 });
 
+describe('the outcome page', () => {
+  it('never tells the player what trust will do later', () => {
+    for (const s of STORY_SCENARIOS.filter((s) => !s.trigger))
+      for (const choice of [0, 1] as const) {
+        const view = outcomeView(reducer(at(s.id), { type: 'choose', choice }));
+        expect(view.changes.every((c) => c.note === undefined)).toBe(true);
+      }
+  });
+});
+
 describe('dodging again', () => {
   it('makes each later dodge’s delayed losses bigger, and leaves gains alone', () => {
     const s = at('splitPanel');

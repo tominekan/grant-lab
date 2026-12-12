@@ -74,7 +74,7 @@ export interface StatChange {
   label: string;
   /** e.g. "$14k → $10k" or "72 → 70 now" */
   detail: string;
-  /** Optional muted suffix, e.g. "expected to reach 78 by year 5" */
+  /** Optional muted suffix, e.g. "+3 from earlier choices" */
   note?: string;
   /** e.g. "−4k", "+3", "0". Empty when there is nothing to compare with. */
   delta: string;

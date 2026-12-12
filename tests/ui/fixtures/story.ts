@@ -65,7 +65,7 @@ export function outcomeView(over: Partial<OutcomeView> = {}): OutcomeView {
       {
         label: 'Public trust',
         detail: '72 → 70 now',
-        note: 'expected to reach 78 by year 5',
+        note: '+3 from earlier choices',
         delta: '−2',
         tone: 'bad',
       },

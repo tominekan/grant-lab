@@ -49,10 +49,6 @@ export interface LastOutcome {
   budgetAfter: number;
   trustBefore: number;
   trustAfter: number;
-  /** Trust changes still to come, summed (0 if none). */
-  pendingDelta: number;
-  /** The year the last of them lands. */
-  pendingYear: number | null;
   /** The idea this choice unlocked, if it is new. */
   idea: IdeaId | null;
 }
@@ -175,7 +171,6 @@ export function chooseOption(state: GameState, choice: 0 | 1): GameState {
   if (cost > state.budget) return state;
 
   const s = applyStoryChoice(state, story, choice);
-  const futureTrust = s.pending.filter((p) => p.kind === 'trust');
   return {
     ...s,
     screen: 'outcome',
@@ -191,8 +186,6 @@ export function chooseOption(state: GameState, choice: 0 | 1): GameState {
       budgetAfter: s.budget,
       trustBefore: state.publicTrust,
       trustAfter: s.publicTrust,
-      pendingDelta: futureTrust.reduce((a, p) => a + p.delta, 0),
-      pendingYear: futureTrust.length ? Math.max(...futureTrust.map((p) => p.year)) : null,
       idea: s.ideasUnlocked.find((i) => !state.ideasUnlocked.includes(i)) ?? null,
     },
   };
