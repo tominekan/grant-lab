@@ -30,9 +30,10 @@ describe('Outcome screen', () => {
     }
   });
 
-  it('leaves no empty paragraph when there is no explanation', () => {
-    const { container } = setup({ explanation: undefined });
-    expect(container.querySelector('.ask p')).toBeNull();
+  it('with no explanation, drops the choice heading too', () => {
+    const { view } = setup({ explanation: undefined });
+    expect(screen.queryByText(view.choiceLabel)).toBeNull();
+    expect(screen.getByText(view.idea!.title)).toBeInTheDocument();
   });
 
   it('draws public trust as a bar, with the part that changed picked out', () => {
