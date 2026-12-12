@@ -104,21 +104,21 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
           <label className="label" htmlFor={`${uid}-bar`}>
             Quality bar <b aria-hidden="true">{node.bar.toFixed(2)}</b>
           </label>
-          <input
-            id={`${uid}-bar`}
-            type="range"
-            aria-label="Quality bar"
-            aria-describedby={`${uid}-bar-note`}
-            min={0}
-            max={1}
-            step={0.05}
-            value={node.bar}
-            aria-valuetext={node.bar.toFixed(2)}
-            onChange={(e) => dispatch({ type: 'setBar', id, value: Number(e.target.value) })}
-          />
-          <span id={`${uid}-bar-note`} className="se-field__note">
-            High: good work gets missed. Low: weak work gets through.
-          </span>
+          <div className="se-slider">
+            <span aria-hidden="true">Low</span>
+            <input
+              id={`${uid}-bar`}
+              type="range"
+              aria-label="Quality bar"
+              min={0}
+              max={1}
+              step={0.05}
+              value={node.bar}
+              aria-valuetext={node.bar.toFixed(2)}
+              onChange={(e) => dispatch({ type: 'setBar', id, value: Number(e.target.value) })}
+            />
+            <span aria-hidden="true">High</span>
+          </div>
         </div>
         {tip.tooltip && <p className="se-panel__tip">{tip.tooltip}</p>}
         <div className="se-panel__actions">

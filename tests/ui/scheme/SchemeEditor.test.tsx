@@ -129,14 +129,14 @@ describe('adding and removing blocks', () => {
 });
 
 describe('block settings', () => {
-  it('has one slider, the quality bar, and says what raising it costs', async () => {
+  it('has one slider, the quality bar, running from Low to High', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
     const panel = screen.getByRole('dialog', { name: 'Block settings' });
     expect(within(panel).getAllByRole('slider')).toHaveLength(1);
     const bar = within(panel).getByRole('slider', { name: 'Quality bar' }) as HTMLInputElement;
     expect(Number(bar.value)).toBeCloseTo(schemeConfig.defaults.bar);
-    expect(bar).toHaveAccessibleDescription(/good work gets missed/i);
+    expect((bar).parentElement).toHaveTextContent(/^LowHigh$/);
     fireEvent.change(bar, { target: { value: '0.8' } });
     expect(Number(bar.value)).toBeCloseTo(0.8);
   });

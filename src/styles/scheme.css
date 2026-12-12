@@ -627,11 +627,15 @@
   margin-left: 4px;
 }
 .se-field input[type='range'] {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   accent-color: var(--navy);
   min-height: 28px;
 }
-.se-field__note {
+.se-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
   color: var(--muted);
 }
