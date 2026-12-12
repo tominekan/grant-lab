@@ -13,6 +13,7 @@ export function hubView(overrides: Partial<HubView> = {}): HubView {
     ideasTotal: 14,
     reviewerBlocks: 3,
     cantAfford: false,
+    brokenPromises: [],
     ...overrides,
   };
 }

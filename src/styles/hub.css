@@ -182,6 +182,29 @@
 .meter-block__delta--bad {
   color: var(--orange);
 }
+/* The scheme breaks a promise: stays until it is fixed. */
+.hub-promise {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 16px 18px;
+  border: 2px solid var(--orange);
+}
+.hub-promise__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  color: var(--orange);
+}
+.hub-promise__title svg {
+  flex-shrink: 0;
+}
+.hub-promise p {
+  margin: 6px 0 0;
+}
 /* The idea a choice just unlocked slides in once the hub has settled. */
 .hub-idea {
   margin: 16px 8px 8px 0;

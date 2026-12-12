@@ -51,6 +51,11 @@ export function Scenario({ view, onChoose }: { view: ScenarioView; onChoose: (ch
               <span className="choice__text">
                 <span className="choice__label">{c.label}</span>
                 <span className="choice__desc">{c.description}</span>
+                {c.warnings?.map((w) => (
+                  <span key={w} className="choice__warning">
+                    {w}
+                  </span>
+                ))}
                 {c.disabled && c.disabledReason && <span className="choice__reason">{c.disabledReason}</span>}
               </span>
               <span className="choice__cost">{c.costLabel}</span>

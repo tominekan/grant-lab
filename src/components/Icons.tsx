@@ -25,6 +25,14 @@ export function CloseIcon() {
   );
 }
 
+export function WarningIcon() {
+  return (
+    <svg {...common} width="18" height="18" viewBox="0 0 18 18">
+      <path d="M9 2L16.5 15.5h-15zM9 7v4M9 13v.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function BookIcon() {
   return (
     <svg {...common} width="22" height="22" viewBox="0 0 16 16">

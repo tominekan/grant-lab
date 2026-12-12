@@ -191,6 +191,20 @@ Every year brings one. Priority: a triggered story (the exposé), then the next 
 
 budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, honestBroker, localKnowledge, publicVote, sharedStandards, consensus, auditError, flatNo.
 
+### Promises (settled)
+A choice that changes the scheme is a promise to keep it that way for the next 2 years of reviews (`src/game/promises.ts`, numbers in `schemeConfig.story.promises`). The game makes the change itself; the player can undo it, at a price.
+
+| Choice | Must keep | Breaking it |
+|---|---|---|
+| donor: take the money | Every reviewer is Relevant Experts | The donor takes back the $6k (no extra trust loss: fairer reviewers shouldn't cost trust) |
+| tieBreaker: draw lots | Every line into Funded is a Lottery | Trust −7 |
+| publicVote: a real vote | Every line into Funded comes from a General Population block | Trust −7 |
+| eliteExpose: redesign | An underrepresented block leads to Funded | Trust −6 that year, −6 the next |
+
+- It is checked when the player presses Next, so trying things in the editor is free. Until then the hub shows an orange "Your scheme breaks a promise" card with the rule; it can't be dismissed, and Next still works. It names the donor's $6k but never the trust loss.
+- The punishment comes once, then the promise is over. Breaking a trust promise also cancels the gains still to come, counts as a dodge and grows with earlier dodges. It must always end up worse than never having promised.
+- Earlier promises a later choice can't keep (the gift vs. the redesign or the public vote) are broken by it, and the choice says so in orange. Any other clash is the game's job to avoid (`changeKeepingPromises`).
+
 ### The exposé (triggered)
 
 **"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: the General Population reads every application, Relevant Experts read a "Few" shortlist, the best fill the 8 grants, ~$10.6k/yr) has a narrow final pick on purpose, about 56% elite, so the story breaks in most games; a player who already diversified never sees it.

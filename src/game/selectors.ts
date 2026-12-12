@@ -6,7 +6,8 @@ import { storyScenarioById } from '../content/scenarios';
 import { schemeConfig } from '../sim/config';
 import { costDisplay, speedDisplay, type Fate } from '../sim/simulate';
 import { gradeRun } from './grade';
-import { canAffordYear, choiceCost } from './loop';
+import { canAffordYear, choiceBreaks, choiceCost } from './loop';
+import { brokenPromises, clashWarning, promiseRule } from './promises';
 import type { GameState } from './state';
 import type {
   HubView,
@@ -45,6 +46,7 @@ export function hubView(state: GameState): HubView {
     ideasTotal: Object.keys(IDEAS).length,
     reviewerBlocks: state.scheme.reviewers.length,
     cantAfford: !canAffordYear(state),
+    brokenPromises: brokenPromises(state).map(promiseRule),
   };
 }
 
@@ -61,6 +63,7 @@ export function scenarioView(state: GameState): ScenarioView {
       label: text.choices[i].label,
       description: text.choices[i].description,
       costLabel: cost === 0 ? '$0' : cost < 0 ? `+${formatMoney(-cost)}` : `−${formatMoney(cost)}`,
+      warnings: choiceBreaks(state, current, i).map(clashWarning),
       disabled,
       ...(disabled ? { disabledReason: `Not enough budget (you have ${formatMoney(state.budget)})` } : {}),
     };

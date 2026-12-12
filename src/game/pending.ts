@@ -1,8 +1,13 @@
-/** Effects of earlier choices that land at the start of a later year. */
-export type PendingEffect =
-  | { year: number; kind: 'trust'; delta: number }
-  /** Money added (or, if negative, taken). */
-  | { year: number; kind: 'budget'; delta: number };
+import type { SchemeChange } from './schemeChanges';
+
+/** An effect of an earlier choice that lands at the start of a later year. Budget is money added (or, if negative, taken). */
+export interface PendingEffect {
+  year: number;
+  kind: 'trust' | 'budget';
+  delta: number;
+  /** The promise it came with. Breaking that promise cancels its gains. */
+  promise?: SchemeChange;
+}
 
 interface Slice {
   world: { year: number };

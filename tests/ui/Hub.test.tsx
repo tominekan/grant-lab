@@ -50,6 +50,25 @@ describe('after a decision', () => {
   });
 });
 
+describe('a broken promise', () => {
+  it('warns with the rule and a way to fix it, and leaves Next working', async () => {
+    const { onOpen, onNext } = setup({ brokenPromises: ['Every line into Funded must be a Lottery until the end of year 5.'] });
+    const card = within(screen.getByRole('status'));
+    expect(card.getByRole('heading', { name: 'Your scheme breaks a promise' })).toBeInTheDocument();
+    expect(card.getByText(/must be a Lottery until the end of year 5/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /fix it/i }));
+    expect(onOpen).toHaveBeenCalledWith('scheme');
+    await userEvent.click(screen.getByRole('button', { name: /^next$/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts them when there are several', () => {
+    setup({ brokenPromises: ['One.', 'Two.'] });
+    expect(screen.getByRole('heading', { name: 'Your scheme breaks 2 promises' })).toBeInTheDocument();
+    expect(screen.getByText('Two.')).toBeInTheDocument();
+  });
+});
+
 describe('Hub stats', () => {
   it('shows public trust, budget, year and ideas', () => {
     const { container } = setup();

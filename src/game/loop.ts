@@ -7,8 +7,15 @@ import { trustDrift } from '../sim/simulate';
 import type { Scheme } from '../sim/types';
 import { playYear, type WorldState } from '../sim/world';
 import { applyPendingEffects } from './pending';
+import {
+  brokenPromises,
+  changeKeepingPromises,
+  dodgeScale,
+  makePromise,
+  settlePromises,
+  type SchemePromise,
+} from './promises';
 import type { GameState } from './state';
-import { changeScheme } from './schemeChanges';
 import { reviewYear, type YearReview } from './yearReview';
 
 const { totalYears } = schemeConfig.game;
@@ -68,12 +75,12 @@ function unlock(ideas: IdeaId[], id: IdeaId | null): IdeaId[] {
   return id && !ideas.includes(id) ? [...ideas, id] : ideas;
 }
 
-function applyEffect(s: GameState, effect: ChoiceEffect): GameState {
+function applyEffect(s: GameState, effect: ChoiceEffect, gift: number): GameState {
   // The reviews have already run, so the world is in the year this starts.
   const next = s.world.year;
   switch (effect.kind) {
     case 'scheme':
-      return { ...s, scheme: changeScheme(s.scheme, effect.change) };
+      return makePromise(s, effect.change, gift);
     case 'income':
       return {
         ...s,
@@ -93,7 +100,8 @@ function applyEffect(s: GameState, effect: ChoiceEffect): GameState {
 function applyStoryChoice(s: GameState, story: StoryScenario, choice: 0 | 1): GameState {
   const year = playedYear(s);
   const dodged = choice !== story.answers;
-  const scale = dodged ? 1 + schemeConfig.story.dodgeEscalation * s.dodges : 1;
+  const scale = dodged ? dodgeScale(s.dodges) : 1;
+  const promise = story.effects[choice].find((e) => e.kind === 'scheme')?.change;
   const applied: GameState = {
     ...s,
     dodges: s.dodges + (dodged ? 1 : 0),
@@ -107,22 +115,34 @@ function applyStoryChoice(s: GameState, story: StoryScenario, choice: 0 | 1): Ga
         year: year + later,
         kind: 'trust' as const,
         delta: delta < 0 ? Math.round(delta * scale) : delta,
+        ...(promise ? { promise } : {}),
       })),
     ],
   };
-  return story.effects[choice].reduce(applyEffect, applied);
+  const gift = Math.max(0, -story.costs[choice]);
+  return story.effects[choice].reduce((g, effect) => applyEffect(g, effect, gift), applied);
+}
+
+/** Earlier promises this choice can't be made without breaking. */
+export function choiceBreaks(s: GameState, current: CurrentScenario, choice: 0 | 1): SchemePromise[] {
+  const effects = storyScenarioById(current.id)?.effects[choice] ?? [];
+  return effects.flatMap((e) =>
+    e.kind === 'scheme'
+      ? brokenPromises({ scheme: changeKeepingPromises(s.scheme, e.change, s.promises), promises: s.promises })
+      : [],
+  );
 }
 
 /** The scheme must not cost more than the money left: a funder can't pay reviewers it can't afford. */
 export const canAffordYear = (s: GameState): boolean => s.schemeCost <= s.budget;
 
 /**
- * Hub → review. Earlier choices catch up, the year's proposals go through the scheme, and the
+ * Hub → review. Broken promises are punished, earlier choices catch up, the year's proposals go through the scheme, and the
  * reviews are paid for before the year's income arrives.
  */
 export function startYear(state: GameState): GameState {
   if (state.screen !== 'hub' || state.ended || !canAffordYear(state)) return state;
-  const s = applyPendingEffects(state);
+  const s = applyPendingEffects(settlePromises(state));
   const { world, result } = playYear(s.world, s.scheme, yearRng(s), s.budget);
   const record = world.history[world.history.length - 1]!;
   const prev = s.world.history[s.world.history.length - 1] ?? null;

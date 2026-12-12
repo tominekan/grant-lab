@@ -3,7 +3,7 @@ import type { HubView } from '../game/views';
 import { formatDelta, formatMoney } from '../components/format';
 import { IdeaCard } from '../components/IdeaCard';
 import { NextButton } from '../components/NextButton';
-import { ArrowRight, BookIcon, HelpIcon } from '../components/Icons';
+import { ArrowRight, BookIcon, HelpIcon, WarningIcon } from '../components/Icons';
 import '../styles/hub.css';
 
 type Target = 'scheme' | 'ideas' | 'howTo';
@@ -180,6 +180,22 @@ export function Hub({
               <div className="bar__fill bar__fill--navy" style={{ width: `${leftPct}%` }} />
             </div>
           </div>
+          {view.brokenPromises.length > 0 && (
+            <div className="hub-promise">
+              <div role="status">
+                <h3 className="hub-promise__title">
+                  <WarningIcon />
+                  Your scheme breaks {view.brokenPromises.length === 1 ? 'a promise' : `${view.brokenPromises.length} promises`}
+                </h3>
+                {view.brokenPromises.map((rule) => (
+                  <p key={rule}>{rule}</p>
+                ))}
+              </div>
+              <button type="button" className="btn btn--quiet" onClick={() => onOpen('scheme')}>
+                Fix it in Edit Scheme
+              </button>
+            </div>
+          )}
           {view.newIdea && (
             <div className="hub-idea" role="status">
               <IdeaCard idea={view.newIdea} total={view.ideasTotal} variant="unlocked" onClose={onCloseIdea} />

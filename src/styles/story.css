@@ -304,6 +304,9 @@
   color: var(--muted);
   line-height: 1.5;
 }
+.choice__warning {
+  color: var(--orange);
+}
 .choice__reason {
   font-size: 11px;
   letter-spacing: 0.14em;

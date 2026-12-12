@@ -33,6 +33,8 @@ export interface HubView {
   reviewerBlocks: number;
   /** The scheme costs more than the money left, so the year can't start until it is made cheaper. */
   cantAfford: boolean;
+  /** Promises the scheme breaks as it stands: what it must look like, and until when. */
+  brokenPromises: string[];
 }
 
 export type ChartSpec =
@@ -55,6 +57,8 @@ export interface ChoiceView {
   description: string;
   /** e.g. "−$4k" or "$0" */
   costLabel: string;
+  /** Earlier promises this choice would break. */
+  warnings?: string[];
   disabled: boolean;
   /** Shown when disabled, e.g. "Not enough budget". */
   disabledReason?: string;

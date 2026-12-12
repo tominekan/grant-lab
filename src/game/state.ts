@@ -5,6 +5,7 @@ import type { Scheme } from '../sim/types';
 import { validateScheme } from '../sim/validate';
 import { newWorld, type WorldState } from '../sim/world';
 import type { PendingEffect } from './pending';
+import type { SchemePromise } from './promises';
 import { chooseOption, estimateCost, continueYear, startYear, type CurrentScenario, type LastOutcome, type LastYear } from './loop';
 
 export type Screen =
@@ -35,6 +36,8 @@ export interface GameState {
   firedScenarios: Partial<Record<string, number>>;
   /** Effects of earlier choices still to come. */
   pending: PendingEffect[];
+  /** Scheme changes the player has promised to keep. */
+  promises: SchemePromise[];
   screen: Screen;
   /** True once the player has pressed New game; the title screen then offers Continue. */
   started: boolean;
@@ -67,6 +70,7 @@ export function newGame(seed = Date.now()): GameState {
     scheme: DEFAULT_SCHEME,
     firedScenarios: {},
     pending: [],
+    promises: [],
     trustHistory: [],
     current: null,
     lastYear: null,
@@ -160,7 +164,8 @@ export function loadGame(): GameState {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (looksLikeGameState(parsed)) return parsed;
+      // Games saved before promises existed have none.
+      if (looksLikeGameState(parsed)) return { ...parsed, promises: Array.isArray(parsed.promises) ? parsed.promises : [] };
     }
   } catch {
     /* storage unavailable or corrupt: start fresh */

@@ -184,6 +184,21 @@ export const schemeConfig = {
      * earlier dodge (the third dodge's losses are 1 + 2 × this times as large).
      */
     dodgeEscalation: 0.28,
+    /** A choice that changes the scheme is a promise to keep it that way (src/game/promises.ts). */
+    promises: {
+      /** How many years of reviews it covers. */
+      years: 2,
+      /**
+       * Trust lost for breaking it: that year, then each year after. Always worse in total than never
+       * having promised. The donor takes the gift back instead.
+       */
+      breakTrust: {
+        expertsOnly: [],
+        lotteryFinalPick: [-7],
+        publicVote: [-7],
+        swapInUnderrepresented: [-6, -6],
+      } as Record<'expertsOnly' | 'lotteryFinalPick' | 'publicVote' | 'swapInUnderrepresented', readonly number[]>,
+    },
   },
 } as const;
 
