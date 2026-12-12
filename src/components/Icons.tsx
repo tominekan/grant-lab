@@ -17,6 +17,14 @@ export function ArrowLeft({ color = 'currentColor', size = 16 }: { color?: strin
   );
 }
 
+export function CloseIcon() {
+  return (
+    <svg {...common} width="12" height="12" viewBox="0 0 12 12">
+      <path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
 export function BookIcon() {
   return (
     <svg {...common} width="22" height="22" viewBox="0 0 16 16">

@@ -3,7 +3,6 @@ import { IDEAS } from './content/ideas';
 import {
   hubView,
   ideaViews,
-  outcomeView,
   resultsView,
   scenarioView,
   yearReviewView,
@@ -12,7 +11,6 @@ import { loadGame, reducer, saveGame } from './game/state';
 import { HowTo } from './screens/HowTo';
 import { Hub } from './screens/Hub';
 import { IdeaCollection } from './screens/IdeaCollection';
-import { Outcome } from './screens/Outcome';
 import { Results } from './screens/Results';
 import { Scenario } from './screens/Scenario';
 import { SchemeEditor } from './screens/scheme/SchemeEditor';
@@ -55,6 +53,7 @@ export default function App() {
           onNext={() => dispatch({ type: 'next' })}
           onOpen={(screen) => dispatch({ type: 'goTo', screen })}
           onRestart={() => dispatch({ type: 'restart' })}
+          onCloseIdea={() => dispatch({ type: 'dismissIdea' })}
         />
       );
     case 'scheme':
@@ -73,8 +72,6 @@ export default function App() {
       return <IdeaCollection ideas={ideaViews(state)} total={Object.keys(IDEAS).length} onBack={toHub} />;
     case 'scenario':
       return <Scenario view={scenarioView(state)} onChoose={(choice) => dispatch({ type: 'choose', choice })} />;
-    case 'outcome':
-      return <Outcome view={outcomeView(state)} onNext={() => dispatch({ type: 'continue' })} />;
     case 'review':
       return <YearReview view={yearReviewView(state)} onNext={() => dispatch({ type: 'continue' })} />;
     case 'results':

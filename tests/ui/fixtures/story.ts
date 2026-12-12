@@ -1,6 +1,5 @@
 import type {
   IdeaCardView,
-  OutcomeView,
   ResultsView,
   ScenarioView,
 } from '../../../src/game/views';
@@ -52,32 +51,6 @@ export function scenarioView(over: Partial<ScenarioView> = {}): ScenarioView {
     ...over,
   };
 }
-
-export function outcomeView(over: Partial<OutcomeView> = {}): OutcomeView {
-  return {
-    year: 3,
-    totalYears: 10,
-    choiceLabel: 'Redesign the process',
-    headline: 'Foundation admits its panel was too narrow, brings in outside reviewers',
-    changes: [
-      { label: 'Budget', detail: '$14k → $10k', delta: '−4k', tone: 'bad' },
-      {
-        label: 'Public trust',
-        detail: '72 → 70 now',
-        note: '+3 from earlier choices',
-        delta: '−2',
-        tone: 'bad',
-      },
-      { label: 'Diversity of ideas', detail: '3 → 6 out of 10', delta: '+3', tone: 'good' },
-    ],
-    explanation: 'Owning a mistake costs a little trust at first.',
-    idea: ideaCardView(),
-    ideasTotal: 14,
-    lastScreen: false,
-    ...over,
-  };
-}
-
 
 export function resultsView(over: Partial<ResultsView> = {}): ResultsView {
   const ideas: IdeaCardView[] = Array.from({ length: 14 }, (_, i) =>

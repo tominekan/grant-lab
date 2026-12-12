@@ -11,7 +11,7 @@ import type { HubView, IdeaCardView } from '../../src/game/views';
 import { hasEmoji, hubView, ideaViews } from './fixtures/hub';
 
 function setup(over: Partial<HubView> = {}) {
-  const props = { onNext: vi.fn(), onOpen: vi.fn(), onRestart: vi.fn() };
+  const props = { onNext: vi.fn(), onOpen: vi.fn(), onRestart: vi.fn(), onCloseIdea: vi.fn() };
   const utils = render(<Hub view={hubView(over)} {...props} />);
   return { ...props, ...utils };
 }
@@ -146,7 +146,7 @@ describe('Hub restart dialog', () => {
   });
 
   it('re-rendering the hub does not steal focus back into the dialog', async () => {
-    const props = { onNext: vi.fn(), onOpen: vi.fn(), onRestart: vi.fn() };
+    const props = { onNext: vi.fn(), onOpen: vi.fn(), onRestart: vi.fn(), onCloseIdea: vi.fn() };
     const { rerender } = render(<Hub view={hubView()} {...props} />);
     await userEvent.click(restartButton());
     await userEvent.tab();
@@ -169,7 +169,7 @@ describe('Headings: one h1 per screen, no skipped levels', () => {
   const noop = () => {};
   const screens: [string, () => ReturnType<typeof render>][] = [
     ['Title', () => render(<Title canContinue continueYear={2} onNewGame={noop} onContinue={noop} />)],
-    ['Hub', () => render(<Hub view={hubView()} onNext={noop} onOpen={noop} onRestart={noop} />)],
+    ['Hub', () => render(<Hub view={hubView()} onNext={noop} onOpen={noop} onRestart={noop} onCloseIdea={vi.fn()} />)],
     ['HowTo', () => render(<HowTo onBack={noop} />)],
     ['IdeaCollection (some found)', () => render(<IdeaCollection ideas={ideaViews()} total={14} onBack={noop} />)],
     ['IdeaCollection (none found)', () => render(<IdeaCollection ideas={ideaViews([])} total={14} onBack={noop} />)],

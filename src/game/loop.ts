@@ -38,15 +38,8 @@ export interface LastYear {
   review: YearReview;
 }
 
-/** What the player's answer to the news did. */
+/** What the player's answer to the news did, shown on the hub until they move on. */
 export interface LastOutcome {
-  year: number;
-  choice: 0 | 1;
-  scenario: CurrentScenario;
-  /** Money the chosen option cost. */
-  choiceCost: number;
-  budgetBefore: number;
-  budgetAfter: number;
   trustBefore: number;
   trustAfter: number;
   /** The idea this choice unlocked, if it is new. */
@@ -139,6 +132,7 @@ export function startYear(state: GameState): GameState {
   return {
     ...s,
     screen: 'review',
+    lastOutcome: null,
     world,
     budget,
     publicTrust,
@@ -162,43 +156,37 @@ export function startYear(state: GameState): GameState {
   };
 }
 
-/** Scenario → outcome. Refused (same state back) when the choice costs more than the budget. */
+/** Scenario → hub, or the end of the game. Refused (same state back) when the choice costs more than the budget. */
 export function chooseOption(state: GameState, choice: 0 | 1): GameState {
   const scenario = state.current;
   const story = scenario && storyScenarioById(scenario.id);
-  if (state.screen !== 'scenario' || !story) return state;
-  const cost = choiceCost(scenario, choice);
-  if (cost > state.budget) return state;
+  if (state.screen !== 'scenario' || !story || choiceCost(scenario, choice) > state.budget) return state;
 
   const s = applyStoryChoice(state, story, choice);
-  return {
+  return endYear({
     ...s,
-    screen: 'outcome',
     current: null,
     trustHistory: [...s.trustHistory.slice(0, -1), s.publicTrust],
     schemeCost: estimateCost(s.world, s.scheme),
     lastOutcome: {
-      year: playedYear(s),
-      choice,
-      scenario,
-      choiceCost: cost,
-      budgetBefore: state.budget,
-      budgetAfter: s.budget,
       trustBefore: state.publicTrust,
       trustAfter: s.publicTrust,
       idea: s.ideasUnlocked.find((i) => !state.ideasUnlocked.includes(i)) ?? null,
     },
-  };
+  });
 }
 
-/** Review → the year's news; outcome → hub. Either can end the game. */
+/** Review → the year's news, if the foundation is still open. */
 export function continueYear(state: GameState): GameState {
-  if (state.screen !== 'review' && state.screen !== 'outcome') return state;
+  if (state.screen !== 'review') return state;
+  const story =
+    state.publicTrust > 0 && storyScenarioFor({ ...state.world, year: playedYear(state) }, state.firedScenarios, state.seed);
+  return story ? { ...state, screen: 'scenario', current: { id: story.id } } : endYear(state);
+}
+
+/** Back to the hub for the next year, unless the game is over. */
+function endYear(state: GameState): GameState {
   if (state.publicTrust <= 0) return { ...state, ended: 'lost', screen: 'results' };
-  if (state.screen === 'review') {
-    const story = storyScenarioFor({ ...state.world, year: playedYear(state) }, state.firedScenarios, state.seed);
-    if (story) return { ...state, screen: 'scenario', current: { id: story.id } };
-  }
   if (state.world.year > totalYears) return { ...state, ended: 'won', screen: 'results' };
   return { ...state, screen: 'hub' };
 }

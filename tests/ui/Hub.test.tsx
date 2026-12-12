@@ -4,16 +4,51 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Hub } from '../../src/screens/Hub';
 import type { HubView } from '../../src/game/views';
-import { hasEmoji, hubView } from './fixtures/hub';
+import { hasEmoji, hubView, ideaViews } from './fixtures/hub';
 
 function setup(over: Partial<HubView> = {}) {
   const onNext = vi.fn();
   const onOpen = vi.fn();
   const onRestart = vi.fn();
+  const onCloseIdea = vi.fn();
   const view = hubView(over);
-  const utils = render(<Hub view={view} onNext={onNext} onOpen={onOpen} onRestart={onRestart} />);
-  return { onNext, onOpen, onRestart, view, ...utils };
+  const utils = render(<Hub view={view} onNext={onNext} onOpen={onOpen} onRestart={onRestart} onCloseIdea={onCloseIdea} />);
+  return { onNext, onOpen, onRestart, onCloseIdea, view, ...utils };
 }
+
+describe('after a decision', () => {
+  const moved = (c: HTMLElement) => c.querySelector<HTMLElement>('.bar__moved');
+
+  it('shows the idea it unlocked on a card that can be closed', async () => {
+    const [idea] = ideaViews();
+    const { onCloseIdea } = setup({ newIdea: idea! });
+    const card = within(screen.getByRole('status'));
+    expect(card.getByText(/new idea unlocked/i)).toBeInTheDocument();
+    expect(card.getByText(`No. ${idea!.number} of 14`)).toBeInTheDocument();
+    expect(card.getByRole('heading', { name: idea!.title })).toBeInTheDocument();
+    expect(card.getByText(idea!.text)).toBeInTheDocument();
+    await userEvent.click(card.getByRole('button', { name: 'Close' }));
+    expect(onCloseIdea).toHaveBeenCalledTimes(1);
+  });
+
+  it('picks out how much trust moved', () => {
+    const lost = setup({ publicTrust: 66, trustChange: -6 });
+    expect(screen.getByText('−6')).toBeInTheDocument();
+    expect(moved(lost.container)!.style.width).toBe('6%');
+    expect(moved(lost.container)).toHaveClass('bar__moved--bad');
+    expect(lost.container.querySelector<HTMLElement>('.bar__fill')!.style.width).toBe('66%');
+    lost.unmount();
+    const gained = setup({ publicTrust: 75, trustChange: 3 });
+    expect(screen.getByText('+3')).toBeInTheDocument();
+    expect(gained.container.querySelector<HTMLElement>('.bar__fill')!.style.width).toBe('72%');
+  });
+
+  it('shows neither when nothing changed', () => {
+    const { container } = setup();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(moved(container)).toBeNull();
+  });
+});
 
 describe('Hub stats', () => {
   it('shows public trust, budget, year and ideas', () => {

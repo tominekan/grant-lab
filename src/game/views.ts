@@ -21,6 +21,10 @@ export interface HubView {
   year: number;
   totalYears: number;
   publicTrust: number;
+  /** What the choice just made did to public trust (0 if nothing). */
+  trustChange: number;
+  /** The idea that choice unlocked. */
+  newIdea: IdeaCardView | null;
   budget: number;
   /** Forecast cost of the current scheme for one year, for the split budget bar. */
   schemeYearlyCost: number;
@@ -79,22 +83,6 @@ export interface StatChange {
   /** e.g. "−4k", "+3", "0". Empty when there is nothing to compare with. */
   delta: string;
   tone: 'good' | 'bad' | 'neutral';
-  /** Draws a 0–100 bar under the row, with the part that changed picked out. */
-  bar?: { before: number; after: number };
-}
-
-export interface OutcomeView {
-  year: number;
-  totalYears: number;
-  choiceLabel: string;
-  /** The Daily Ledger, next morning. */
-  headline: string;
-  changes: StatChange[];
-  explanation?: string;
-  idea: IdeaCardView | null;
-  ideasTotal: number;
-  /** The next screen is the results: the final year is over, or public trust hit 0. */
-  lastScreen: boolean;
 }
 
 export interface ReviewedProposalView {

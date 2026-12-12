@@ -4,10 +4,9 @@ import { readFileSync } from 'node:fs';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BarChart, LineChart } from '../../src/components/charts';
-import { Outcome } from '../../src/screens/Outcome';
 import { Results } from '../../src/screens/Results';
 import { Scenario } from '../../src/screens/Scenario';
-import { ideaCardView, outcomeView, resultsView, scenarioView } from './fixtures/story';
+import { ideaCardView, resultsView, scenarioView } from './fixtures/story';
 
 const LONG = 'Supercalifragilisticexpialidocious'.repeat(8);
 
@@ -131,50 +130,6 @@ describe('charts edge cases', () => {
   it('decorative text inside the chart is covered by the single img label', () => {
     render(<LineChart spec={line([0.2, 0.8])} />);
     expect(screen.getAllByRole('img')).toHaveLength(1);
-  });
-});
-
-describe('Outcome edge cases', () => {
-  it('renders with 0 changes', () => {
-    const { container } = render(<Outcome view={outcomeView({ changes: [] })} onNext={vi.fn()} />);
-    expect(container.querySelectorAll('.changes__row')).toHaveLength(0);
-    expect(h1s()).toHaveLength(1);
-  });
-
-  it('renders with 6 changes, including duplicate labels', () => {
-    const changes = Array.from({ length: 6 }, (_, i) => ({
-      label: i < 2 ? 'Budget' : `Stat ${i}`,
-      detail: `${i} → ${i + 1}`,
-      delta: `+${i}`,
-      tone: 'good' as const,
-    }));
-    const { container } = render(<Outcome view={outcomeView({ changes })} onNext={vi.fn()} />);
-    expect(container.querySelectorAll('.changes__row')).toHaveLength(6);
-  });
-
-  it('with no idea on the last screen, shows See results and no idea card', () => {
-    const { container } = render(<Outcome view={outcomeView({ idea: null, lastScreen: true })} onNext={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /see results/i })).toBeInTheDocument();
-    expect(screen.queryByText(/new idea unlocked/i)).toBeNull();
-    expect(container.querySelector('.outcome__idea')).toBeNull();
-  });
-
-  it('handles very long headline and notes', () => {
-    render(
-      <Outcome
-        view={outcomeView({
-          headline: LONG + 'x',
-          changes: [{ label: 'L', detail: LONG + 'y', note: LONG + 'z', delta: '+1', tone: 'good' }],
-        })}
-        onNext={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(LONG + 'x')).toBeInTheDocument();
-  });
-
-  it('has a decorative-free, logically ordered heading structure', () => {
-    render(<Outcome view={outcomeView()} onNext={vi.fn()} />);
-    expect(h1s()).toHaveLength(1);
   });
 });
 

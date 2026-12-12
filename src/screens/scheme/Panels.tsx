@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, type LineKind, type Port, type Scheme } from '../../sim/types';
 import { applyEdit, connectTargets, lineHasSize, type EditAction } from '../../game/schemeEditor';
+import { CloseIcon } from '../../components/Icons';
 import { usePanelFocus } from './focusTrap';
 import { KIND_LABEL, KIND_ORDER, PORT_LABEL, SIZE_LABEL, SIZE_ORDER, blockLabels } from './labels';
 
@@ -15,9 +16,7 @@ function PanelHead({ title, sub, onClose }: { title: string; sub?: string; onClo
         {sub && <span className="se-panel__sub">{sub}</span>}
       </div>
       <button type="button" className="se-panel__close" aria-label="Close" title="Close" onClick={onClose}>
-        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
-          <path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
+        <CloseIcon />
       </button>
     </div>
   );

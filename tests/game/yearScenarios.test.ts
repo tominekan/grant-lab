@@ -3,7 +3,7 @@ import { IDEAS, type IdeaId } from '../../src/content/ideas';
 import { STORY_SCENARIOS, storyScenarioFor } from '../../src/content/scenarios';
 import { YEAR_SCENARIOS } from '../../src/content/yearScenarios';
 import { changeScheme } from '../../src/game/schemeChanges';
-import { hubView, outcomeView, scenarioView, yearReviewView } from '../../src/game/selectors';
+import { hubView, scenarioView, yearReviewView } from '../../src/game/selectors';
 import { reducer, type GameState } from '../../src/game/state';
 import { schemeConfig } from '../../src/sim/config';
 import { DEFAULT_SCHEME, line, reviewer } from '../../src/sim/scheme';
@@ -63,12 +63,11 @@ describe('every year brings a scenario', () => {
 });
 
 describe('scenario content', () => {
-  it('each has unique ids, two choices and two outcomes, and teaches an idea from its answer', () => {
+  it('each has unique ids, two choices, and teaches an idea from its answer', () => {
     const ids = STORY_SCENARIOS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of YEAR_SCENARIOS) {
       expect(s.choices).toHaveLength(2);
-      expect(s.outcomes).toHaveLength(2);
       expect(s.ideas[s.answers]).not.toBeNull();
       expect(s.ideas[s.answers === 0 ? 1 : 0]).toBeNull();
     }
@@ -111,14 +110,12 @@ describe('what the choices do', () => {
     const s = at('donor');
     expect(scenarioView(s).choices[0].costLabel).toBe('+$6k');
     const a = reducer(s, { type: 'choose', choice: 0 });
-    expect(a.lastOutcome!.choiceCost).toBe(-6000);
     expect(a.budget).toBe(s.budget + 6000);
     expect(a.scheme.reviewers.every((r) => r.type === 'relevantExperts')).toBe(true);
-    expect(outcomeView(a).changes[1]).toMatchObject({ label: 'Budget', delta: '+$6k' });
   });
 
   it('a budget cut lands over the next two years, and the reviews say where it came from', () => {
-    let g = run(at('budgetCut'), { type: 'choose', choice: 1 }, { type: 'continue' });
+    let g = run(at('budgetCut'), { type: 'choose', choice: 1 });
     const before = g.budget;
     g = reducer(g, { type: 'next' });
     const y = g.lastYear!;
@@ -129,7 +126,7 @@ describe('what the choices do', () => {
   });
 
   it('delayed trust is shown with the next reviews as coming from earlier choices', () => {
-    let g = run(at('splitPanel'), { type: 'choose', choice: 1 }, { type: 'continue' });
+    let g = run(at('splitPanel'), { type: 'choose', choice: 1 });
     const hubTrust = g.publicTrust;
     g = reducer(g, { type: 'next' });
     const trust = yearReviewView(g).stats[2]!;
@@ -140,16 +137,6 @@ describe('what the choices do', () => {
   it('the community choice brings in more applicants from outside the elite schools', () => {
     const a = reducer(at('localKnowledge'), { type: 'choose', choice: 0 });
     expect(a.world.nonEliteMultiplier).toEqual({ value: 1.15, fromYear: a.world.year, untilYear: a.world.year + 1 });
-  });
-});
-
-describe('the outcome page', () => {
-  it('never tells the player what trust will do later', () => {
-    for (const s of STORY_SCENARIOS.filter((s) => !s.trigger))
-      for (const choice of [0, 1] as const) {
-        const view = outcomeView(reducer(at(s.id), { type: 'choose', choice }));
-        expect(view.changes.every((c) => c.note === undefined)).toBe(true);
-      }
   });
 });
 

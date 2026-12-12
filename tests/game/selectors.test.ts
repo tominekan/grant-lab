@@ -4,7 +4,6 @@ import { schemeConfig } from '../../src/sim/config';
 import {
   hubView,
   ideaViews,
-  outcomeView,
   resultsView,
   scenarioView,
 } from '../../src/game/selectors';
@@ -25,6 +24,17 @@ describe('hubView', () => {
     expect(v.reviewerBlocks).toBe(g.scheme.reviewers.length);
     expect(v.ideasFound).toBe(g.ideasUnlocked.length);
     expect(v.ideasTotal).toBe(Object.keys(IDEAS).length);
+    expect(v.trustChange).toBe(0);
+    expect(v.newIdea).toBeNull();
+  });
+
+  it('after a choice, shows the trust it moved and any idea it unlocked', () => {
+    const a = hubView(reducer(atExpose(), { type: 'choose', choice: 0 }));
+    expect(a.trustChange).toBe(-2);
+    expect(a.newIdea).toMatchObject({ id: 'prestigeNotExpertise', unlocked: true });
+    const b = hubView(reducer(atExpose(), { type: 'choose', choice: 1 }));
+    expect(b.trustChange).toBe(0);
+    expect(b.newIdea).toBeNull();
   });
 
 });
@@ -61,31 +71,6 @@ describe('scenarioView', () => {
     expect(v.choices[0].disabled).toBe(true);
     expect(v.choices[0].disabledReason).toBeTruthy();
     expect(v.choices[1].disabled).toBe(false);
-  });
-});
-
-describe('outcomeView', () => {
-  it('shows the headline, the choice and the idea it unlocked', () => {
-    const a = outcomeView(reducer(atExpose(), { type: 'choose', choice: 0 }));
-    expect(a.choiceLabel).toBe('Redesign the process');
-    expect(a.headline).toMatch(/too narrow/);
-    expect(a.idea?.id).toBe('prestigeNotExpertise');
-    expect(a.idea?.unlocked).toBe(true);
-    expect(a.ideasTotal).toBe(Object.keys(IDEAS).length);
-    expect(a.changes.map((c) => c.label)).toEqual(['Public trust', 'Budget']);
-    const { trustBefore, trustAfter } = reducer(atExpose(), { type: 'choose', choice: 0 }).lastOutcome!;
-    expect(a.changes[0]!.bar).toEqual({ before: trustBefore, after: trustAfter });
-
-    const b = outcomeView(reducer(atExpose(), { type: 'choose', choice: 1 }));
-    expect(b.idea).toBeNull();
-    // Free, so there is no budget row.
-    expect(b.changes.map((c) => c.label)).toEqual(['Public trust']);
-  });
-
-  it('leads to the results when trust hit 0', () => {
-    const out = reducer({ ...atExpose(), publicTrust: 0 }, { type: 'choose', choice: 1 });
-    expect(outcomeView(out).lastScreen).toBe(true);
-    expect(outcomeView(reducer(atExpose(), { type: 'choose', choice: 1 })).lastScreen).toBe(false);
   });
 });
 

@@ -174,7 +174,7 @@ describe('Elite-schools exposé with the starting scheme (many seeds)', () => {
       for (const g0 of reached) {
         if (!g0) continue;
         let g = reducer(g0, { type: 'choose', choice });
-        if (g.screen !== 'outcome') continue;
+        if (g.screen !== 'hub') continue;
         const from = g.world.history.length;
         for (let i = 0; i < 60 && g.screen !== 'results' && g.world.history.length < from + 3; i++) g = step(g);
         for (const r of g.world.history.slice(from)) {

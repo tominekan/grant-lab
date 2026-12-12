@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HubView } from '../game/views';
-import { formatMoney } from '../components/format';
+import { formatDelta, formatMoney } from '../components/format';
+import { IdeaCard } from '../components/IdeaCard';
 import { NextButton } from '../components/NextButton';
 import { ArrowRight, BookIcon, HelpIcon } from '../components/Icons';
 import '../styles/hub.css';
@@ -86,17 +87,20 @@ export function Hub({
   onNext,
   onOpen,
   onRestart,
+  onCloseIdea,
 }: {
   view: HubView;
   onNext: () => void;
   onOpen: (screen: Target) => void;
   onRestart: () => void;
+  onCloseIdea: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
 
   const restartRef = useRef<HTMLButtonElement>(null);
 
   const trust = Math.round(Math.max(0, Math.min(100, Number.isFinite(view.publicTrust) ? view.publicTrust : 0)));
+  const moved = view.trustChange;
   const budget = view.budget;
   const cost = Math.max(0, view.schemeYearlyCost);
   const left = budget - cost;
@@ -133,7 +137,12 @@ export function Hub({
 
           <div className="meter-block meter-block--strong">
             <div className="meter-block__row">
-              <span className="meter-block__name">Public trust</span>
+              <span className="meter-block__name">
+                Public trust
+                {moved !== 0 && (
+                  <span className={`meter-block__delta meter-block__delta--${moved > 0 ? 'good' : 'bad'}`}>{formatDelta(moved)}</span>
+                )}
+              </span>
               <span className="big-num">
                 {trust}
                 <span className="big-num__of"> / 100</span>
@@ -148,7 +157,10 @@ export function Hub({
               aria-valuenow={trust}
               aria-valuetext={`${trust} out of 100`}
             >
-              <div className="bar__fill" style={{ width: `${trust}%` }} />
+              <div className="bar__fill" style={{ width: `${Math.min(trust, trust - moved)}%` }} />
+              {moved !== 0 && (
+                <div className={`bar__moved bar__moved--${moved > 0 ? 'good' : 'bad'}`} style={{ width: `${Math.abs(moved)}%` }} />
+              )}
             </div>
           </div>
 
@@ -168,6 +180,11 @@ export function Hub({
               <div className="bar__fill bar__fill--navy" style={{ width: `${leftPct}%` }} />
             </div>
           </div>
+          {view.newIdea && (
+            <div className="hub-idea" role="status">
+              <IdeaCard idea={view.newIdea} total={view.ideasTotal} variant="unlocked" onClose={onCloseIdea} />
+            </div>
+          )}
         </section>
 
         <section className="hub-right">

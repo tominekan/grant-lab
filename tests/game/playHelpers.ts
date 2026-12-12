@@ -20,7 +20,7 @@ export const respond = (id: string): 0 | 1 => STORY_SCENARIOS.find((s) => s.id =
 export const dodge = (id: string): 0 | 1 => (respond(id) === 0 ? 1 : 0);
 
 /**
- * Play one step: hub -> next, review -> continue, scenario -> choose, outcome -> continue.
+ * Play one step: hub -> next, review -> continue, scenario -> choose (back to the hub).
  * `pick` chooses 0 (A) or 1 (B) from the scenario id. If a choice is refused (unchanged state),
  * the other one is tried.
  */
@@ -34,7 +34,6 @@ export function step(s: GameState, pick: (id: string) => 0 | 1 = () => 0): GameS
       if (first !== s && first.screen !== 'scenario') return first;
       return reducer(s, { type: 'choose', choice: want === 0 ? 1 : 0 });
     }
-    case 'outcome':
     case 'review':
       return reducer(s, { type: 'continue' });
     default:

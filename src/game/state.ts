@@ -14,15 +14,14 @@ export type Screen =
   | 'howTo'
   | 'ideas'
   | 'scenario'
-  | 'outcome'
   | 'review'
   | 'results';
 
 const SCREENS: Screen[] = [
-  'title', 'hub', 'scheme', 'howTo', 'ideas', 'scenario', 'outcome', 'review', 'results',
+  'title', 'hub', 'scheme', 'howTo', 'ideas', 'scenario', 'review', 'results',
 ];
 
-/** Screens `goTo` may open: the ones that need no scenario or outcome data behind them. */
+/** Screens `goTo` may open: the ones that need no scenario or review data behind them. */
 const NAVIGABLE: Screen[] = ['title', 'hub', 'scheme', 'howTo', 'ideas'];
 
 /** The current year is `world.year`. Money is in whole dollars. */
@@ -46,7 +45,7 @@ export interface GameState {
   current: CurrentScenario | null;
   /** The year that just ran, for the review screen. */
   lastYear: LastYear | null;
-  /** The last choice made, for the outcome screen. */
+  /** What the last choice did. Cleared once the player leaves the hub. */
   lastOutcome: LastOutcome | null;
   ended: 'won' | 'lost' | null;
   /** How many story scenarios the player has dodged (chosen the option that doesn't respond). */
@@ -85,6 +84,8 @@ export type Action =
   | { type: 'next' }
   | { type: 'choose'; choice: 0 | 1 }
   | { type: 'continue' }
+  /** Close the new-idea card on the hub. */
+  | { type: 'dismissIdea' }
   | { type: 'restart' };
 
 export function reducer(state: GameState, action: Action): GameState {
@@ -92,7 +93,7 @@ export function reducer(state: GameState, action: Action): GameState {
     case 'start':
       return { ...state, started: true, screen: 'hub' };
     case 'goTo':
-      return NAVIGABLE.includes(action.screen) ? { ...state, screen: action.screen } : state;
+      return NAVIGABLE.includes(action.screen) ? { ...state, screen: action.screen, lastOutcome: null } : state;
     case 'saveScheme': {
       if (!validateScheme(action.scheme).ok) return state;
       return {
@@ -108,6 +109,8 @@ export function reducer(state: GameState, action: Action): GameState {
       return chooseOption(state, action.choice);
     case 'continue':
       return continueYear(state);
+    case 'dismissIdea':
+      return state.lastOutcome ? { ...state, lastOutcome: { ...state.lastOutcome, idea: null } } : state;
     case 'restart':
       // A different seed each time, but derived from this one so the reducer stays pure.
       return newGame(Math.imul(state.seed, 1664525) + 1013904223 >>> 0);
@@ -148,7 +151,6 @@ function looksLikeGameState(x: unknown): x is GameState {
     Array.isArray(scheme.lines) &&
     isNum(scheme.grantSlots) &&
     (x.screen !== 'scenario' || isObject(x.current)) &&
-    (x.screen !== 'outcome' || isObject(x.lastOutcome)) &&
     ((x.screen !== 'review' && x.screen !== 'scenario') || isObject(x.lastYear))
   );
 }

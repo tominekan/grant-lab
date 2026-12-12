@@ -5,6 +5,8 @@ export function hubView(overrides: Partial<HubView> = {}): HubView {
     year: 3,
     totalYears: 10,
     publicTrust: 72,
+    trustChange: 0,
+    newIdea: null,
     budget: 14000,
     schemeYearlyCost: 8000,
     ideasFound: 5,

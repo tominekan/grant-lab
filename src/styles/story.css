@@ -1,4 +1,4 @@
-/* Story screens: Scenario, Outcome, Results, and the hand-drawn charts. */
+/* Story screens: Scenario, Results, and the hand-drawn charts. */
 
 /* ---------- Full-page scene ---------- */
 .scene {
@@ -94,7 +94,6 @@
 .choice__label,
 .choice__desc,
 .choice__reason,
-.outcome__choice,
 .changes__label,
 .changes__detail,
 .results__headline,
@@ -323,16 +322,7 @@
   outline-offset: 4px;
 }
 
-/* ---------- Outcome ---------- */
-.outcome__choice {
-  font-size: 34px;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
-}
-/* Room for the tilted card and its shadow. */
-.outcome__idea {
-  margin: 14px 8px 8px 0;
-}
+
 .changes {
   background: var(--white);
   border: 1px solid var(--ink);
@@ -373,22 +363,6 @@
 .changes__delta--neutral {
   color: var(--muted);
 }
-.changes__bar {
-  grid-column: 1 / -1;
-  display: flex;
-  height: 12px;
-  background: var(--rule);
-}
-.changes__bar > span {
-  background: var(--ink);
-}
-.changes__bar > .changes__moved--good {
-  background: var(--navy);
-}
-.changes__bar > .changes__moved--bad {
-  background: var(--orange);
-}
-
 /* ---------- Results ---------- */
 .results {
   min-height: 100vh;
@@ -648,12 +622,6 @@
   }
   .choice__label {
     font-size: 21px;
-  }
-  .outcome__choice {
-    font-size: 28px;
-  }
-  .idea-card--unlocked {
-    transform: rotate(0.5deg);
   }
   .scene__footer .next-button {
     width: 100%;

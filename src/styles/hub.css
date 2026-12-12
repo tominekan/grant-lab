@@ -156,6 +156,7 @@
   color: var(--orange);
 }
 .bar {
+  display: flex;
   height: 12px;
   background: var(--rule);
 }
@@ -165,6 +166,37 @@
 }
 .bar__fill--navy {
   background: var(--navy);
+}
+.bar__moved--good {
+  background: var(--navy);
+}
+.bar__moved--bad {
+  background: var(--orange);
+}
+.meter-block__delta {
+  margin-left: 10px;
+}
+.meter-block__delta--good {
+  color: var(--navy);
+}
+.meter-block__delta--bad {
+  color: var(--orange);
+}
+/* The idea a choice just unlocked slides in once the hub has settled. */
+.hub-idea {
+  margin: 16px 8px 8px 0;
+  animation: idea-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.35s both;
+}
+@keyframes idea-in {
+  from {
+    transform: translateY(40px) rotate(-3deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-idea {
+    animation: none;
+  }
 }
 .bar--over {
   background: var(--orange);

@@ -76,10 +76,10 @@ describe('reducer purity', () => {
 });
 
 describe('year flow', () => {
-  it('a year goes hub → reviews → news → outcome → hub', () => {
+  it('a year goes hub → reviews → news → hub', () => {
     const seen = [startGame(1)];
-    for (let i = 0; i < 4; i++) seen.push(step(seen.at(-1)!));
-    expect(seen.map((g) => g.screen)).toEqual(['hub', 'review', 'scenario', 'outcome', 'hub']);
+    for (let i = 0; i < 3; i++) seen.push(step(seen.at(-1)!));
+    expect(seen.map((g) => g.screen)).toEqual(['hub', 'review', 'scenario', 'hub']);
     expect(seen.at(-1)!.world.year).toBe(2);
   });
 
@@ -113,9 +113,9 @@ describe('year flow', () => {
     expect(reducer(hub, { type: 'choose', choice: 0 })).toEqual(hub);
     const title = newGame(1);
     expect(reducer(title, { type: 'next' })).toEqual(title);
-    const out = playToEnd(startGame(1), undefined, 3);
-    expect(out.screen).toBe('outcome');
-    expect(reducer(out, { type: 'next' })).toEqual(out);
+    const news = playToEnd(startGame(1), undefined, 2);
+    expect(news.screen).toBe('scenario');
+    expect(reducer(news, { type: 'next' })).toEqual(news);
   });
 
   it('choose is ignored when the option costs more than the budget', () => {
@@ -124,17 +124,25 @@ describe('year flow', () => {
     const poor: GameState = { ...s, budget: 1000 };
     expect(reducer(poor, { type: 'choose', choice: 0 })).toEqual(poor);
     // B is free, so it still works.
-    expect(reducer(poor, { type: 'choose', choice: 1 }).screen).toBe('outcome');
+    expect(reducer(poor, { type: 'choose', choice: 1 }).screen).toBe('hub');
   });
 
-  it('after choosing, the scenario is cleared and lastOutcome records it', () => {
+  it('after choosing, the hub knows what changed and the idea it unlocked', () => {
     const s = playToScenario(startGame(1), 'eliteExpose')!;
     const after = reducer(s, { type: 'choose', choice: 0 });
-    expect(after.screen).toBe('outcome');
+    expect(after.screen).toBe('hub');
     expect(after.current).toBeNull();
-    expect(after.lastOutcome?.year).toBe(s.lastYear!.year);
-    expect(after.lastOutcome?.choice).toBe(0);
+    expect(after.lastOutcome).toEqual({ trustBefore: s.publicTrust, trustAfter: s.publicTrust - 2, idea: 'prestigeNotExpertise' });
     expect(after.ideasUnlocked).toContain('prestigeNotExpertise');
+  });
+
+  it('closing the idea card keeps the idea and the trust change; leaving the hub clears both', () => {
+    const after = reducer(playToScenario(startGame(1), 'eliteExpose')!, { type: 'choose', choice: 0 });
+    const closed = reducer(after, { type: 'dismissIdea' });
+    expect(closed.lastOutcome).toEqual({ ...after.lastOutcome, idea: null });
+    expect(closed.ideasUnlocked).toEqual(after.ideasUnlocked);
+    expect(reducer(after, { type: 'goTo', screen: 'scheme' }).lastOutcome).toBeNull();
+    expect(reducer(after, { type: 'next' }).lastOutcome).toBeNull();
   });
 
 });
@@ -153,25 +161,23 @@ describe('endings', () => {
     expect(reducer(end, { type: 'next' })).toEqual(end);
   });
 
-  it('trust at 0 ends the game as lost on continue', () => {
+  it('a choice at trust 0 ends the game as lost', () => {
     const s = playToScenario(startGame(1), 'eliteExpose')!;
     const doomed: GameState = { ...s, publicTrust: 0 };
-    const out = reducer(doomed, { type: 'choose', choice: 1 });
-    expect(out.publicTrust).toBeLessThanOrEqual(0);
-    const end = reducer(out, { type: 'continue' });
+    const end = reducer(doomed, { type: 'choose', choice: 1 });
+    expect(end.publicTrust).toBeLessThanOrEqual(0);
     expect(end.ended).toBe('lost');
     expect(end.screen).toBe('results');
   });
 
-  it('past the final year, continue wins', () => {
-    const g = startGame(1);
+  it('the choice after the final year’s reviews wins', () => {
+    const g = playToScenario(startGame(1), 'eliteExpose')!;
     const late: GameState = {
       ...g,
-      screen: 'outcome',
       world: { ...g.world, year: schemeConfig.game.totalYears + 1 },
       publicTrust: 50,
     };
-    const end = reducer(late, { type: 'continue' });
+    const end = reducer(late, { type: 'choose', choice: 1 });
     expect(end.ended).toBe('won');
     expect(end.screen).toBe('results');
   });

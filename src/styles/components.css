@@ -68,6 +68,23 @@
   text-transform: uppercase;
   font-weight: 600;
 }
+.idea-card__number {
+  margin-left: auto;
+}
+.idea-card__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px -8px -6px 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+.idea-card__close:focus-visible {
+  outline-color: var(--white);
+}
 .idea-card--collection .idea-card__bar {
   background: var(--ink);
   font-size: 10px;

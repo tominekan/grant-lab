@@ -26,18 +26,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([2, -5]), later([1, 3], [2, 2])],
     ideas: [null, 'pipelinePromise'],
     effects: [[], [{ kind: 'income', delta: -3_000, years: 2 }]],
-    outcomes: [
-      {
-        headline: 'Fund vows basic research “always pays off”; committee backs down',
-        explanation:
-          'Nobody has shown that basic research always pays off later. It worked today, but someone will check your record against the promise.',
-      },
-      {
-        headline: 'Fund admits research doesn’t always pay off, takes a cut',
-        explanation:
-          'Some research pays off, much does not, and nobody can tell in advance which. You get $3k less a year for two years, and people have a reason to believe your next answer.',
-      },
-    ],
   },
   {
     id: 'donor',
@@ -55,18 +43,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, -3], [2, -3]), later([1, 2])],
     ideas: [null, 'prestigeNotExpertise'],
     effects: [[{ kind: 'scheme', change: 'expertsOnly' }], []],
-    outcomes: [
-      {
-        headline: 'Fund takes $6k gift, hands judging to five universities',
-        explanation:
-          'Reviewers from the same few schools share the same blind spots, so fewer people can now challenge a weak idea or spot a strong one.',
-      },
-      {
-        headline: 'Fund turns down $6k: “Prestige isn’t expertise”',
-        explanation:
-          'Where a reviewer works is not the same as what they know. Saying so cost you a gift and earned you some respect.',
-      },
-    ],
   },
   {
     id: 'splitPanel',
@@ -84,18 +60,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, 4]), later([1, -6])],
     ideas: ['disagreementNotFailure', null],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Fund publishes reviewers’ split on sleep study, with both sides’ evidence',
-        explanation:
-          'Some readers wanted a clear answer. What they got was a look at how scientists test each other’s claims.',
-      },
-      {
-        headline: 'Fund: reviewers “fully agree” on sleep study',
-        explanation:
-          'The minutes say otherwise, and minutes have a way of getting out. Then the story will be about what else you have smoothed over.',
-      },
-    ],
   },
   {
     id: 'tieBreaker',
@@ -113,18 +77,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, -4]), later([1, 3])],
     ideas: [null, 'fairLottery'],
     effects: [[], [{ kind: 'scheme', change: 'lotteryFinalPick' }]],
-    outcomes: [
-      {
-        headline: 'Fund insists its scores are precise to a hundredth of a point',
-        explanation:
-          'Under oath, your reviewers will have to say how sure they are that 0.71 beats 0.70. The honest answer is: not very.',
-      },
-      {
-        headline: 'Fund will draw lots among proposals that clear its quality bar',
-        explanation:
-          'The draw also spreads grants beyond the people reviewers already favour. Your quality bar matters more now: it decides who gets a ticket.',
-      },
-    ],
   },
   {
     id: 'falseAlarm',
@@ -142,16 +94,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, 3], [2, 1]), later([1, -4])],
     ideas: ['valuesInScience', null],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Fund: “We would rather raise a false alarm than miss a real danger”',
-      },
-      {
-        headline: 'Fund says sweetener scare was “purely a matter of data”',
-        explanation:
-          'The data did not set the bar. People did, and critics will point that out.',
-      },
-    ],
   },
   {
     id: 'dualUse',
@@ -169,18 +111,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, 4]), later([1, -5], [2, -2])],
     ideas: ['freedomWithResponsibility', null],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Fund pauses virus paper, adds risk check to every grant',
-        explanation:
-          'The scientists grumbled. The public noticed that you took the risk seriously.',
-      },
-      {
-        headline: 'Fund on virus study: “Not our job to police science”',
-        explanation:
-          'A funder that saw a danger coming and chose not to look will be asked why every time the work is mentioned.',
-      },
-    ],
   },
   {
     id: 'changeMind',
@@ -198,18 +128,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, 3]), later([1, -3])],
     ideas: ['whatWouldChangeMind', null],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Fund head: “If our grants keep going to the same five schools, we’ll change how we choose”',
-        explanation:
-          'Naming the evidence, and publishing the numbers, turns “trust us” into something people can check.',
-      },
-      {
-        headline: 'Fund head: “Our experts know best”',
-        explanation:
-          'Some listeners liked the confidence. Others heard that nothing could ever show the fund it was wrong.',
-      },
-    ],
   },
   {
     id: 'honestBroker',
@@ -227,18 +145,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, -5]), later([1, 3])],
     ideas: [null, 'honestBroker'],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Fund: “The science demands the fertiliser ban”',
-        explanation:
-          'Half the country cheered. The other half now sees the fund as one side of a political fight, and will doubt your next finding.',
-      },
-      {
-        headline: 'Fund sets out three ways to clean the water, and what each would cost',
-        explanation:
-          'Science can say what each option would do. It can’t say which costs are worth paying. That is for the public to decide.',
-      },
-    ],
   },
   {
     id: 'localKnowledge',
@@ -256,18 +162,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, 4]), later([1, -4])],
     ideas: ['takingOnlyUseful', null],
     effects: [[{ kind: 'applicants', nonElite: 1.15, years: 2 }], []],
-    outcomes: [
-      {
-        headline: 'Fund names fishers as partners, gives town a say in next study',
-        explanation:
-          'It cost time and money. It also reached people who never thought the fund was for them, so expect more applications from outside the elite schools.',
-      },
-      {
-        headline: 'Fund thanks fishers “for their help”',
-        explanation:
-          'A thank-you doesn’t change who chose what to study or who gets the credit. The town noticed.',
-      },
-    ],
   },
   {
     id: 'publicVote',
@@ -285,18 +179,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, -4]), later([1, 4])],
     ideas: [null, 'voiceWithoutVote'],
     effects: [[], [{ kind: 'scheme', change: 'publicVote' }]],
-    outcomes: [
-      {
-        headline: 'Fund thanks citizens’ panel, changes nothing',
-        explanation:
-          'Being asked and then ignored is worse than not being asked. Panel members will tell their neighbours.',
-      },
-      {
-        headline: 'Citizens get a vote on which grants the fund makes',
-        explanation:
-          'The panel’s scores now count before the final pick. Watch what happens to quality and diversity next year.',
-      },
-    ],
   },
   {
     id: 'sharedStandards',
@@ -314,18 +196,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, 3], [2, 1]), later([1, -4])],
     ideas: ['sharedStandards', null],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Fund and its critics agree on a test, and publish the results together',
-        explanation:
-          'Agreeing on the rules first turned a shouting match into an inquiry, and some critics into allies.',
-      },
-      {
-        headline: 'Fund dismisses critics as “not real scientists”',
-        explanation:
-          'Brushing off criticism because of who makes it tells everyone that the fund can’t be questioned. The claim is still unanswered.',
-      },
-    ],
   },
   {
     id: 'consensus',
@@ -343,18 +213,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, -4]), later([1, 3])],
     ideas: [null, 'consensusNotOnlySignal'],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Microplastics rules set without fund’s research',
-        explanation:
-          'The decision got made anyway, with less of the evidence on the table.',
-      },
-      {
-        headline: 'Fund reports what scientists know and don’t know about microplastics',
-        explanation:
-          'What scientists are testing, and what would settle it, helps people decide now.',
-      },
-    ],
   },
   {
     id: 'auditError',
@@ -372,18 +230,6 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, -5]), later([1, 3], [2, 3])],
     ideas: [null, 'trustByResponding'],
     effects: [[], []],
-    outcomes: [
-      {
-        headline: 'Fund says its review “ran smoothly” this year',
-        explanation:
-          'They still don’t know. But audits get read, and staff talk.',
-      },
-      {
-        headline: 'Fund admits scoring error, funds the three it wrongly turned down',
-        explanation:
-          'It cost you something now. It also gives people a reason to believe you when you say things went right.',
-      },
-    ],
   },
   {
     id: 'flatNo',
@@ -401,17 +247,5 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     trustLater: [later([1, 3], [2, 1]), later([1, -4])],
     ideas: ['feedbackBeatsFlatNo', null],
     effects: [[{ kind: 'applicants', nonElite: 1.1, years: 2 }], []],
-    outcomes: [
-      {
-        headline: 'Fund starts telling applicants why they were turned down',
-        explanation:
-          'Comments help most outside the elite schools, where there may be no colleague down the hall who knows how to win a grant. Expect more of those applicants next year.',
-      },
-      {
-        headline: 'Fund: “We are unable to comment on individual applications”',
-        explanation:
-          'People who never learn why they lost start to guess, and the guesses are rarely kind.',
-      },
-    ],
   },
 ];

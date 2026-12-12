@@ -11,7 +11,6 @@ import type { GameState } from './state';
 import type {
   HubView,
   IdeaCardView,
-  OutcomeView,
   ResultsView,
   ReviewedProposalView,
   ScenarioView,
@@ -33,10 +32,13 @@ export const ideaViews = (state: GameState): IdeaCardView[] =>
   (Object.keys(IDEAS) as (keyof typeof IDEAS)[]).map((id) => ideaView(id, state.ideasUnlocked.includes(id)));
 
 export function hubView(state: GameState): HubView {
+  const last = state.lastOutcome;
   return {
     year: state.world.year,
     totalYears,
     publicTrust: state.publicTrust,
+    trustChange: last ? last.trustAfter - last.trustBefore : 0,
+    newIdea: last?.idea ? ideaView(last.idea, true) : null,
     budget: state.budget,
     schemeYearlyCost: state.schemeCost,
     ideasFound: state.ideasUnlocked.length,
@@ -91,34 +93,13 @@ function budgetChange(before: number, after: number, notes: (string | false)[] =
   };
 }
 
-function trustChange(before: number, after: number, note: string | false = false): StatChange {
+function trustChange(before: number, after: number, note: string | false): StatChange {
   return {
     label: 'Public trust',
     detail: `${before} → ${after}`,
     ...(note ? { note } : {}),
     delta: formatDelta(after - before),
     tone: tone(after - before),
-  };
-}
-
-export function outcomeView(state: GameState): OutcomeView {
-  const o = state.lastOutcome;
-  if (!o) throw new Error('outcomeView called before any choice was made');
-  const story = storyScenarioById(o.scenario.id)!;
-  const text = story.outcomes[o.choice];
-  return {
-    year: o.year,
-    totalYears,
-    choiceLabel: story.choices[o.choice].label,
-    headline: text.headline,
-    changes: [
-      { ...trustChange(o.trustBefore, o.trustAfter), bar: { before: o.trustBefore, after: o.trustAfter } },
-      ...(o.choiceCost === 0 ? [] : [budgetChange(o.budgetBefore, o.budgetAfter)]),
-    ],
-    explanation: text.explanation,
-    idea: o.idea ? ideaView(o.idea, true) : null,
-    ideasTotal: Object.keys(IDEAS).length,
-    lastScreen: state.publicTrust <= 0 || o.year >= totalYears,
   };
 }
 

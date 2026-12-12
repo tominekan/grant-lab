@@ -11,13 +11,6 @@ import { YEAR_SCENARIOS } from './yearScenarios';
 
 const E = schemeConfig.story.eliteExpose;
 
-export interface OutcomeText {
-  /** The Daily Ledger, next morning. */
-  headline: string;
-  /** Teaches the idea without lecturing. Left out when the idea card already says it. */
-  explanation?: string;
-}
-
 export interface ChoiceText {
   label: string;
   description: string;
@@ -29,7 +22,6 @@ export interface ScenarioText {
   dek: string;
   prompt: string;
   choices: [ChoiceText, ChoiceText];
-  outcomes: [OutcomeText, OutcomeText];
 }
 
 /** What a choice does besides money, trust and ideas. Income and applicant changes start next year. */
@@ -117,18 +109,6 @@ export const STORY_SCENARIOS: StoryScenario[] = [
     ideas: ['prestigeNotExpertise', null],
     answers: 0,
     effects: [[{ kind: 'scheme', change: 'swapInUnderrepresented' }], []],
-    outcomes: [
-      {
-        headline: 'Foundation admits its panel was too narrow, brings in outside reviewers',
-        explanation:
-          'Admitting it costs a little trust now. But a funder that changes when it is criticized, and says why, gives people a good reason to trust it. Your new reviewers start next year.',
-      },
-      {
-        headline: 'Fund declines to comment on elite-school grants',
-        explanation:
-          'The news moves on, but nothing about who reviews or who gets funded has changed. The same pattern will show up again, and people will remember that you did not answer.',
-      },
-    ],
   },
   ...YEAR_SCENARIOS,
 ];

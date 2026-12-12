@@ -19,10 +19,10 @@ Implications for the build:
 
 ## Design decisions (settled — don't undo these without asking)
 
-- **Layout: Retro Bowl-style hub.** A home screen shows the stats and menu buttons, with a large **Next** button in the bottom-right corner. Scenarios and outcomes take over the whole page. Edit Scheme and How to Play open as separate pages with a Back to hub button.
+- **Layout: Retro Bowl-style hub.** A home screen shows the stats and menu buttons, with a large **Next** button in the bottom-right corner. Reviews and scenarios take over the whole page. Edit Scheme and How to Play open as separate pages with a Back to hub button.
 - **Visual style: "research journal" made to feel like a game.** Serif headlines, thin double lines, offset block shadows. Not cartoony, not dark mode.
 - **No author names or citations in the game.** It teaches ideas in plain language. The mapping from ideas to readings (below) is for the developer and the professor only.
-- **Stats shown to the player:** public trust (0–100) and budget left. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only in the Edit Scheme forecast and in outcomes.
+- **Stats shown to the player:** public trust (0–100) and budget left. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only in the Edit Scheme forecast and on the reviews page.
 - **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars. **Budget left** is the money in hand minus the current scheme's yearly cost, shown as "$7k / $17k", so it matches the forecast's "Budget left after this year".
 - **Each scenario has exactly two choices.** For example: redesign the process, or say nothing.
 - **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it opens a forecast dialog that shows each stat now vs. after the change, plus budget left. The dialog has two buttons: Keep editing, and Confirm and return to hub. There is no extra text below the forecast table.
@@ -38,12 +38,12 @@ The order is settled: **edit the scheme → the reviews run → a news event →
 2. **Hub**: public trust, budget left, and three tiles: Edit Scheme (large), Idea Collection, How to Play. **Next** runs the year.
 3. **Reviews** (full page, `src/screens/YearReview.tsx`): the year's proposals flow through the player's scheme as dots (orange for the elite schools, navy for everyone else; Skip, and no motion with reduced-motion). Then the reveal: how many of the year's excellent proposals were funded (true quality ≥ `schemeConfig.review.excellent`), the funded list and the best missed ones with made-up titles (`src/content/proposals.ts`), a dot in the same colors for the school (no text; the key is under the diagram) and the reason each was missed (never read, scored below the bar, not picked, no grant left), plus Quality, Diversity, public trust and budget.
 4. **Scenario** (full page, every year): a newspaper clipping (fictional paper: "The Daily Ledger"), then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
-5. **Outcome** (full page): laid out like the scenario it answers. On the left, the next-morning headline on a Daily Ledger clipping. On the right, the choice, what it means, the change to public trust as a bar (and budget, if the choice moved money), and often a **New idea unlocked** card. No stamp and no prediction of later trust (both removed on purpose). **Next** returns to the hub.
+5. **Back on the hub** (there is no outcome page, removed on purpose): the public trust bar picks out what the choice changed, and a **New idea unlocked** card slides in under the stats if it unlocked one. The card stays until it is closed or the player leaves the hub. Nothing predicts later trust. In the final year the choice leads straight to the results, which list the idea.
 6. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the ideas found.
 
-Reviews are paid for, and the year's income arrives, before the news breaks, so a choice can only cost what is really left. `world.year` moves on as soon as the reviews have run; the year on the scenario and outcome screens is `lastYear.year`.
+Reviews are paid for, and the year's income arrives, before the news breaks, so a choice can only cost what is really left. `world.year` moves on as soon as the reviews have run; the year on the review and scenario screens is `lastYear.year`.
 
-**Keep text short (settled).** The UI was trimmed on purpose. No decorative labels (volume numbers, kickers, stamps), no text that repeats a button or heading, no teasers. A scenario prompt gives only context the two choices don't, and never gives the idea away. An outcome explanation is one to three sentences, or none (and then no choice heading either) when the idea card already says it. The Newsroom and Reviewers pages, the grants-funded count and the last-year summary were removed; don't bring them back without asking.
+**Keep text short (settled).** The UI was trimmed on purpose. No decorative labels (volume numbers, kickers, stamps), no text that repeats a button or heading, no teasers. A scenario prompt gives only context the two choices don't, and never gives the idea away. The Newsroom and Reviewers pages, the grants-funded count and the last-year summary were removed; don't bring them back without asking.
 
 The foundation's name in the mockups is "The Open Science Fund" (a placeholder).
 
@@ -228,14 +228,14 @@ The design canvas (Claude Design) is at https://claude.ai/artifact/MShRf3c3gLtEy
 - `HSchemeForecast.dc.html`: the same screen with the dialog open
 - `HHow.dc.html`: How to Play
 - `HEvent.dc.html`: scenario
-- `HResult.dc.html`: outcome
+- `HResult.dc.html`: outcome (a page the game no longer has)
 
 The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) are earlier explorations. Use them only for reference. For example, the Research Journal flow has the final-results screen in this style (ignore its mission-select screen).
 
 ## Tech stack (settled)
 
 - **Vite + React + TypeScript**, a static site deployed to **Netlify** (`netlify.toml`: build `npm run build`, publish `dist`).
-- **No router.** Screens are a state machine (`screen` in state): title → hub → review → scenario → outcome → … → results. Edit Scheme and How to Play are hub sub-screens.
+- **No router.** Screens are a state machine (`screen` in state): title → hub → review → scenario → hub → … → results. Edit Scheme and How to Play are hub sub-screens.
 - **The game logic is pure TS with no React**, in `src/sim/` (simulation) and `src/game/` (reducer, state). React only renders state and dispatches actions through `useReducer`.
 - **Seeded random numbers** (`src/sim/rng.ts`) so runs replay exactly. The Edit Scheme forecast simulates "now" and "after" with the same seed.
 - **Content as typed data:** `src/content/scenarios.ts` and `src/content/ideas.ts`.
