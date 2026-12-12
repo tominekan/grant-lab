@@ -29,7 +29,6 @@
   gap: 10px 22px;
   padding: 12px 32px;
   border-bottom: 1px solid var(--ink);
-  box-shadow: 0 3px 0 var(--white), 0 4px 0 var(--ink);
 }
 .se-header__title {
   font-size: 28px;

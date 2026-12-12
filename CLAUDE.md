@@ -229,7 +229,7 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
   - accent navy #1e3a8a (highlight tint #eff3fb)
   - accent orange #c2410c (warnings, "idea unlocked", the Next button's shadow)
 - **Motifs:**
-  - double rule under headers: a 1px line, a 3px gap, then a 1px line
+  - double rule under headers: a 1px line, a 3px gap, then a 1px line (not on Edit Scheme, where the board hides half of it: one line only)
   - hard offset shadows, e.g. `5px 5px 0 #111827` or `5px 5px 0 #c2410c`
   - slightly rotated stamps and newspaper clippings
   - dashed lines for advisory or lottery links
