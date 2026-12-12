@@ -91,21 +91,27 @@ export function linesInPickOrder(lines: Line[], from: string, port: Port): Line[
     .sort((a, b) => PICK_ORDER.indexOf(a.kind) - PICK_ORDER.indexOf(b.kind));
 }
 
-function selectForLine(line: Line, available: Proposal[], node: ReviewerNode | undefined, rng: Rng): Proposal[] {
-  const k = Math.max(0, line.k);
+/** The most proposals a line can take. The player picks a size; this is the only place it becomes a number. */
+export function lineLimit(line: Line, grantSlots: number): number {
+  if (line.kind === 'everyone' || line.kind === 'tryAgain') return Infinity;
+  if (line.to === FUNDED_ID) return grantSlots;
+  const { pool, shortlist } = schemeConfig.lineSizes;
+  return line.from === POOL_ID ? pool[line.size] : shortlist[line.size] * grantSlots;
+}
+
+function selectForLine(line: Line, limit: number, available: Proposal[], node: ReviewerNode | undefined, rng: Rng): Proposal[] {
   switch (line.kind) {
     case 'everyone':
+    case 'tryAgain':
       return available.slice();
     case 'best':
       return available
         .slice()
         .sort((a, b) => (b.panelScore ?? -1) - (a.panelScore ?? -1))
-        .slice(0, k);
+        .slice(0, limit);
     case 'lottery':
       // Out of Reviewed, only proposals over the bar get a ticket. Elsewhere everyone does.
-      return sample(node && line.port === 'reviewed' ? available.filter((p) => p.panelScore! >= node.bar) : available, k, rng);
-    case 'tryAgain':
-      return line.take === 'random' ? sample(available, k, rng) : available.slice();
+      return sample(node && line.port === 'reviewed' ? available.filter((p) => p.panelScore! >= node.bar) : available, limit, rng);
   }
 }
 
@@ -176,7 +182,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   const dispatch = (fromId: string, port: Port, proposals: Proposal[]) => {
     let unclaimed = proposals;
     for (const line of linesFrom(fromId, port)) {
-      const taken = selectForLine(line, unclaimed, nodes.get(fromId), rng);
+      const taken = selectForLine(line, lineLimit(line, scheme.grantSlots), unclaimed, nodes.get(fromId), rng);
       flow[line.id] = { total: taken.length, elite: taken.filter((p) => p.elite).length };
       const takenIds = new Set(taken.map((p) => p.id));
       unclaimed = unclaimed.filter((p) => !takenIds.has(p.id));

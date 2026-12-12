@@ -11,11 +11,9 @@ import {
   removeReviewer,
   setBar,
   setGrantSlots,
-  setLineK,
   setLineKind,
-  setTryAgainTake,
+  setLineSize,
   setReviewerType,
-  stepLineK,
   type EditResult,
 } from '../../src/game/schemeEditor';
 import { schemeConfig } from '../../src/sim/config';
@@ -71,9 +69,9 @@ function twoBlocks(): Scheme {
 const TWO_COLUMNS: Scheme = {
   reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
   lines: [
-    line(POOL_ID, 'out', 'r1', 'lottery', 60),
-    line('r1', 'reviewed', 'r2', 'best', 25),
-    line('r2', 'reviewed', FUNDED_ID, 'best', 8),
+    line(POOL_ID, 'out', 'r1', 'lottery', 'some'),
+    line('r1', 'reviewed', 'r2', 'best', 'some'),
+    line('r2', 'reviewed', FUNDED_ID, 'best'),
   ],
   grantSlots: 8,
 };
@@ -249,23 +247,21 @@ describe('connect', () => {
     expect(lineById(s, id)).toMatchObject({ from: POOL_ID, port: 'out', to: 'r1', kind: 'everyone' });
   });
 
-  it('defaults a line back to the pool to Try again next year, for everyone', () => {
+  it('defaults a line back to the pool to Try again next year', () => {
     const [s, id] = okId(connect(twoBlocks(), { from: 'r2', port: 'turnedDown', to: POOL_ID }));
-    expect(lineById(s, id)).toMatchObject({ kind: 'tryAgain', take: 'all' });
+    expect(lineById(s, id)).toMatchObject({ kind: 'tryAgain' });
   });
 
-  it('gives k-based lines the default k and clamps a requested k', () => {
+  it('gives a new line the size Some unless told otherwise', () => {
     const base = ok(addReviewer(EMPTY, 'generalScientists', 1));
     const [a, id1] = okId(connect(base, { from: POOL_ID, port: 'out', to: 'r1', kind: 'lottery' }));
-    expect(lineById(a, id1).k).toBe(E.defaultK);
-    const [b, id2] = okId(connect(base, { from: POOL_ID, port: 'out', to: 'r1', kind: 'lottery', k: 10_000 }));
-    expect(lineById(b, id2).k).toBe(E.kMax);
-    const [c, id3] = okId(connect(base, { from: POOL_ID, port: 'out', to: 'r1', kind: 'lottery', k: 0 }));
-    expect(lineById(c, id3).k).toBe(E.kMin);
+    expect(lineById(a, id1).size).toBe('some');
+    const [b, id2] = okId(connect(base, { from: POOL_ID, port: 'out', to: 'r1', kind: 'lottery', size: 'many' }));
+    expect(lineById(b, id2).size).toBe('many');
   });
 
   it('allows a Lottery straight from the pool to Funded', () => {
-    const s = ok(connect(EMPTY, { from: POOL_ID, port: 'out', to: FUNDED_ID, kind: 'lottery', k: 8 }));
+    const s = ok(connect(EMPTY, { from: POOL_ID, port: 'out', to: FUNDED_ID, kind: 'lottery' }));
     expect(validateScheme(s).ok).toBe(true);
   });
 
@@ -317,14 +313,14 @@ describe('disconnect', () => {
 describe('setLineKind', () => {
   const firstLine = (s: Scheme, from: string, port: Port): Line => s.lines.find((l) => l.from === from && l.port === port)!;
 
-  it('switches between Best, Lottery and Everyone, keeping k', () => {
+  it('switches between Best, Lottery and Everyone, keeping the size', () => {
     let s = twoBlocks();
     const id = firstLine(s, 'r1', 'reviewed').id;
     s = ok(setLineKind(s, id, 'best'));
-    s = ok(setLineK(s, id, 25));
+    s = ok(setLineSize(s, id, 'many'));
     for (const kind of ['lottery', 'everyone', 'best'] as const) {
       s = ok(setLineKind(s, id, kind));
-      expect(lineById(s, id)).toMatchObject({ kind, k: 25 });
+      expect(lineById(s, id)).toMatchObject({ kind, size: 'many' });
     }
   });
 
@@ -344,58 +340,35 @@ describe('setLineKind', () => {
   });
 });
 
-describe('k controls', () => {
-  function topLine(): [Scheme, string] {
-    const s = twoBlocks();
-    const id = s.lines.find((l) => l.from === 'r1')!.id;
-    return [ok(setLineKind(s, id, 'best')), id];
-  }
-
-  it('sets k and clamps it to the allowed range', () => {
-    const [s, id] = topLine();
-    expect(lineById(ok(setLineK(s, id, 30)), id).k).toBe(30);
-    expect(lineById(ok(setLineK(s, id, 999)), id).k).toBe(E.kMax);
-    expect(lineById(ok(setLineK(s, id, -4)), id).k).toBe(E.kMin);
-    expect(lineById(ok(setLineK(s, id, 12.6)), id).k).toBe(13);
+describe('setLineSize', () => {
+  it('sizes Best and Lottery lines between reviewers, and the lottery out of the pool', () => {
+    let s = twoBlocks();
+    const [pool, middle] = s.lines.map((l) => l.id);
+    s = ok(setLineKind(s, pool!, 'lottery'));
+    for (const kind of ['best', 'lottery'] as const) {
+      s = ok(setLineKind(s, middle!, kind));
+      for (const size of ['few', 'some', 'many'] as const) {
+        expect(lineById(ok(setLineSize(s, middle!, size)), middle!).size).toBe(size);
+        expect(lineById(ok(applyEdit(s, { type: 'setLineSize', lineId: pool!, size })), pool!).size).toBe(size);
+      }
+    }
   });
 
-  it('−/+ steps by kStep and stops at the limits', () => {
-    let [s, id] = topLine();
-    s = ok(setLineK(s, id, 10));
-    s = ok(stepLineK(s, id, 1));
-    expect(lineById(s, id).k).toBe(10 + E.kStep);
-    s = ok(stepLineK(s, id, -1000));
-    expect(lineById(s, id).k).toBe(E.kMin);
-    s = ok(stepLineK(s, id, 1000));
-    expect(lineById(s, id).k).toBe(E.kMax);
+  it('refuses a size on a line into Funded, which fills the grant slots', () => {
+    const s = twoBlocks();
+    const id = s.lines[2]!.id;
+    for (const kind of ['best', 'lottery'] as const) fails(setLineSize(ok(setLineKind(s, id, kind)), id, 'few'), /grant slots/);
   });
 
-  it('refuses k on an Everyone line and on a Try-again line that sends everyone', () => {
+  it('refuses a size on Everyone and Try again lines', () => {
     const s = twoBlocks();
-    fails(setLineK(s, s.lines[0].id, 5), /everyone/i);
+    fails(setLineSize(s, s.lines[0]!.id, 'few'), /everyone/i);
     const [t, id] = okId(connect(s, { from: 'r2', port: 'turnedDown', to: POOL_ID }));
-    fails(setLineK(t, id, 5));
-    const u = ok(setTryAgainTake(t, id, 'random'));
-    expect(lineById(ok(setLineK(u, id, 5)), id).k).toBe(5);
+    fails(setLineSize(t, id, 'few'), /everyone/i);
   });
 
   it('reports an unknown line', () => {
-    fails(setLineK(twoBlocks(), 'nope', 3));
-    fails(stepLineK(twoBlocks(), 'nope', 1));
-  });
-});
-
-describe('setTryAgainTake', () => {
-  it('switches a Try-again line between everyone and a random number', () => {
-    const [s, id] = okId(connect(twoBlocks(), { from: 'r2', port: 'turnedDown', to: POOL_ID }));
-    const t = ok(setTryAgainTake(s, id, 'random'));
-    expect(lineById(t, id)).toMatchObject({ take: 'random', k: E.defaultK });
-    expect(lineById(ok(setTryAgainTake(t, id, 'all')), id).take).toBe('all');
-  });
-
-  it('only applies to Try-again lines', () => {
-    const s = twoBlocks();
-    fails(setTryAgainTake(s, s.lines[0].id, 'random'));
+    fails(setLineSize(twoBlocks(), 'nope', 'few'));
   });
 });
 
@@ -464,7 +437,7 @@ describe('applyEdit', () => {
   it('routes each action to the matching edit', () => {
     let s = ok(applyEdit(EMPTY, { type: 'addReviewer', reviewerType: 'generalScientists', column: 1 }));
     s = ok(applyEdit(s, { type: 'connect', from: POOL_ID, port: 'out', to: 'r1' }));
-    s = ok(applyEdit(s, { type: 'connect', from: 'r1', port: 'reviewed', to: FUNDED_ID, kind: 'best', k: 8 }));
+    s = ok(applyEdit(s, { type: 'connect', from: 'r1', port: 'reviewed', to: FUNDED_ID, kind: 'best' }));
     s = ok(applyEdit(s, { type: 'setGrantSlots', n: 8 }));
     s = ok(applyEdit(s, { type: 'setBar', id: 'r1', value: 0.7 }));
     expect(validateScheme(s).ok).toBe(true);
@@ -481,11 +454,11 @@ describe('end to end', () => {
     let s = EMPTY;
     s = ok(addReviewer(s, 'generalPopulation', 1));
     s = ok(addReviewer(s, 'underrepRelevantExperts', 2));
-    s = ok(connect(s, { from: POOL_ID, port: 'out', to: 'r1', kind: 'lottery', k: 150 }));
-    s = ok(connect(s, { from: 'r1', port: 'reviewed', to: 'r2', kind: 'best', k: 20 }));
+    s = ok(connect(s, { from: POOL_ID, port: 'out', to: 'r1', kind: 'lottery', size: 'many' }));
+    s = ok(connect(s, { from: 'r1', port: 'reviewed', to: 'r2', kind: 'best' }));
     s = ok(connect(s, { from: 'r2', port: 'reviewed', to: FUNDED_ID }));
     s = ok(connect(s, { from: 'r2', port: 'turnedDown', to: POOL_ID }));
-    s = ok(connect(s, { from: 'r1', port: 'turnedDown', to: 'r2', kind: 'lottery', k: 5 }));
+    s = ok(connect(s, { from: 'r1', port: 'turnedDown', to: 'r2', kind: 'lottery', size: 'few' }));
     expect(validateScheme(s)).toEqual({ ok: true, errors: [] });
     const rng = makeRng(1);
     const r = runYear(s, generateProposals(rng), rng);

@@ -18,19 +18,19 @@ function PipelineIllustration() {
           <b className="title-art__tag title-art__tag--navy">(a)</b>Applications
         </div>
         <span className="title-art__line" />
-        <i className="title-art__label">random, k = 60</i>
+        <i className="title-art__label">lottery</i>
         <span className="title-art__line" />
         <div className="title-art__box">
           <b className="title-art__tag title-art__tag--orange">(b)</b>Experts
         </div>
         <span className="title-art__line" />
-        <i className="title-art__label">top, k = 20</i>
+        <i className="title-art__label">best</i>
         <span className="title-art__line" />
         <div className="title-art__box title-art__box--hot">
           <b className="title-art__tag title-art__tag--orange">(c)</b>Outside experts
         </div>
         <span className="title-art__line title-art__line--dashed" />
-        <i className="title-art__label">lottery, k = 8</i>
+        <i className="title-art__label">lottery</i>
         <span className="title-art__line title-art__line--dashed" />
         <div className="title-art__funded">Funded</div>
       </div>

@@ -10,17 +10,17 @@ export function schemeWorld(over: Partial<WorldState> = {}): WorldState {
 }
 
 /**
- * Two-stage scheme the editor tests are written against: pool -> General Scientists (lottery 60)
- * -> Relevant Experts (best 25) -> Funded (best 8). Not the game's starting scheme, which is a
+ * Two-stage scheme the editor tests are written against: pool -> General Scientists (Lottery, Some)
+ * -> Relevant Experts (Best, Some) -> Funded (Best). Not the game's starting scheme, which is a
  * single block; this one exercises more of the board.
  */
 export function defaultScheme(): Scheme {
   return {
     reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
     lines: [
-      line(POOL_ID, 'out', 'r1', 'lottery', 60),
-      line('r1', 'reviewed', 'r2', 'best', 25),
-      line('r2', 'reviewed', FUNDED_ID, 'best', 8),
+      line(POOL_ID, 'out', 'r1', 'lottery', 'some'),
+      line('r1', 'reviewed', 'r2', 'best', 'some'),
+      line('r2', 'reviewed', FUNDED_ID, 'best'),
     ],
     grantSlots: 8,
   };
@@ -31,15 +31,15 @@ export function noLinesScheme(): Scheme {
   return { ...defaultScheme(), lines: [] };
 }
 
-/** Fan-out: r1 Reviewed sends its best 5 to r2 and everyone else to Funded. Pool feeds r1. */
+/** Fan-out: r1 Reviewed sends its best few to r2 and everyone else to Funded. Pool feeds r1. */
 export function fanOutScheme(): Scheme {
   return {
     reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
     lines: [
-      line(POOL_ID, 'out', 'r1', 'lottery', 60),
-      line('r1', 'reviewed', 'r2', 'best', 5),
+      line(POOL_ID, 'out', 'r1', 'lottery', 'some'),
+      line('r1', 'reviewed', 'r2', 'best', 'few'),
       line('r1', 'reviewed', FUNDED_ID, 'everyone'),
-      line('r2', 'reviewed', FUNDED_ID, 'best', 8),
+      line('r2', 'reviewed', FUNDED_ID, 'best'),
     ],
     grantSlots: 8,
   };
@@ -49,7 +49,7 @@ export function fanOutScheme(): Scheme {
 export function warningScheme(): Scheme {
   return {
     reviewers: [reviewer('r1', 'generalScientists', 1)],
-    lines: [line(POOL_ID, 'out', 'r1', 'lottery', 60), line('r1', 'turnedDown', FUNDED_ID, 'best', 8)],
+    lines: [line(POOL_ID, 'out', 'r1', 'lottery', 'some'), line('r1', 'turnedDown', FUNDED_ID, 'best')],
     grantSlots: 8,
   };
 }
@@ -62,28 +62,22 @@ export function wideScheme(): Scheme {
   return {
     reviewers,
     lines: [
-      line(POOL_ID, 'out', 'r1', 'lottery', 30),
-      line(POOL_ID, 'out', 'r2', 'lottery', 30),
-      line('r1', 'reviewed', 'r3', 'best', 10),
-      line('r2', 'reviewed', 'r4', 'best', 10),
-      line('r3', 'reviewed', 'r5', 'best', 8),
-      line('r4', 'reviewed', 'r6', 'best', 8),
-      line('r5', 'reviewed', 'r7', 'best', 6),
-      line('r6', 'reviewed', 'r7', 'best', 6),
-      line('r7', 'reviewed', 'r8', 'best', 8),
-      line('r8', 'reviewed', 'r9', 'best', 4),
-      line('r8', 'reviewed', 'r10', 'best', 4),
-      line('r9', 'reviewed', FUNDED_ID, 'best', 4),
-      line('r10', 'reviewed', FUNDED_ID, 'best', 4),
+      line(POOL_ID, 'out', 'r1', 'lottery', 'few'),
+      line(POOL_ID, 'out', 'r2', 'lottery', 'few'),
+      line('r1', 'reviewed', 'r3', 'best', 'few'),
+      line('r2', 'reviewed', 'r4', 'best', 'few'),
+      line('r3', 'reviewed', 'r5', 'best', 'few'),
+      line('r4', 'reviewed', 'r6', 'best', 'few'),
+      line('r5', 'reviewed', 'r7', 'best', 'few'),
+      line('r6', 'reviewed', 'r7', 'best', 'few'),
+      line('r7', 'reviewed', 'r8', 'best', 'few'),
+      line('r8', 'reviewed', 'r9', 'best', 'few'),
+      line('r8', 'reviewed', 'r10', 'best', 'few'),
+      line('r9', 'reviewed', FUNDED_ID, 'best'),
+      line('r10', 'reviewed', FUNDED_ID, 'best'),
     ],
     grantSlots: 8,
   };
-}
-
-/** Default scheme but with the r1 -> r2 line given this k, and slots set. */
-export function withLineK(k: number, slots = 8): Scheme {
-  const s = defaultScheme();
-  return { ...s, grantSlots: slots, lines: s.lines.map((l) => (l.from === 'r1' && l.to === 'r2' ? { ...l, k } : l)) };
 }
 
 /** Default scheme plus a Try-again line (Turned down -> pool, everyone). */
@@ -91,6 +85,6 @@ export function resubmitScheme(): Scheme {
   const s = defaultScheme();
   return {
     ...s,
-    lines: [...s.lines, line('r2', 'turnedDown', POOL_ID, 'tryAgain', 0, { take: 'all' })],
+    lines: [...s.lines, line('r2', 'turnedDown', POOL_ID, 'tryAgain')],
   };
 }

@@ -51,7 +51,7 @@ Don't add up fixed stat scores. Each year, run a small simulation: generate prop
 ### Editor vs. simulation, and the data format
 The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme()` (on Save) and `forecast()` / `runYear()` only read it. Neither side knows about the other. A `Scheme` is plain JSON (`src/sim/types.ts`):
 - `reviewers: ReviewerNode[]`. Each node has `id`, `type` (one of the five block types), `column` (used only for layout) and `bar` (the quality bar, 0–1). Its stats come from `type` via config, not from the node.
-- `lines: Line[]`. Each line has `id`, `from` and `to` (a reviewer id, or the fixed ids `'pool'` and `'funded'`), `port` (`'out'` for the pool, otherwise `'reviewed' | 'turnedDown'`), `kind` (`'best' | 'lottery' | 'everyone' | 'tryAgain'`), `k`, and `take` (`'all' | 'random'`, used only by Try-again lines). Array order is the order lines were drawn.
+- `lines: Line[]`. Each line has `id`, `from` and `to` (a reviewer id, or the fixed ids `'pool'` and `'funded'`), `port` (`'out'` for the pool, otherwise `'reviewed' | 'turnedDown'`), `kind` (`'best' | 'lottery' | 'everyone' | 'tryAgain'`) and `size` (`'few' | 'some' | 'many'`, ignored unless `lineHasSize(line)`). Array order is the order lines were drawn.
 - `grantSlots: number`.
 - Application pool and Funded are never stored as nodes.
 
@@ -97,7 +97,7 @@ The "Underrepresented" blocks are as accurate (Q) as their mainstream counterpar
 Because `panelScore` averages every block's score, mixing mainstream and underrepresented reviewers on the same proposals cancels part of the bias, lowers noise, and averages out two independent blind spots. Two blocks of the same type only average away noise. Don't hard-code a bonus. Result: a mixed panel wins on Quality, but it can't beat Underrepresented Relevant Experts alone on Diversity (the Diversity ratios cap at 1).
 
 ### The editor is deliberately small (settled)
-It was cut down so a new player can learn it in about a minute. Don't bring back the removed controls (four ports, two cut-offs, Second-chance, separate Random and Lottery, a claim-order field) or hide them behind an "Advanced" toggle without asking.
+It was cut down so a new player can learn it in about a minute. Don't bring back the removed controls (four ports, two cut-offs, Second-chance, separate Random and Lottery, a claim-order field, typing in how many a line takes) or hide them behind an "Advanced" toggle without asking.
 
 ### Outputs of a reviewer block
 Every reviewer block has two outputs and one slider, the **quality bar** (default 0.6). A high bar misses good work; a low one lets weak work through (idea 01).
@@ -108,11 +108,13 @@ Sorting has NO cost, time or quality of its own. A block whose Reviewed output h
 
 ### Lines (connections)
 Lines have NO stats of their own: no cost, no time, no quality. There are four types:
-- **Best** (k): the k highest `panelScore`s. It trusts the upstream block's judgment completely, so it magnifies both that block's accuracy and its bias.
-- **Lottery** (k): a uniform random draw. From Reviewed, only proposals over the bar get a ticket. From the pool or Turned down, everyone does. It doesn't add the upstream block's bias.
+- **Best**: the highest `panelScore`s. It trusts the upstream block's judgment completely, so it magnifies both that block's accuracy and its bias.
+- **Lottery**: a uniform random draw. From Reviewed, only proposals over the bar get a ticket. From the pool or Turned down, everyone does. It doesn't add the upstream block's bias.
 - **Everyone**: no limit.
 - **Try again next year**: see the subsection below.
-- If k is larger than the number available, the line takes all of them.
+- **Sizes, not numbers.** Players should think about the trade-off, not count proposals. A Best or Lottery line is **Few, Some (default) or Many**, and its settings say in one sentence what that size trades (`lineNote` in `src/screens/scheme/labels.ts`). `lineLimit()` in `simulate.ts` is the only place a size becomes a number, from `schemeConfig.lineSizes`: out of the pool, 25 / 50 / 100 applications read; between reviewers, 2× / 4× / 8× the grant slots.
+- **A Best or Lottery line into Funded has no size**: it fills `grantSlots`. The slots on the Funded block are the only count the player sets.
+- If a line's size is more than what's available, it takes all of them.
 - From the Application pool only Lottery and Everyone are allowed (nothing has been scored yet).
 
 ### Multiple lines in and out of a box
@@ -129,7 +131,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are four t
 - **Cost ($):** the sum over blocks of cost per proposal × proposals reviewed. Saving is blocked if it exceeds budget left.
 - **Time (weeks):** the longest path from Application pool to Funded (parallel branches take the max).
 - **Quality (1–10):** how close the funded set comes to the best possible: 1 = no better than the pool average, 10 = the true best N.
-- **Diversity (1–10):** how representative the funded set is of the applicant pool, by non-elite share and novelty. 10 = as varied as the people who applied. Random selection lands near 10; biased Top-k pipelines land lower.
+- **Diversity (1–10):** how representative the funded set is of the applicant pool, by non-elite share and novelty. 10 = as varied as the people who applied. Random selection lands near 10; biased Best pipelines land lower.
 - **Money** is stored in whole dollars and shown as "$32k". **Budget:** $12k start, $10k a year. That affords a tenable scheme or a smart triage scheme; strong schemes (Q ≥ 8) take saving up.
 
 ### Forecast dialog
@@ -144,7 +146,7 @@ Scenarios are the main driver. Delayed effects land when the next year starts; t
 
 ### Edit Scheme UI
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
-- Clicking a line opens its settings: type, how many (−/+), and for Try again, who goes back (everyone turned down, or a random number).
+- Clicking a line opens its settings: type, and Few / Some / Many with its trade-off (Best and Lottery lines that don't end at Funded).
 - Clicking a block opens its settings: type, column, the quality bar slider, and the tooltip for the "Underrepresented" blocks.
 
 ### Resubmissions and limbo
@@ -153,7 +155,7 @@ Scenarios are the main driver. Delayed effects land when the next year starts; t
 
 **Line type: Try again next year**
 - Can only start from a reviewer block's **Turned down** output, and only go to the **Application pool**.
-- Takes everyone turned down, or a random number of them.
+- Takes everyone turned down that no other line took.
 - **Drawing:** a curved arrow back to the pool, dashed navy (#1e3a8a).
 - **Cost:** no money or time this year. These proposals cost money again next year when reviewers score them again.
 
@@ -207,7 +209,7 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
 
 ### The exposé (triggered)
 
-**"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: Relevant Experts read a lottery of 50, best 8 funded, ~$8k/yr) is narrow on purpose, about 62% elite, so the story breaks in most games; a player who already diversified never sees it.
+**"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: Relevant Experts read a "Some" lottery (50), the best fill the 8 grants, ~$8k/yr) is narrow on purpose, about 62% elite, so the story breaks in most games; a player who already diversified never sees it.
 - **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin (elite share falls to ~43%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
 - **B. Say nothing** ($0): trust holds now, then −4 and −6 over the next two years as the pattern repeats.
 

@@ -48,7 +48,7 @@ describe('validateScheme', () => {
   });
 
   it('rejects Best straight from the unscored pool', () => {
-    const s: Scheme = { reviewers: [], lines: [line(POOL_ID, 'out', FUNDED_ID, 'best', 8)], grantSlots: 8 };
+    const s: Scheme = { reviewers: [], lines: [line(POOL_ID, 'out', FUNDED_ID, 'best')], grantSlots: 8 };
     expect(validateScheme(s).ok).toBe(false);
   });
 
@@ -65,7 +65,7 @@ describe('validateScheme', () => {
       lines: [
         line(POOL_ID, 'out', 'r1', 'everyone'),
         line('r1', 'reviewed', 'r2', 'everyone'),
-        line('r2', 'reviewed', FUNDED_ID, 'best', 8),
+        line('r2', 'reviewed', FUNDED_ID, 'best'),
       ],
       grantSlots: 8,
     };

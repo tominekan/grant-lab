@@ -2,7 +2,7 @@
 /**
  * Backspace or Delete removes the selected block or line (test-first). Contract:
  *  - handled on window, so it works wherever focus is (the open panel, the page body).
- *  - never while typing in a text-like input (the k box), and never while a dialog (Forecast) is open.
+ *  - never while a dialog (Forecast) is open.
  *  - removal goes through applyEdit (removeReviewer / disconnect), so a block's lines go with it.
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -87,13 +87,12 @@ describe('deleting with the keyboard', () => {
     expect(group('Relevant Experts')).toBeInTheDocument();
   });
 
-  it('leaves Backspace alone while typing in the k box', async () => {
+  it('still deletes when focus is on a line size', async () => {
     const user = setup();
     await user.click(lineBtn(GS_TO_RE)!);
-    const k = screen.getByRole('spinbutton', { name: 'How many' });
-    await user.click(k);
+    await user.click(screen.getByRole('radio', { name: 'Few' }));
     await user.keyboard('{Backspace}');
-    expect(lineBtn(GS_TO_RE)).toBeInTheDocument();
+    expect(lineBtn(GS_TO_RE)).toBeNull();
   });
 
   it('still deletes when focus is on a quality bar slider', async () => {

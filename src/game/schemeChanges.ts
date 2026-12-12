@@ -1,5 +1,4 @@
 /** Changes a scenario choice makes to the player's scheme. Pure; each returns a valid scheme. */
-import { schemeConfig } from '../sim/config';
 import { FUNDED_ID, type Scheme } from '../sim/types';
 import { addReviewer, connect, maxColumn } from './schemeEditor';
 
@@ -21,7 +20,7 @@ const expertsOnly = (scheme: Scheme): Scheme => ({
   reviewers: scheme.reviewers.map((r) => ({ ...r, type: 'relevantExperts' })),
 });
 
-/** Every Best line into Funded becomes a Lottery of the same size. */
+/** Every Best line into Funded becomes a Lottery. */
 const lotteryFinalPick = (scheme: Scheme): Scheme => ({
   ...scheme,
   lines: scheme.lines.map((l) => (l.to === FUNDED_ID && l.kind === 'best' ? { ...l, kind: 'lottery' } : l)),
@@ -29,21 +28,18 @@ const lotteryFinalPick = (scheme: Scheme): Scheme => ({
 
 /**
  * Members of the public score a shortlist before the final pick: a General Population block in a new
- * last column takes what used to go to Funded (twice as many, so its scores can change the outcome),
- * and its best `grantSlots` are funded.
+ * last column takes what used to go to Funded, as a "Many" shortlist so its scores can change the outcome, and its
+ * best are funded.
  */
 function publicVote(scheme: Scheme): Scheme {
   const added = addReviewer(scheme, 'generalPopulation', maxColumn(scheme) + 1);
   if (!added.ok) return scheme;
   const id = added.id!;
-  const { kMax } = schemeConfig.editor;
   const redirected: Scheme = {
     ...added.scheme,
-    lines: added.scheme.lines.map((l) =>
-      l.to === FUNDED_ID ? { ...l, to: id, k: l.kind === 'everyone' ? l.k : Math.min(kMax, l.k * 2) } : l,
-    ),
+    lines: added.scheme.lines.map((l) => (l.to === FUNDED_ID ? { ...l, to: id, size: 'many' } : l)),
   };
-  const done = connect(redirected, { from: id, port: 'reviewed', to: FUNDED_ID, kind: 'best', k: scheme.grantSlots });
+  const done = connect(redirected, { from: id, port: 'reviewed', to: FUNDED_ID, kind: 'best' });
   return done.ok ? done.scheme : scheme;
 }
 

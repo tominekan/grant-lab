@@ -20,6 +20,6 @@ export function series(...types: ReviewerType[]): Scheme {
   const reviewers = types.map((t, i) => reviewer(`r${i + 1}`, t, i + 1));
   const lines = [line(POOL_ID, 'out', 'r1', 'everyone')];
   for (let i = 1; i < reviewers.length; i++) lines.push(line(`r${i}`, 'reviewed', `r${i + 1}`, 'everyone'));
-  lines.push(line(`r${reviewers.length}`, 'reviewed', FUNDED_ID, 'best', 8));
+  lines.push(line(`r${reviewers.length}`, 'reviewed', FUNDED_ID, 'best'));
   return { reviewers, lines, grantSlots: 8 };
 }

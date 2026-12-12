@@ -12,7 +12,7 @@ function limboScheme(resubmit: boolean): Scheme {
     reviewers: [reviewer('r1', 'generalScientists')],
     lines: [
       line(POOL_ID, 'out', 'r1', 'everyone'),
-      line('r1', 'reviewed', FUNDED_ID, 'best', 8),
+      line('r1', 'reviewed', FUNDED_ID, 'best'),
       ...(resubmit ? [line('r1', 'turnedDown', POOL_ID, 'tryAgain')] : []),
     ],
     grantSlots: 8,
@@ -25,7 +25,7 @@ describe('resubmissions', () => {
       reviewers: [{ ...reviewer('r1', 'generalScientists'), bar: 2 }], // everything turned down
       lines: [
         line(POOL_ID, 'out', 'r1', 'everyone'),
-        line('r1', 'reviewed', FUNDED_ID, 'lottery', 8),
+        line('r1', 'reviewed', FUNDED_ID, 'lottery'),
         line('r1', 'turnedDown', POOL_ID, 'tryAgain'),
       ],
       grantSlots: 8,
@@ -67,7 +67,7 @@ describe('resubmissions', () => {
       reviewers: [{ ...reviewer('r1', 'generalScientists'), bar: 0.95 }],
       lines: [
         line(POOL_ID, 'out', 'r1', 'everyone'),
-        line('r1', 'reviewed', FUNDED_ID, 'best', 8),
+        line('r1', 'reviewed', FUNDED_ID, 'best'),
         // With a bar this high, the best 8 can also sit in Turned down: funded must win.
         line('r1', 'turnedDown', POOL_ID, 'tryAgain'),
       ],

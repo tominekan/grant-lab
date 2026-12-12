@@ -8,7 +8,7 @@ function SchemeArt() {
     <span className="art art--scheme" aria-hidden="true">
       <span className="art__box" style={{ width: 80 }} />
       <span className="art__line" />
-      <i>Best 20</i>
+      <i>Best</i>
       <span className="art__line" />
       <span className="art__box art__box--hot" style={{ width: 96 }} />
       <span className="art__line art__line--dashed" />

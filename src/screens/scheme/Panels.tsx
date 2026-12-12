@@ -1,9 +1,9 @@
 import { useId } from 'react';
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import type { LineKind, Port, Scheme } from '../../sim/types';
-import { applyEdit, connectTargets, maxColumn, type EditAction } from '../../game/schemeEditor';
+import { applyEdit, connectTargets, lineHasSize, maxColumn, type EditAction } from '../../game/schemeEditor';
 import { usePanelFocus } from './focusTrap';
-import { KIND_LABEL, KIND_ORDER, PORT_LABEL, blockLabels, lineHasK, lineName } from './labels';
+import { KIND_LABEL, KIND_ORDER, PORT_LABEL, SIZE_LABEL, SIZE_ORDER, blockLabels, lineName, lineNote } from './labels';
 
 type Dispatch = (a: EditAction) => void;
 
@@ -138,8 +138,7 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
   if (!line) return null;
   const sharesOutput = scheme.lines.some((l) => l !== line && l.from === line.from && l.port === line.port);
   const valid = (kind: LineKind) => kind === line.kind || applyEdit(scheme, { type: 'setLineKind', lineId: id, kind }).ok;
-  const hasK = lineHasK(line);
-  const { kMin, kMax } = schemeConfig.editor;
+  const note = lineNote(line);
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="Line settings" className="se-panel">
       <PanelHead title="Line settings" sub={lineName(scheme, line).replace(/^Line: /, '')} onClose={onClose} />
@@ -158,45 +157,28 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
             ))}
           </select>
         </div>
-        {line.kind === 'tryAgain' && (
-          <div className="se-field">
-            <label className="label" htmlFor={`${uid}-take`}>Who tries again</label>
-            <select
-              id={`${uid}-take`}
-              value={line.take ?? 'all'}
-              onChange={(e) => dispatch({ type: 'setTryAgainTake', lineId: id, take: e.target.value as 'all' | 'random' })}
-            >
-              <option value="all">Everyone turned down</option>
-              <option value="random">A random number</option>
-            </select>
-          </div>
+        {lineHasSize(line) && (
+          <fieldset className="se-field se-sizes">
+            <legend className="label">How many</legend>
+            <div className="se-sizes__row">
+              {SIZE_ORDER.map((size) => (
+                <label key={size} className="se-sizes__option">
+                  <input
+                    type="radio"
+                    name={`${uid}-size`}
+                    checked={line.size === size}
+                    onChange={() => dispatch({ type: 'setLineSize', lineId: id, size })}
+                  />
+                  <span>{SIZE_LABEL[size]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
-        {hasK && (
-        <div className="se-field">
-          <label className="label" htmlFor={`${uid}-k`}>
-            How many
-          </label>
-          <div className="se-stepper">
-            <button type="button" aria-label="Decrease how many" disabled={line.k <= kMin} onClick={() => dispatch({ type: 'stepLineK', lineId: id, steps: -1 })}>
-              −
-            </button>
-            <input
-              id={`${uid}-k`}
-              type="number"
-              inputMode="numeric"
-              min={kMin}
-              max={kMax}
-              value={line.k}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (e.target.value !== '' && Number.isFinite(n)) dispatch({ type: 'setLineK', lineId: id, k: n });
-              }}
-            />
-            <button type="button" aria-label="Increase how many" disabled={line.k >= kMax} onClick={() => dispatch({ type: 'stepLineK', lineId: id, steps: 1 })}>
-              +
-            </button>
-          </div>
-        </div>
+        {note && (
+          <p className="se-panel__tip" aria-live="polite">
+            {note}
+          </p>
         )}
         {sharesOutput && (
           <p className="se-panel__tip">

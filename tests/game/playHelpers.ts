@@ -1,6 +1,7 @@
 import { STORY_SCENARIOS } from '../../src/content/scenarios';
 import { canAffordYear } from '../../src/game/loop';
 import { newGame, reducer, type Action, type GameState } from '../../src/game/state';
+import type { LineSize } from '../../src/sim/types';
 
 export const run = (s: GameState, ...actions: Action[]): GameState => actions.reduce(reducer, s);
 
@@ -43,12 +44,13 @@ export function step(s: GameState, pick: (id: string) => 0 | 1 = () => 0): GameS
 
 /**
  * What a player does when the scheme costs more than the money left: read fewer applications.
- * Shrinks the lines out of the pool until the year is affordable (or they can't shrink further).
+ * Steps the lines out of the pool down a size until the year is affordable (or they are all Few).
  */
+const SMALLER: Record<LineSize, LineSize> = { many: 'some', some: 'few', few: 'few' };
 export function trimToBudget(s: GameState): GameState {
   let g = s;
-  for (let i = 0; i < 40 && !canAffordYear(g); i++) {
-    const lines = g.scheme.lines.map((l) => (l.from === 'pool' && l.kind !== 'everyone' ? { ...l, k: Math.max(1, l.k - 5) } : l));
+  for (let i = 0; i < 2 && !canAffordYear(g); i++) {
+    const lines = g.scheme.lines.map((l) => (l.from === 'pool' ? { ...l, size: SMALLER[l.size] } : l));
     g = run({ ...g, screen: 'scheme' }, { type: 'saveScheme', scheme: { ...g.scheme, lines } });
   }
   return g;

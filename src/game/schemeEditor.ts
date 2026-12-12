@@ -1,5 +1,5 @@
 import { schemeConfig, type ReviewerType } from '../sim/config';
-import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from '../sim/types';
+import { FUNDED_ID, POOL_ID, type Line, type LineKind, type LineSize, type Port, type ReviewerNode, type Scheme } from '../sim/types';
 import { blockLabel, columnOf, lineErrors } from '../sim/validate';
 
 /**
@@ -14,14 +14,14 @@ export interface ConnectRequest {
   to: string;
   /** Defaults: 'tryAgain' when `to` is the pool, otherwise 'everyone'. */
   kind?: LineKind;
-  k?: number;
+  /** Defaults to 'some'. */
+  size?: LineSize;
 }
 
 const E = schemeConfig.editor;
 const done = (scheme: Scheme, id?: string): EditResult => ({ ok: true, scheme, id });
 const fail = (error: string): EditResult => ({ ok: false, error });
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
-const clampK = (k: number) => clamp(Math.round(k), E.kMin, E.kMax);
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
 const findReviewer = (s: Scheme, id: string) => s.reviewers.find((r) => r.id === id);
@@ -57,7 +57,8 @@ function updateLine(s: Scheme, lineId: string, patch: (l: Line) => Line | string
   return done({ ...s, lines: s.lines.map((l) => (l.id === lineId ? next : l)) });
 }
 
-const hasK = (l: Line) => l.kind !== 'everyone' && !(l.kind === 'tryAgain' && l.take !== 'random');
+/** Only Best and Lottery lines that stop short of Funded have a size. Into Funded, they fill the grant slots. */
+export const lineHasSize = (l: Line) => (l.kind === 'best' || l.kind === 'lottery') && l.to !== FUNDED_ID;
 
 export function maxColumn(s: Scheme): number {
   return Math.max(0, ...s.reviewers.map((r) => r.column));
@@ -123,8 +124,7 @@ export function connect(s: Scheme, req: ConnectRequest): EditResult {
     port: req.port,
     to: req.to,
     kind,
-    k: clampK(req.k ?? E.defaultK),
-    ...(kind === 'tryAgain' ? { take: 'all' as const } : {}),
+    size: req.size ?? 'some',
   };
   const errors = lineErrors(s, line);
   if (errors.length) return fail(errors[0]);
@@ -137,32 +137,16 @@ export function disconnect(s: Scheme, lineId: string): EditResult {
 }
 
 export function setLineKind(s: Scheme, lineId: string, kind: LineKind): EditResult {
+  return updateLine(s, lineId, (l) => ({ ...l, kind }));
+}
+
+export function setLineSize(s: Scheme, lineId: string, size: LineSize): EditResult {
   return updateLine(s, lineId, (l) => {
-    const next: Line = { ...l, kind };
-    if (kind === 'tryAgain') next.take = l.take ?? 'all';
-    else delete next.take;
-    return next;
+    if (lineHasSize(l)) return { ...l, size };
+    return l.to === FUNDED_ID && l.kind !== 'everyone'
+      ? 'A line into Funded always fills the grant slots, so it has no size.'
+      : 'This line takes everyone, so it has no size.';
   });
-}
-
-export function setLineK(s: Scheme, lineId: string, k: number): EditResult {
-  return updateLine(s, lineId, (l) => {
-    if (!hasK(l))
-      return l.kind === 'everyone'
-        ? 'An Everyone line takes everything, so there is no number to set.'
-        : 'This line sends everyone back. Switch it to a random number first.';
-    return { ...l, k: clampK(k) };
-  });
-}
-
-export function stepLineK(s: Scheme, lineId: string, steps: number): EditResult {
-  const l = findLine(s, lineId);
-  if (!l) return fail(`No line called "${lineId}".`);
-  return setLineK(s, lineId, l.k + steps * E.kStep);
-}
-
-export function setTryAgainTake(s: Scheme, lineId: string, take: 'all' | 'random'): EditResult {
-  return updateLine(s, lineId, (l) => (l.kind === 'tryAgain' ? { ...l, take } : 'Only Try again next year lines choose between everyone and a random number.'));
 }
 
 export function setGrantSlots(s: Scheme, n: number): EditResult {
@@ -194,9 +178,7 @@ export type EditAction =
   | ({ type: 'connect' } & ConnectRequest)
   | { type: 'disconnect'; lineId: string }
   | { type: 'setLineKind'; lineId: string; kind: LineKind }
-  | { type: 'setLineK'; lineId: string; k: number }
-  | { type: 'stepLineK'; lineId: string; steps: number }
-  | { type: 'setTryAgainTake'; lineId: string; take: 'all' | 'random' }
+  | { type: 'setLineSize'; lineId: string; size: LineSize }
   | { type: 'setGrantSlots'; n: number };
 
 /** Single entry point for the editor UI's reducer. */
@@ -218,12 +200,8 @@ export function applyEdit(s: Scheme, a: EditAction): EditResult {
       return disconnect(s, a.lineId);
     case 'setLineKind':
       return setLineKind(s, a.lineId, a.kind);
-    case 'setLineK':
-      return setLineK(s, a.lineId, a.k);
-    case 'stepLineK':
-      return stepLineK(s, a.lineId, a.steps);
-    case 'setTryAgainTake':
-      return setTryAgainTake(s, a.lineId, a.take);
+    case 'setLineSize':
+      return setLineSize(s, a.lineId, a.size);
     case 'setGrantSlots':
       return setGrantSlots(s, a.n);
   }

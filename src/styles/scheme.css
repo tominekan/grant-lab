@@ -149,8 +149,7 @@
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
-.se-panel select,
-.se-panel input[type='number'] {
+.se-panel select {
   font: inherit;
   font-size: 13px;
   color: var(--ink);
@@ -222,7 +221,7 @@
   position: relative;
   display: flex;
   align-items: stretch;
-  --col-gap: 90px;
+  --col-gap: 116px;
   gap: var(--col-gap);
   width: max-content;
   min-width: 100%;
@@ -599,26 +598,52 @@
   font-size: 12px;
   color: var(--muted);
 }
-.se-stepper {
-  display: flex;
+.se-sizes {
+  border: 0;
+  margin: 0;
+  padding: 0;
 }
-.se-stepper button {
-  width: 34px;
-  min-height: 32px;
+.se-sizes legend {
+  padding: 0;
+  margin-bottom: 3px;
+}
+.se-sizes__row {
+  display: flex;
+  border: 1px solid var(--ink);
+}
+.se-sizes__option {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+.se-sizes__option + .se-sizes__option {
+  border-left: 1px solid var(--ink);
+}
+.se-sizes__option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.se-sizes__option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  font-size: 13px;
   background: var(--white);
   color: var(--ink);
-  border: 1px solid var(--ink);
-  font-size: 16px;
 }
-.se-stepper button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.se-sizes__option input:checked + span {
+  background: var(--navy);
+  color: var(--white);
 }
-.se-stepper input {
-  width: 64px;
-  text-align: center;
-  border-left: 0 !important;
-  border-right: 0 !important;
+.se-sizes__option input:focus-visible + span {
+  outline: 3px solid var(--orange);
+  outline-offset: 1px;
 }
 .se-panel__tip {
   grid-column: 1 / -1;
@@ -967,13 +992,11 @@
     width: 40px;
     height: 40px;
   }
-  .se-stepper button {
-    width: 44px;
+  .se-sizes__option span {
     min-height: 40px;
   }
   .se-palette select,
-  .se-panel select,
-  .se-panel input[type='number'] {
+  .se-panel select {
     min-height: 40px;
   }
   .se-target,

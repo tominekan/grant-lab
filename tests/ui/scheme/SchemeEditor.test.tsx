@@ -25,8 +25,8 @@
  *    the accessible name may carry a suffix such as the kind). Try-again lines show the text "next year".
  *  - activating a line opens non-modal role="dialog" named "Line settings": select "Line type" (option values are
  *    LineKind ids; labels Best, Lottery, Everyone, Try again next year; invalid kinds are
- *    disabled OR rejected with a role="alert" holding the applyEdit error), input "How many" with buttons
- *    "Decrease how many" / "Increase how many", button "Delete line".
+ *    disabled OR rejected with a role="alert" holding the applyEdit error), a radio group "How many" (Few, Some, Many; only
+ *    on Best and Lottery lines that don't end at Funded) with a note on the trade-off, button "Delete line".
  * Save
  *  - button "Save scheme". Invalid draft -> role="alert" listing validateScheme errors, no dialog, no onSave.
  *    Valid -> role="dialog" named "Forecast": heading, ONE table (row header + two cells per row; rows Speed, Cost,
@@ -186,17 +186,20 @@ describe('connecting and lines', () => {
     expect(screen.getAllByText(/next year/i).length).toBeGreaterThan(0);
   });
 
-  it('edits k with the − / + buttons', async () => {
+  it('sizes a line with Few / Some / Many and says what each trades', async () => {
     const { user } = setup();
+    expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toHaveTextContent('Best · Some');
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
     const panel = screen.getByRole('dialog', { name: 'Line settings' });
-    const k = within(panel).getByLabelText('How many') as HTMLInputElement;
-    expect(Number(k.value)).toBe(25);
-    await user.click(within(panel).getByRole('button', { name: 'Increase how many' }));
-    expect(Number(k.value)).toBe(26);
-    await user.click(within(panel).getByRole('button', { name: 'Decrease how many' }));
-    await user.click(within(panel).getByRole('button', { name: 'Decrease how many' }));
-    expect(Number(k.value)).toBe(24);
+    const sizes = within(panel).getByRole('group', { name: 'How many' });
+    expect(within(sizes).getAllByRole('radio')).toHaveLength(3);
+    expect(within(sizes).getByRole('radio', { name: 'Some' })).toBeChecked();
+    await user.click(within(sizes).getByRole('radio', { name: 'Few' }));
+    expect(within(sizes).getByRole('radio', { name: 'Few' })).toBeChecked();
+    expect(panel).toHaveTextContent(/mistakes and biases nearly settle/);
+    await user.click(within(sizes).getByRole('radio', { name: 'Many' }));
+    expect(panel).toHaveTextContent(/rescue work this block underrated/);
+    expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toHaveTextContent('Best · Many');
   });
 
   it('changes a line kind when valid and refuses an invalid kind', async () => {
@@ -281,14 +284,14 @@ describe('saving', () => {
   it('Confirm calls onSave with the edited, valid scheme', async () => {
     const { user, onSave } = setup();
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
-    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('button', { name: 'Increase how many' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('radio', { name: 'Many' }));
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     const dialog = await screen.findByRole('dialog', { name: 'Forecast' });
     await user.click(within(dialog).getByRole('button', { name: 'Confirm and return to hub' }));
     expect(onSave).toHaveBeenCalledTimes(1);
     const saved = onSave.mock.calls[0][0] as Scheme;
     expect(validateScheme(saved).ok).toBe(true);
-    expect(saved.lines.find((l) => l.from === 'r1' && l.to === 'r2')?.k).toBe(26);
+    expect(saved.lines.find((l) => l.from === 'r1' && l.to === 'r2')?.size).toBe('many');
   }, 20_000);
 
   it('saving without changes works and shows now == after', async () => {

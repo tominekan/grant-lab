@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
 import { schemeConfig } from '../../../src/sim/config';
 import type { Scheme } from '../../../src/sim/types';
-import { BUDGET, YEAR, defaultScheme, resubmitScheme, schemeWorld, wideScheme, withLineK } from '../fixtures/scheme';
+import { BUDGET, YEAR, defaultScheme, resubmitScheme, schemeWorld, wideScheme } from '../fixtures/scheme';
 
 function setup(scheme: Scheme = defaultScheme(), budget = BUDGET) {
   const onSave = vi.fn();
@@ -16,7 +16,7 @@ function setup(scheme: Scheme = defaultScheme(), budget = BUDGET) {
 }
 const group = (name: string) => screen.getByRole('group', { name });
 const lineBtn = (re: RegExp) => screen.getByRole('button', { name: re });
-const { kMin, kMax, minGrantSlots, maxGrantSlots } = schemeConfig.editor;
+const { minGrantSlots, maxGrantSlots } = schemeConfig.editor;
 
 describe('removing blocks', () => {
   it('removing a middle block drops its lines, compacts columns and clears the panel', async () => {
@@ -71,41 +71,47 @@ describe('settings panels', () => {
     expect(tip.textContent).not.toMatch(/burden|problem|penalt/i);
   });
 
-  it('hides the number for Everyone and shows it again for Best', async () => {
+  const sizes = () => screen.queryByRole('group', { name: 'How many' });
+
+  it('hides the sizes for Everyone and shows them again for Best', async () => {
     const { user } = setup();
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
-    const panel = screen.getByRole('dialog', { name: 'Line settings' });
-    expect(within(panel).getByLabelText('How many')).toBeInTheDocument();
-    await user.selectOptions(within(panel).getByLabelText('Line type'), 'Everyone');
-    expect(within(panel).queryByLabelText('How many')).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Increase how many' })).toBeNull();
-    await user.selectOptions(within(panel).getByLabelText('Line type'), 'Best');
-    expect(within(panel).getByLabelText('How many')).toBeInTheDocument();
+    const kind = screen.getByLabelText('Line type');
+    expect(sizes()).toBeInTheDocument();
+    await user.selectOptions(kind, 'Everyone');
+    expect(sizes()).toBeNull();
+    await user.selectOptions(kind, 'Best');
+    expect(sizes()).toBeInTheDocument();
   });
 
-  it('try-again lines only ask how many for a random number', async () => {
+  it('a line into Funded has no size and points to the grant slots', async () => {
+    const { user } = setup();
+    const btn = lineBtn(/^Line: Relevant Experts · Reviewed → Funded/);
+    expect(btn).toHaveTextContent(/^Best$/);
+    await user.click(btn);
+    const panel = screen.getByRole('dialog', { name: 'Line settings' });
+    expect(sizes()).toBeNull();
+    expect(panel).toHaveTextContent(/top scores get the grants.*Funded block/);
+    await user.selectOptions(screen.getByLabelText('Line type'), 'Lottery');
+    expect(panel).toHaveTextContent(/random draw gives out the grants/);
+  });
+
+  it('a try-again line has nothing to size', async () => {
     const { user } = setup(resubmitScheme());
     await user.click(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/));
-    const panel = screen.getByRole('dialog', { name: 'Line settings' });
-    expect(within(panel).queryByLabelText('How many')).toBeNull();
-    await user.selectOptions(within(panel).getByLabelText('Who tries again'), 'random');
-    expect(within(panel).getByLabelText('How many')).toBeInTheDocument();
-    await user.selectOptions(within(panel).getByLabelText('Who tries again'), 'all');
-    expect(within(panel).queryByLabelText('How many')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Line settings' })).toBeInTheDocument();
+    expect(sizes()).toBeNull();
+    expect(screen.queryByLabelText('Who tries again')).toBeNull();
   });
 
-  it('disables − at the minimum k and + at the maximum k', async () => {
-    const lo = setup(withLineK(kMin));
-    await lo.user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
-    expect(screen.getByRole('button', { name: 'Decrease how many' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Increase how many' })).toBeEnabled();
-  });
-
-  it('disables + at the maximum k', async () => {
-    const { user } = setup(withLineK(kMax));
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
-    expect(screen.getByRole('button', { name: 'Increase how many' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Decrease how many' })).toBeEnabled();
+  it('a lottery out of the pool talks about reading applications, and arrow keys change its size', async () => {
+    const { user } = setup();
+    await user.click(lineBtn(/^Line: Application pool → General Scientists/));
+    expect(screen.getByRole('dialog', { name: 'Line settings' })).toHaveTextContent(/never read/);
+    screen.getByRole('radio', { name: 'Some' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Many' })).toBeChecked();
+    expect(lineBtn(/^Line: Application pool → General Scientists/)).toHaveTextContent('Lottery · Many');
   });
 
   it('shows slider values as text', async () => {
@@ -228,8 +234,7 @@ describe('forecast', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Save scheme' }));
 
     await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
-    const k = within(screen.getByRole('dialog', { name: 'Line settings' })).getByLabelText('How many');
-    fireEvent.change(k, { target: { value: '60' } });
+    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('radio', { name: 'Many' }));
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     dlg = await screen.findByRole('dialog', { name: 'Forecast' });
     expect(cell(dlg, 'Cost') !== before.cost || cell(dlg, 'Quality') !== before.q).toBe(true);

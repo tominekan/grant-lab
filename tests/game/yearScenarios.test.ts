@@ -167,9 +167,9 @@ describe('scheme changes', () => {
   const twoStage: Scheme = {
     reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'underrepRelevantExperts', 2)],
     lines: [
-      line(POOL_ID, 'out', 'r1', 'lottery', 80),
-      line('r1', 'reviewed', 'r2', 'best', 20),
-      line('r2', 'reviewed', FUNDED_ID, 'best', 8),
+      line(POOL_ID, 'out', 'r1', 'lottery', 'many'),
+      line('r1', 'reviewed', 'r2', 'best', 'few'),
+      line('r2', 'reviewed', FUNDED_ID, 'best'),
       line('r1', 'turnedDown', FUNDED_ID, 'everyone'),
     ],
     grantSlots: 8,
@@ -185,12 +185,12 @@ describe('scheme changes', () => {
     expect(s.lines.map((l) => l.kind)).toEqual(['lottery', 'best', 'lottery', 'everyone']);
   });
 
-  it('a public vote puts a General Population block before Funded, reading twice the shortlist', () => {
+  it('a public vote puts a General Population block before Funded, reading a long shortlist', () => {
     const s = changeScheme(DEFAULT_SCHEME, 'publicVote');
     const pub = s.reviewers.find((r) => r.type === 'generalPopulation')!;
     expect(pub.column).toBe(2);
-    expect(s.lines.find((l) => l.from === 'r1')).toMatchObject({ to: pub.id, kind: 'best', k: 16 });
-    expect(s.lines.find((l) => l.from === pub.id)).toMatchObject({ to: FUNDED_ID, kind: 'best', k: 8 });
+    expect(s.lines.find((l) => l.from === 'r1')).toMatchObject({ to: pub.id, kind: 'best', size: 'many' });
+    expect(s.lines.find((l) => l.from === pub.id)).toMatchObject({ to: FUNDED_ID, kind: 'best' });
     expect(s.lines.filter((l) => l.to === FUNDED_ID)).toHaveLength(1);
   });
 });

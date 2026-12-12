@@ -17,7 +17,7 @@ const yearOf = (scheme: Scheme, seed = 4) => {
 };
 const expertsThen = (...out: Scheme['lines']): Scheme => ({
   reviewers: [reviewer('r1', 'relevantExperts')],
-  lines: [line(POOL_ID, 'out', 'r1', 'lottery', 50), ...out],
+  lines: [line(POOL_ID, 'out', 'r1', 'lottery', 'some'), ...out],
   grantSlots: 8,
 });
 const count = (scheme: Scheme, fate: string) => [...yearOf(scheme).fates.values()].filter((f) => f === fate).length;

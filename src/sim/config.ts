@@ -87,12 +87,16 @@ export const schemeConfig = {
     topMissed: 4,
   },
 
+  /** What Few / Some / Many mean for a Best or Lottery line. Lines into Funded fill the grant slots instead. */
+  lineSizes: {
+    /** Out of the Application pool: how many applications get read. */
+    pool: { few: 25, some: 50, many: 100 },
+    /** Between reviewers: how long the shortlist is, as a multiple of the grant slots. */
+    shortlist: { few: 2, some: 4, many: 8 },
+  },
+
   /** Edit Scheme controls. */
   editor: {
-    defaultK: 10,
-    kMin: 1,
-    kMax: 200,
-    kStep: 1,
     minGrantSlots: 1,
     maxGrantSlots: 20,
   },

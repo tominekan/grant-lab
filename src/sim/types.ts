@@ -34,16 +34,17 @@ export type Port = 'out' | 'reviewed' | 'turnedDown';
 
 export type LineKind = 'best' | 'lottery' | 'everyone' | 'tryAgain';
 
+/** How much a Best or Lottery line lets through. The counts behind each are in config (`lineSizes`). */
+export type LineSize = 'few' | 'some' | 'many';
+
 export interface Line {
   id: string;
   from: string;
   port: Port;
   to: string;
   kind: LineKind;
-  /** How many it takes. Ignored by 'everyone' (and by 'tryAgain' when it takes all). */
-  k: number;
-  /** Try-again lines only: everyone (default) or a random k. */
-  take?: 'all' | 'random';
+  /** Only used by Best and Lottery lines that don't end at Funded (those fill the grant slots). */
+  size: LineSize;
 }
 
 export interface Scheme {
