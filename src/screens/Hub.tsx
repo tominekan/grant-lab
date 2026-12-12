@@ -99,15 +99,9 @@ export function Hub({
   const trust = Math.round(Math.max(0, Math.min(100, Number.isFinite(view.publicTrust) ? view.publicTrust : 0)));
   const budget = view.budget;
   const cost = Math.max(0, view.schemeYearlyCost);
-  const overBudget = cost > budget;
-  const used = budget > 0 ? Math.min(cost, budget) : 0;
-  const usedPct = budget > 0 ? (used / budget) * 100 : 0;
-  const budgetLabel =
-    budget <= 0
-      ? 'No budget left.'
-      : overBudget
-        ? `Your scheme costs ${formatMoney(cost)} a year, more than the ${formatMoney(budget)} you have left.`
-        : `Of ${formatMoney(budget)}, your scheme will use ${formatMoney(used)} next year, leaving ${formatMoney(budget - used)}.`;
+  const left = budget - cost;
+  const overBudget = left < 0;
+  const leftPct = budget > 0 ? Math.max(0, left / budget) * 100 : 0;
   const blocks = `${view.reviewerBlocks} reviewer block${view.reviewerBlocks === 1 ? '' : 's'}`;
 
   return (
@@ -161,14 +155,19 @@ export function Hub({
           <div className="meter-block">
             <div className="meter-block__row">
               <span className="meter-block__name">Budget left</span>
-              <span className="big-num">{formatMoney(budget)}</span>
+              <span className={`big-num${overBudget ? ' big-num--over' : ''}`}>
+                {formatMoney(left)}
+                <span className="big-num__of"> / {formatMoney(budget)}</span>
+              </span>
             </div>
-            <div className={`bar bar--split${overBudget ? ' bar--over' : ''}`} role="img" aria-label={budgetLabel}>
-              <div className="bar__used" style={{ width: `${usedPct}%` }} />
-              {usedPct > 0 && usedPct < 100 && <div className="bar__rest" />}
+            <div
+              className={`bar${overBudget ? ' bar--over' : ''}`}
+              role="img"
+              aria-label={`${formatMoney(left)} left of ${formatMoney(budget)} after a year of your scheme`}
+            >
+              <div className="bar__fill bar__fill--navy" style={{ width: `${leftPct}%` }} />
             </div>
           </div>
-
         </section>
 
         <section className="hub-right">

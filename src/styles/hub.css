@@ -152,6 +152,9 @@
   font-size: 16px;
   color: var(--muted);
 }
+.big-num--over {
+  color: var(--orange);
+}
 .bar {
   height: 12px;
   background: var(--rule);
@@ -160,24 +163,11 @@
   height: 100%;
   background: var(--ink);
 }
-.bar--split {
-  display: flex;
-}
-.bar__used {
-  height: 100%;
+.bar__fill--navy {
   background: var(--navy);
 }
-.bar__rest {
-  flex: 1;
-  height: 100%;
-  background: repeating-linear-gradient(45deg, #fff 0 3px, #dbe3f3 3px 6px);
-  box-shadow: inset 0 0 0 1px var(--navy);
-}
-.bar--over .bar__used {
+.bar--over {
   background: var(--orange);
-}
-.bar--split:has(.bar__used:only-child) {
-  background: var(--rule);
 }
 
 .tiles {

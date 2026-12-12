@@ -50,44 +50,40 @@ describe('Hub numbers at the extremes', () => {
     expect(screen.getByRole('meter', { name: /public trust/i })).toHaveAttribute('aria-valuenow', '0');
   });
 
-  it('budget of 0 and negative budget say there is none left', () => {
-    const { unmount } = setup({ budget: 0, schemeYearlyCost: 0 });
-    expect(screen.getByRole('img', { name: 'No budget left.' })).toBeInTheDocument();
-    unmount();
-    setup({ budget: -2000, schemeYearlyCost: 4000 });
-    expect(screen.getByText('−$2k')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'No budget left.' })).toBeInTheDocument();
+  const budgetRow = () => screen.getByText('Budget left').parentElement!;
+  const fill = (c: HTMLElement) => c.querySelector<HTMLElement>('.bar__fill--navy')!.style.width;
+
+  it('budget left is what remains once the scheme is paid for, out of the money in hand', () => {
+    const { container } = setup({ budget: 10000, schemeYearlyCost: 4000 });
+    expect(budgetRow()).toHaveTextContent('Budget left$6k / $10k');
+    expect(fill(container)).toBe('60%');
+    expect(screen.getByRole('img', { name: /^\$6k left of \$10k/ })).toBeInTheDocument();
   });
 
-  it('formats $100k and up', () => {
-    setup({ budget: 120000, schemeYearlyCost: 0 });
-    expect(screen.getByText('$120k')).toBeInTheDocument();
-  });
-
-  it('never lets the used part of the budget bar pass 100%', () => {
+  it('a scheme that costs more than the budget shows how far over it is', () => {
     const { container } = setup({ budget: 10000, schemeYearlyCost: 25000 });
-    const used = container.querySelector<HTMLElement>('.bar__used')!;
-    expect(used.style.width).toBe('100%');
+    expect(budgetRow()).toHaveTextContent('−$15k / $10k');
+    expect(fill(container)).toBe('0%');
     expect(container.querySelector('.bar--over')).not.toBeNull();
-    expect(screen.getByRole('img', { name: /costs \$25k a year, more than the \$10k/i })).toBeInTheDocument();
   });
 
-  it('a scheme that costs exactly the budget is not flagged as over', () => {
+  it('a scheme that costs exactly the budget leaves nothing, and is not flagged as over', () => {
     const { container } = setup({ budget: 10000, schemeYearlyCost: 10000 });
+    expect(budgetRow()).toHaveTextContent('$0k / $10k');
     expect(container.querySelector('.bar--over')).toBeNull();
-    expect(container.querySelector<HTMLElement>('.bar__used')!.style.width).toBe('100%');
+    expect(fill(container)).toBe('0%');
   });
 
-  it('a free scheme leaves the bar empty', () => {
-    const { container } = setup({ budget: 10000, schemeYearlyCost: 0 });
-    expect(container.querySelector<HTMLElement>('.bar__used')!.style.width).toBe('0%');
-    expect(container.querySelector('.bar__rest')).toBeNull();
-    expect(screen.getByRole('img', { name: /leaving \$10k/ })).toBeInTheDocument();
+  it.each([0, -500])('a scheme costing %i leaves the whole budget', (schemeYearlyCost) => {
+    const { container } = setup({ budget: 120000, schemeYearlyCost });
+    expect(budgetRow()).toHaveTextContent('$120k / $120k');
+    expect(fill(container)).toBe('100%');
   });
 
-  it('a negative cost is treated as zero', () => {
-    const { container } = setup({ budget: 10000, schemeYearlyCost: -500 });
-    expect(container.querySelector<HTMLElement>('.bar__used')!.style.width).toBe('0%');
+  it('an empty budget never breaks the bar', () => {
+    const { container } = setup({ budget: 0, schemeYearlyCost: 0 });
+    expect(budgetRow()).toHaveTextContent('$0k / $0k');
+    expect(fill(container)).toBe('0%');
   });
 
   it('shows 0 of 14 and 14 of 14 ideas', () => {

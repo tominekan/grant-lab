@@ -20,7 +20,7 @@ describe('Hub stats', () => {
     const { container } = setup();
     expect(screen.getByText('72')).toBeInTheDocument();
     expect(screen.getByText(/\/\s*100/)).toBeInTheDocument();
-    expect(screen.getByText('$14k')).toBeInTheDocument();
+    expect(screen.getByText('Budget left').parentElement).toHaveTextContent('$6k / $14k');
     expect(screen.getByText(/year 3 of 10/i)).toBeInTheDocument();
     expect(screen.getByText('5 of 14 found')).toBeInTheDocument();
     expect(container.textContent).toMatch(/public trust/i);
@@ -115,17 +115,6 @@ describe('Hub edge cases', () => {
     expect(meter).toHaveAttribute('aria-valuenow', '100');
     expect(screen.getByText('100')).toBeInTheDocument();
   });
-
-  it('budget 0', () => {
-    setup({ budget: 0 });
-    expect(screen.getByText('$0k')).toBeInTheDocument();
-  });
-
-  it('negative budget uses a real minus sign', () => {
-    setup({ budget: -3000 });
-    expect(screen.getByText('−$3k')).toBeInTheDocument();
-  });
-
 });
 
 describe('Hub accessibility', () => {

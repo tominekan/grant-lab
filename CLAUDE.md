@@ -23,7 +23,7 @@ Implications for the build:
 - **Visual style: "research journal" made to feel like a game.** Serif headlines, thin double lines, offset block shadows and stamps (e.g. "ACCEPTED"). Not cartoony, not dark mode.
 - **No author names or citations in the game.** It teaches ideas in plain language. The mapping from ideas to readings (below) is for the developer and the professor only.
 - **Stats shown to the player:** public trust (0–100) and budget left. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only in the Edit Scheme forecast and in outcomes.
-- **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars.
+- **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars. **Budget left** is the money in hand minus the current scheme's yearly cost, shown as "$7k / $17k", so it matches the forecast's "Budget left after this year".
 - **Each scenario has exactly two choices.** For example: redesign the process, or say nothing.
 - **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it opens a forecast dialog that shows each stat now vs. after the change, plus budget left. The dialog has two buttons: Keep editing, and Confirm and return to hub. There is no extra text below the forecast table.
 - **A scheme the fund can't afford can't run.** If it costs more than the money left, the hub disables Next and says to make it cheaper in Edit Scheme (this is how budget cuts bite).
