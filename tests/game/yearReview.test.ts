@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { proposalTitle } from '../../src/content/proposals';
+import { STORY_SCENARIOS } from '../../src/content/scenarios';
 import { yearReviewView } from '../../src/game/selectors';
 import type { GameState } from '../../src/game/state';
 import { reviewYear } from '../../src/game/yearReview';
@@ -74,11 +75,17 @@ describe('reviewYear', () => {
 });
 
 describe('proposalTitle', () => {
-  it('is stable, and different for proposals applying in the same year', () => {
+  it('is stable for the same proposal', () => {
     expect(proposalTitle({ id: 7, novelty: 0.9 })).toBe(proposalTitle({ id: 7, novelty: 0.7 }));
+  });
+
+  it('never repeats in a game, even if the applicant pool were at its largest every year', () => {
+    const { totalYears } = schemeConfig.game;
+    const multipliers = STORY_SCENARIOS.flatMap((s) => s.effects.flat()).map((e) => (e.kind === 'applicants' ? e.nonElite : 1));
+    const perYear = generateProposals(makeRng(1), { nonEliteMultiplier: Math.max(...multipliers) }).length;
     for (const novelty of [0.1, 0.9]) {
-      const titles = Array.from({ length: 180 }, (_, id) => proposalTitle({ id: 600 + id, novelty }));
-      expect(new Set(titles).size).toBe(180);
+      const titles = Array.from({ length: perYear * totalYears }, (_, id) => proposalTitle({ id, novelty }).toLowerCase());
+      expect(new Set(titles).size).toBe(titles.length);
     }
   });
 });
