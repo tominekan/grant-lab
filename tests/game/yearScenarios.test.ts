@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { IDEAS, type IdeaId } from '../../src/content/ideas';
 import { STORY_SCENARIOS, storyScenarioFor } from '../../src/content/scenarios';
 import { YEAR_SCENARIOS } from '../../src/content/yearScenarios';
-import { LIMBO_SCENARIOS } from '../../src/game/limboScenarios';
 import { changeScheme } from '../../src/game/schemeChanges';
 import { hubView, outcomeView, scenarioView } from '../../src/game/selectors';
 import { reducer, type GameState } from '../../src/game/state';
@@ -33,7 +32,7 @@ function at(id: string, year = 5): GameState {
   const g = startGame(3);
   const others = Object.fromEntries(STORY_SCENARIOS.filter((s) => s.id !== id).map((s) => [s.id, 1]));
   const s = reducer({ ...g, world: { ...g.world, year }, firedScenarios: others, budget: 20_000 }, { type: 'next' });
-  expect(s.current).toEqual({ source: 'story', id });
+  expect(s.current).toEqual({ id });
   return s;
 }
 
@@ -94,10 +93,7 @@ describe('scenario content', () => {
   it('all 14 ideas can be found, and nothing unlocks an unknown idea', () => {
     expect(Object.keys(IDEAS)).toHaveLength(14);
     const reachable = new Set<IdeaId>(STORY_SCENARIOS.flatMap((s) => s.ideas.filter((i): i is IdeaId => i !== null)));
-    // The limbo scenarios unlock these three (src/game/limboScenarios.ts).
-    for (const id of ['trustByResponding', 'voiceWithoutVote', 'feedbackBeatsFlatNo'] as const) reachable.add(id);
     expect([...reachable].sort()).toEqual(Object.keys(IDEAS).sort());
-    expect(LIMBO_SCENARIOS).toHaveLength(4);
     const numbers = Object.values(IDEAS).map((i) => i.number);
     expect(new Set(numbers).size).toBe(14);
   });

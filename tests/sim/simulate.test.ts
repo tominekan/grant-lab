@@ -126,12 +126,6 @@ describe('who picks first from a shared output', () => {
     const r = yearOf([line('a', 'reviewed', 'b', 'everyone'), line('a', 'reviewed', 'c', 'best', 'some')]);
     expect(r.reviewedBy).toMatchObject({ b: 160, c: 40 });
   });
-
-  it('Try again next year sends back everyone no other line wanted', () => {
-    const r = yearOf([line('a', 'turnedDown', POOL_ID, 'tryAgain'), line('a', 'turnedDown', 'b', 'best', 'few')], 1, 10);
-    expect(r.reviewedBy.b).toBe(20);
-    expect(r.resubmitted).toHaveLength(180);
-  });
 });
 
 describe('line sizes', () => {
@@ -154,16 +148,15 @@ describe('line sizes', () => {
       }
   });
 
+  it('Everyone has no limit', () => {
+    expect(lineLimit(line('a', 'reviewed', FUNDED_ID, 'everyone', 'few'), 8)).toBe(Infinity);
+  });
+
   it('into Funded, the size is ignored and the line fills the grant slots', () => {
     for (const size of sizes) {
       expect(lineLimit(line('a', 'reviewed', FUNDED_ID, 'best', size), 8)).toBe(8);
       expect(lineLimit(line(POOL_ID, 'out', FUNDED_ID, 'lottery', size), 5)).toBe(5);
     }
-  });
-
-  it('Everyone and Try again have no limit', () => {
-    expect(lineLimit(line('a', 'reviewed', FUNDED_ID, 'everyone', 'few'), 8)).toBe(Infinity);
-    expect(lineLimit(line('a', 'turnedDown', POOL_ID, 'tryAgain', 'few'), 8)).toBe(Infinity);
   });
 
   // The trade-off each size stands for.

@@ -79,12 +79,3 @@ export function wideScheme(): Scheme {
     grantSlots: 8,
   };
 }
-
-/** Default scheme plus a Try-again line (Turned down -> pool, everyone). */
-export function resubmitScheme(): Scheme {
-  const s = defaultScheme();
-  return {
-    ...s,
-    lines: [...s.lines, line('r2', 'turnedDown', POOL_ID, 'tryAgain')],
-  };
-}

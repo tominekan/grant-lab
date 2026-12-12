@@ -20,10 +20,6 @@
   stroke: #9ca3af;
   stroke-width: 1.5;
 }
-.flow__line--back {
-  stroke: var(--navy);
-  stroke-dasharray: 7 4;
-}
 .flow__box rect {
   fill: var(--white);
   stroke: var(--ink);

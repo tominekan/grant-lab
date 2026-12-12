@@ -28,8 +28,6 @@ export interface HubView {
   grantsFunded: number;
   ideasFound: number;
   ideasTotal: number;
-  /** Proposals in limbo. Show the tile only when > 0. */
-  backlog: number;
   reviewerBlocks: number;
   /** One or two sentences about last year; null in year 1. */
   lastYearSummary: string | null;

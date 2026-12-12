@@ -14,7 +14,6 @@ export function hubView(overrides: Partial<HubView> = {}): HubView {
     grantsFunded: 16,
     ideasFound: 5,
     ideasTotal: 14,
-    backlog: 0,
     reviewerBlocks: 3,
     lastYearSummary: 'Eight grants funded. The press called your process "fast, but narrow."',
     upNext: 'A reporter has been asking questions about your committee.',

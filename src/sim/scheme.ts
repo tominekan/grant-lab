@@ -36,8 +36,3 @@ export const DEFAULT_SCHEME: Scheme = {
   ],
   grantSlots: schemeConfig.defaults.grantSlots,
 };
-
-/** Drops every Try-again line ("Applications are down", choice A). */
-export function withoutTryAgainLines(scheme: Scheme): Scheme {
-  return { ...scheme, lines: scheme.lines.filter((l) => l.kind !== 'tryAgain') };
-}

@@ -12,7 +12,7 @@ export interface ConnectRequest {
   from: string;
   port: Port;
   to: string;
-  /** Defaults: 'tryAgain' when `to` is the pool, otherwise 'everyone'. */
+  /** Defaults to 'everyone'. */
   kind?: LineKind;
   /** Defaults to 'some'. */
   size?: LineSize;
@@ -100,7 +100,7 @@ export function moveReviewer(s: Scheme, id: string, column: number): EditResult 
   const col = Math.min(Math.round(column), maxColumn(s) + 1);
   const moved: Scheme = { ...s, reviewers: s.reviewers.map((r) => (r.id === id ? { ...r, column: col } : r)) };
   for (const l of moved.lines) {
-    if (l.kind === 'tryAgain' || (l.from !== id && l.to !== id)) continue;
+    if (l.from !== id && l.to !== id) continue;
     if (columnOf(moved, l.to)! <= columnOf(moved, l.from)!)
       return fail(
         `Can't move ${blockLabel(s, id)} there: its line ${blockLabel(s, l.from)} → ${blockLabel(s, l.to)} must point to a column further right.`,
@@ -117,7 +117,7 @@ export function setBar(s: Scheme, id: string, value: number): EditResult {
 export function connect(s: Scheme, req: ConnectRequest): EditResult {
   if (s.lines.some((l) => samePort(l, req) && l.to === req.to))
     return fail(`${blockLabel(s, req.from)} already sends this port's proposals to ${blockLabel(s, req.to)}.`);
-  const kind = req.kind ?? (req.to === POOL_ID ? 'tryAgain' : 'everyone');
+  const kind = req.kind ?? 'everyone';
   const line: Line = {
     id: nextId('l', s.lines.map((l) => l.id)),
     from: req.from,
@@ -156,7 +156,7 @@ export function setGrantSlots(s: Scheme, n: number): EditResult {
 /** Blocks a new line from this port could go to (as a line of `kind`, if given). */
 export function connectTargets(s: Scheme, from: string, port: Port, kind?: LineKind): string[] {
   if (columnOf(s, from) === undefined || from === FUNDED_ID) return [];
-  const candidates = [POOL_ID, ...s.reviewers.map((r) => r.id), FUNDED_ID];
+  const candidates = [...s.reviewers.map((r) => r.id), FUNDED_ID];
   return candidates.filter((to) => connect(s, { from, port, to, kind }).ok);
 }
 

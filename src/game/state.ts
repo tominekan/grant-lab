@@ -1,10 +1,10 @@
-import { IDEAS } from '../content/ideas';
+import { IDEAS, type IdeaId } from '../content/ideas';
 import { schemeConfig } from '../sim/config';
 import { DEFAULT_SCHEME } from '../sim/scheme';
 import type { Scheme } from '../sim/types';
 import { validateScheme } from '../sim/validate';
-import { newWorld } from '../sim/world';
-import type { LimboSlice } from './limboScenarios';
+import { newWorld, type WorldState } from '../sim/world';
+import type { PendingEffect } from './pending';
 import { chooseOption, estimateCost, continueYear, startYear, type CurrentScenario, type LastOutcome } from './loop';
 import type { NewsItem } from './views';
 
@@ -29,7 +29,17 @@ const SCREENS: Screen[] = [
 const NAVIGABLE: Screen[] = ['title', 'hub', 'scheme', 'howTo', 'reviewers', 'ideas', 'newsroom'];
 
 /** The current year is `world.year`. Money is in whole dollars. */
-export interface GameState extends LimboSlice {
+export interface GameState {
+  world: WorldState;
+  scheme: Scheme;
+  publicTrust: number;
+  budget: number;
+  grantsFunded: number;
+  ideasUnlocked: IdeaId[];
+  /** Times each scenario has fired, by id. */
+  firedScenarios: Partial<Record<string, number>>;
+  /** Effects of earlier choices still to come. */
+  pending: PendingEffect[];
   screen: Screen;
   /** True once the player has pressed New game; the title screen then offers Continue. */
   started: boolean;
@@ -65,7 +75,6 @@ export function newGame(seed = Date.now()): GameState {
     scheme: DEFAULT_SCHEME,
     firedScenarios: {},
     pending: [],
-    forcedScenario: null,
     trustHistory: [],
     current: null,
     lastOutcome: null,
@@ -113,7 +122,7 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-const SAVE_KEY = 'grant-lab-save-v6';
+const SAVE_KEY = 'grant-lab-save-v7';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -129,7 +138,6 @@ function looksLikeGameState(x: unknown): x is GameState {
     isNum(x.seed) &&
     isObject(world) &&
     isNum(world.year) &&
-    Array.isArray(world.backlog) &&
     Array.isArray(world.history) &&
     isNum(x.publicTrust) &&
     isNum(x.budget) &&
@@ -139,7 +147,6 @@ function looksLikeGameState(x: unknown): x is GameState {
     x.ideasUnlocked.every((i) => typeof i === 'string' && i in IDEAS) &&
     isObject(x.firedScenarios) &&
     Array.isArray(x.pending) &&
-    'forcedScenario' in x &&
     Array.isArray(x.trustHistory) &&
     Array.isArray(x.news) &&
     'current' in x &&

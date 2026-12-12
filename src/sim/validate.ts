@@ -45,16 +45,8 @@ export function lineErrors(scheme: Scheme, line: Line): string[] {
     errors.push(`${where}: unknown port.`);
   }
 
-  if (line.kind === 'tryAgain') {
-    if (line.port !== 'turnedDown') errors.push(`${where}: Try again next year can only start from Turned down.`);
-    if (line.to !== POOL_ID) errors.push(`${where}: Try again next year can only go back to the Application pool.`);
-  } else {
-    if (line.to === POOL_ID) errors.push(`${where}: only Try again next year can go back to the Application pool.`);
-    const fromCol = columnOf(scheme, line.from)!;
-    const toCol = columnOf(scheme, line.to)!;
-    if (line.to !== POOL_ID && line.from !== line.to && toCol <= fromCol)
-      errors.push(`${where}: lines must point to a column further right.`);
-  }
+  if (line.from !== line.to && columnOf(scheme, line.to)! <= columnOf(scheme, line.from)!)
+    errors.push(`${where}: lines must point to a column further right.`);
   return errors;
 }
 
@@ -71,18 +63,16 @@ export function validateScheme(scheme: Scheme): ValidationResult {
 
   for (const line of scheme.lines) errors.push(...lineErrors(scheme, line));
 
-  // Same-year graph: every line except Try again.
-  const sameYear = scheme.lines.filter((l) => l.kind !== 'tryAgain' && exists(l.from) && exists(l.to));
+  const lines = scheme.lines.filter((l) => exists(l.from) && exists(l.to));
 
   for (const r of scheme.reviewers) {
-    if (!sameYear.some((l) => l.to === r.id))
+    if (!lines.some((l) => l.to === r.id))
       errors.push(`${blockLabel(scheme, r.id)} has no incoming line, so it never sees any proposals.`);
   }
 
-  if (hasCycle(scheme, sameYear))
-    errors.push('Proposals go around in a loop within the same year. Only Try again next year may go back.');
+  if (hasCycle(scheme, lines)) errors.push('Proposals go around in a loop.');
 
-  if (!reaches(POOL_ID, FUNDED_ID, sameYear)) errors.push('There is no path from the Application pool to Funded.');
+  if (!reaches(POOL_ID, FUNDED_ID, lines)) errors.push('There is no path from the Application pool to Funded.');
 
   return { ok: errors.length === 0, errors: [...new Set(errors)] };
 }
@@ -119,9 +109,9 @@ function reaches(from: string, to: string, lines: Scheme['lines']): boolean {
   return false;
 }
 
-/** Same-year processing order (pool first, Funded last). Assumes a valid scheme. */
+/** Processing order (pool first, Funded last). Assumes a valid scheme. */
 export function topoOrder(scheme: Scheme): string[] {
-  const lines = scheme.lines.filter((l) => l.kind !== 'tryAgain');
+  const { lines } = scheme;
   const ids = [POOL_ID, ...scheme.reviewers.map((r) => r.id), FUNDED_ID];
   const indeg = new Map(ids.map((id) => [id, 0]));
   for (const l of lines) indeg.set(l.to, (indeg.get(l.to) ?? 0) + 1);

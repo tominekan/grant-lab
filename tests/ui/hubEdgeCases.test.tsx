@@ -93,14 +93,6 @@ describe('Hub numbers at the extremes', () => {
     expect(container.querySelector<HTMLElement>('.bar__used')!.style.width).toBe('0%');
   });
 
-  it('shows the limbo cell for a backlog of 1 but not 0', () => {
-    const { unmount } = setup({ backlog: 1 });
-    expect(screen.getByText('In limbo')).toBeInTheDocument();
-    unmount();
-    setup({ backlog: 0 });
-    expect(screen.queryByText('In limbo')).toBeNull();
-  });
-
   it('shows 0 of 14 and 14 of 14 ideas', () => {
     const { container, unmount } = setup({ ideasFound: 0, ideasTotal: 14 });
     expect(container.textContent).toMatch(/0\s*\/\s*14/);

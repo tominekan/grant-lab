@@ -216,7 +216,7 @@ export function Hub({
             </div>
           </div>
 
-          <div className={`stat-strip${view.backlog > 0 ? '' : ' stat-strip--two'}`}>
+          <div className="stat-strip">
             <div className="stat-strip__cell">
               <span className="stat-strip__label">Grants funded</span>
               <span className="stat-strip__num">{view.grantsFunded}</span>
@@ -228,12 +228,6 @@ export function Hub({
                 <span className="stat-strip__of"> / {view.ideasTotal}</span>
               </span>
             </div>
-            {view.backlog > 0 && (
-              <div className="stat-strip__cell stat-strip__cell--navy">
-                <span className="stat-strip__label">In limbo</span>
-                <span className="stat-strip__num">{view.backlog}</span>
-              </div>
-            )}
           </div>
 
           {view.lastYearSummary && (

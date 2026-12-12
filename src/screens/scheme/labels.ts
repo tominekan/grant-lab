@@ -26,11 +26,10 @@ export const KIND_LABEL: Record<LineKind, string> = {
   best: 'Best',
   lottery: 'Lottery',
   everyone: 'Everyone',
-  tryAgain: 'Try again next year',
 };
 
 /** Also the order lines from the same output pick in. */
-export const KIND_ORDER: LineKind[] = ['best', 'lottery', 'everyone', 'tryAgain'];
+export const KIND_ORDER: LineKind[] = ['best', 'lottery', 'everyone'];
 
 export const SIZE_LABEL: Record<LineSize, string> = { few: 'Few', some: 'Some', many: 'Many' };
 export const SIZE_ORDER: LineSize[] = ['few', 'some', 'many'];

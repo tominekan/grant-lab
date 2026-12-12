@@ -28,15 +28,10 @@ export function stageWeeks(type: ReviewerType, reviewed: number): number {
 export interface YearOptions {
   /** Budget left, used for the 1–10 cost display. */
   budget?: number;
-  /** "Early-career exodus" fast track: the resubmission cap doesn't apply this year. */
-  capExempt?: boolean;
 }
 
 export interface YearResult {
   funded: Proposal[];
-  /** Proposals sent down a Try-again line, already updated for next year (scores cleared). */
-  resubmitted: Proposal[];
-  autoRejected: number;
   overCapacity: number;
   reviewedBy: Record<string, number>;
   cost: number;
@@ -45,10 +40,6 @@ export interface YearResult {
   diversity: number;
   costDisplay: number;
   speedDisplay: number;
-  /** Funded proposals that had been resubmitted at least once. */
-  resubmitFunded: number;
-  /** A resubmitted proposal with trueQuality ≥ successMinQuality was funded. */
-  starResubmitFunded: boolean;
   /** Everyone who applied this year, with the scores they got. */
   pool: Proposal[];
   /** By proposal id. */
@@ -63,7 +54,7 @@ export interface YearResult {
  * What became of a proposal this year. 'overCapacity' reached Funded but found no slot left;
  * 'notPicked' cleared its last reviewer's bar but no line carried it on.
  */
-export type Fate = 'funded' | 'waiting' | 'overCapacity' | 'belowBar' | 'notPicked' | 'unread';
+export type Fate = 'funded' | 'overCapacity' | 'belowBar' | 'notPicked' | 'unread';
 
 /** Proposals one line carried this year. */
 export interface LineFlow {
@@ -82,7 +73,7 @@ function sample<T>(items: T[], k: number, rng: Rng): T[] {
 }
 
 /** Lines from the same port pick in this order; two of a kind pick in the order they were drawn. */
-const PICK_ORDER: LineKind[] = ['best', 'lottery', 'everyone', 'tryAgain'];
+const PICK_ORDER: LineKind[] = ['best', 'lottery', 'everyone'];
 
 /** The lines leaving a port, in the order they pick proposals. */
 export function linesInPickOrder(lines: Line[], from: string, port: Port): Line[] {
@@ -93,7 +84,7 @@ export function linesInPickOrder(lines: Line[], from: string, port: Port): Line[
 
 /** The most proposals a line can take. The player picks a size; this is the only place it becomes a number. */
 export function lineLimit(line: Line, grantSlots: number): number {
-  if (line.kind === 'everyone' || line.kind === 'tryAgain') return Infinity;
+  if (line.kind === 'everyone') return Infinity;
   if (line.to === FUNDED_ID) return grantSlots;
   const { pool, shortlist } = schemeConfig.lineSizes;
   return line.from === POOL_ID ? pool[line.size] : shortlist[line.size] * grantSlots;
@@ -102,7 +93,6 @@ export function lineLimit(line: Line, grantSlots: number): number {
 function selectForLine(line: Line, limit: number, available: Proposal[], node: ReviewerNode | undefined, rng: Rng): Proposal[] {
   switch (line.kind) {
     case 'everyone':
-    case 'tryAgain':
       return available.slice();
     case 'best':
       return available
@@ -162,7 +152,6 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   const nodes = new Map(scheme.reviewers.map((r) => [r.id, r]));
   const incoming = new Map<string, Map<number, Proposal>>();
   const finish = new Map<string, number>([[POOL_ID, 0]]);
-  const resubmitted = new Map<number, Proposal>();
   const reviewedBy: Record<string, number> = {};
   const blindSpots = new Map<string, number>();
   const flow: Record<string, LineFlow> = {};
@@ -171,7 +160,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   let cost = 0;
 
   const linesFrom = (id: string, port: Port) => linesInPickOrder(scheme.lines, id, port);
-  const sameYearInto = (id: string) => scheme.lines.filter((l) => l.to === id && l.kind !== 'tryAgain');
+  const linesInto = (id: string) => scheme.lines.filter((l) => l.to === id);
 
   const deliver = (to: string, ps: Proposal[]) => {
     let m = incoming.get(to);
@@ -186,8 +175,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
       flow[line.id] = { total: taken.length, elite: taken.filter((p) => p.elite).length };
       const takenIds = new Set(taken.map((p) => p.id));
       unclaimed = unclaimed.filter((p) => !takenIds.has(p.id));
-      if (line.kind === 'tryAgain') for (const p of taken) resubmitted.set(p.id, p);
-      else deliver(line.to, taken);
+      deliver(line.to, taken);
     }
   };
 
@@ -218,7 +206,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
 
     reviewedBy[id] = reviewed.length;
     cost += params.costPerProposal * reviewed.length;
-    const arrival = Math.max(0, ...sameYearInto(id).map((l) => finish.get(l.from) ?? 0));
+    const arrival = Math.max(0, ...linesInto(id).map((l) => finish.get(l.from) ?? 0));
     finish.set(id, arrival + stageWeeks(node.type, reviewed.length));
 
     const turnedDown = reviewed.filter((p) => p.panelScore! < node.bar);
@@ -238,32 +226,11 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
   );
   const funded = [...scored, ...unscored].slice(0, scheme.grantSlots);
   const fundedIds = new Set(funded.map((p) => p.id));
-  const weeks = Math.max(0, ...sameYearInto(FUNDED_ID).map((l) => finish.get(l.from) ?? 0));
+  const weeks = Math.max(0, ...linesInto(FUNDED_ID).map((l) => finish.get(l.from) ?? 0));
 
-  // Resubmissions: funded wins; the cap auto-rejects a third attempt.
-  const { maxResubmissions } = schemeConfig.limbo;
-  let autoRejected = 0;
-  const nextYear: Proposal[] = [];
-  for (const p of resubmitted.values()) {
-    if (fundedIds.has(p.id)) continue;
-    if (p.resubmissions >= maxResubmissions && !opts.capExempt) {
-      autoRejected++;
-      continue;
-    }
-    nextYear.push({
-      ...p,
-      scores: [],
-      panelScore: undefined,
-      resubmissions: p.resubmissions + 1,
-      yearsWaiting: p.yearsWaiting + 1,
-    });
-  }
-
-  const waitingIds = new Set(nextYear.map((p) => p.id));
   const arrivedIds = new Set(arrivals.map((p) => p.id));
   const fateOf = (p: Proposal): Fate => {
     if (fundedIds.has(p.id)) return 'funded';
-    if (waitingIds.has(p.id)) return 'waiting';
     if (arrivedIds.has(p.id)) return 'overCapacity';
     if (p.panelScore === undefined) return 'unread';
     return belowBar.has(p.id) ? 'belowBar' : 'notPicked';
@@ -271,12 +238,9 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
 
   const quality = qualityScore(funded, pool);
   const diversity = diversityScore(funded, pool);
-  const resubFunded = funded.filter((p) => p.resubmissions >= 1);
 
   return {
     funded,
-    resubmitted: nextYear,
-    autoRejected,
     overCapacity: Math.max(0, arrivals.length - scheme.grantSlots),
     reviewedBy,
     cost,
@@ -285,8 +249,6 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     diversity,
     costDisplay: costDisplay(cost, opts.budget ?? schemeConfig.budget.startingBudget),
     speedDisplay: speedDisplay(weeks),
-    resubmitFunded: resubFunded.length,
-    starResubmitFunded: resubFunded.some((p) => p.trueQuality >= schemeConfig.scenarios.successMinQuality),
     pool,
     fates: new Map(pool.map((p) => [p.id, fateOf(p)])),
     flow,

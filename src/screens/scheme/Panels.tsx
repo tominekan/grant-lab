@@ -51,7 +51,6 @@ export function ConnectPanel(props: {
           {targets.map((to) => (
             <button key={to} type="button" aria-label={`Connect to ${labels[to]}`} className="se-target" onClick={() => onPick(to)}>
               {labels[to]}
-              {to === 'pool' && <span className="se-target__note"> · next year</span>}
             </button>
           ))}
         </div>
@@ -177,7 +176,7 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
         )}
         {sharesOutput && (
           <p className="se-panel__tip">
-            Several lines leave this output. Best picks first, then Lottery, then Everyone. Try again next year takes whoever is left.
+            Several lines leave this output. Best picks first, then Lottery, and Everyone takes whoever is left.
           </p>
         )}
         <div className="se-panel__actions">

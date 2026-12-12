@@ -3,7 +3,7 @@ import { recentEliteShares, STORY_SCENARIOS, storyScenarioFor, type StoryScenari
 import { scenarioView } from '../../src/game/selectors';
 import { newWorld, type WorldState, type YearRecord } from '../../src/sim/world';
 import { schemeConfig } from '../../src/sim/config';
-import { applyPendingEffects } from '../../src/game/limboScenarios';
+import { applyPendingEffects } from '../../src/game/pending';
 import { reducer } from '../../src/game/state';
 import { playToScenario, startGame, step } from './playHelpers';
 
@@ -31,7 +31,7 @@ describe('Elite-schools exposé', () => {
     expect(s).not.toBeNull();
     expect(s.screen).toBe('scenario');
     expect(s.world.year).toBe(3);
-    expect(s.current).toEqual({ source: 'story', id: 'eliteExpose' });
+    expect(s.current).toEqual({ id: 'eliteExpose' });
   });
 
   it('A costs $4,000, drops trust by 2 now, and queues +4 next year and +4 after', () => {
@@ -101,8 +101,8 @@ describe('Elite-schools exposé', () => {
 /** A YearRecord with the fields the exposé reads; the rest are filler. */
 function year(n: number, fundedEliteShare: number, poolNonEliteShare = 0.6, funded = 8): YearRecord {
   return {
-    year: n, poolSize: 200, poolNonEliteShare, droppedElite: 0, droppedNonElite: 0, backlogAfter: 0,
-    funded, resubmitFunded: 0, starResubmitFunded: false, cost: 8000, weeks: 6, quality: 6, diversity: 6,
+    year: n, poolSize: 200, poolNonEliteShare,
+    funded, cost: 8000, weeks: 6, quality: 6, diversity: 6,
     fundedEliteShare,
   };
 }

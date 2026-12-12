@@ -1,10 +1,8 @@
 /**
- * Scenario copy: the hand-written story scenarios, plus the player-facing text for the limbo
- * scenarios (their rules live in src/game/limboScenarios.ts). Plain language only: no author
- * names or citations. Every number comes from src/sim/config.ts.
+ * Scenario copy and rules. Plain language only: no author names or citations. The yearly scenarios are in
+ * yearScenarios.ts.
  */
 import { schemeConfig } from '../sim/config';
-import type { LimboScenarioId } from '../game/limboScenarios';
 import type { ChartSpec } from '../game/views';
 import type { WorldState } from '../sim/world';
 import type { SchemeChange } from '../game/schemeChanges';
@@ -12,7 +10,6 @@ import type { IdeaId } from './ideas';
 import { YEAR_SCENARIOS } from './yearScenarios';
 
 const E = schemeConfig.story.eliteExpose;
-const L = schemeConfig.scenarios;
 
 export interface OutcomeText {
   stamp: { text: string; tone: 'navy' | 'orange' };
@@ -194,154 +191,3 @@ export function storyScenarioFor(
 }
 
 export const storyScenarioById = (id: string): StoryScenario | undefined => STORY_SCENARIOS.find((s) => s.id === id);
-
-/** Player-facing text for the triggered (limbo) scenarios. Headlines and clippings live with their rules. */
-export const LIMBO_TEXT: Record<LimboScenarioId, ScenarioText> = {
-  stuckInReview: {
-    section: 'SCIENCE · TUESDAY',
-    headline: '',
-    dek: 'Applicants say they keep hearing “revise and resubmit,” and never “yes” or “no.”',
-    kicker: 'THE WAITING ROOM IS FULL',
-    prompt: `Proposals have been stuck in your scheme for years. You could clear the pile with a lottery for ${L.stuckLotteryFunded} grants, or promise faster reviews and hope the queue shrinks on its own.`,
-    teaser: 'Applicants are grumbling about the wait.',
-    choices: [
-      {
-        label: 'Clear the backlog by lottery',
-        description: 'Draw a few grants at random from the waiting pile and let go of the rest.',
-      },
-      {
-        label: 'Promise faster reviews',
-        description: 'Announce a new target. It costs nothing to say.',
-      },
-    ],
-    outcomes: [
-      {
-        stamp: { text: 'CLEARED', tone: 'navy' },
-        title: 'The pile gets smaller.',
-        headline: 'Fund admits review backlog, clears it with a public lottery',
-        explanation:
-          'When good proposals cannot be reliably ranked, a random draw among those that clear the bar is an honest way to decide. Some people still lose out, and the press says so. But you named the problem and did something about it, and that is how trust gets earned back.',
-        newsTone: 'good',
-      },
-      {
-        stamp: { text: 'NOTED', tone: 'orange' },
-        title: 'A promise is on the record.',
-        headline: 'Fund pledges faster reviews',
-        explanation:
-          'A promise nobody can check feels good for a week. If the queue is just as long next year, the promise becomes the story. Input and answers that never change anything are only a gesture.',
-        nextNote: 'Reporters will check the queue.',
-        newsTone: 'neutral',
-      },
-    ],
-  },
-  earlyCareerExodus: {
-    section: 'SCIENCE · THURSDAY',
-    headline: '',
-    dek: 'Researchers from outside the top schools say they cannot afford to wait around for a decision.',
-    kicker: 'THE PIPELINE IS LEAKING',
-    prompt:
-      'Applicants without a big institution behind them are giving up more often than the rest. You can fund a fast track for first-time applicants, or let the story pass.',
-    teaser: 'Some of your applicants have stopped coming back.',
-    choices: [
-      {
-        label: 'Give first-time applicants a fast track',
-        description: 'Pay for quicker answers so fewer applicants give up while they wait.',
-      },
-      {
-        label: 'Say nothing',
-        description: 'Keep the process as it is. Fewer people from outside the top schools will apply.',
-      },
-    ],
-    outcomes: [
-      {
-        stamp: { text: 'FAST TRACK', tone: 'navy' },
-        title: 'Fewer people give up.',
-        headline: 'Fund opens fast track for first-time applicants',
-        explanation:
-          'Waiting costs more for people with fewer resources. A fast track keeps them in the race for a couple of years. Reviewers cannot be diverse if the applicants who would make them so have already left.',
-        newsTone: 'good',
-      },
-      {
-        stamp: { text: 'NOTED', tone: 'orange' },
-        title: 'The applicants quietly go elsewhere.',
-        headline: 'Fund silent as outsider applicants dwindle',
-        explanation:
-          'Nobody writes a headline about the people who never applied. Next year there will be fewer applicants from outside the top schools, and no panel, however diverse, can fix a pool that has already lost them.',
-        newsTone: 'bad',
-      },
-    ],
-  },
-  applicationsDown: {
-    section: 'SCIENCE · WEDNESDAY',
-    headline: '',
-    dek: 'Researchers say the process takes so long that applying is no longer worth it.',
-    kicker: 'FEWER PEOPLE ARE APPLYING',
-    prompt:
-      'Two years of long waits have left a lot of proposals in limbo. You can scrap the “try again” loops and give each proposal a plain yes or no, or stay the course.',
-    teaser: 'Fewer applications than usual have been arriving.',
-    choices: [
-      {
-        label: 'Simplify and shorten the process',
-        description: 'Remove every “Try again next year” line. Each proposal gets one decision per year.',
-      },
-      {
-        label: 'Stay the course',
-        description: 'Keep the scheme as it is. The applicants who are left are the patient ones.',
-      },
-    ],
-    outcomes: [
-      {
-        stamp: { text: 'SIMPLIFIED', tone: 'navy' },
-        title: 'Decisions come faster.',
-        headline: 'Fund scraps its waiting list: “one clear answer a year”',
-        explanation:
-          'Feedback and second chances help, but only if the wait does not drive people away. Cutting the loops trades some second chances for faster, plainer answers.',
-        newsTone: 'good',
-      },
-      {
-        stamp: { text: 'NOTED', tone: 'orange' },
-        title: 'The applicant pool keeps shrinking.',
-        headline: 'Fund shrugs as applications fall again',
-        explanation:
-          'A system that does not respond when people tell it something is wrong teaches them to stop telling it. Fewer applicants means fewer good ideas to choose from, and the public notices.',
-        newsTone: 'bad',
-      },
-    ],
-  },
-  resubmissionSuccess: {
-    section: 'SCIENCE · FRIDAY',
-    headline: '',
-    dek: 'A project the fund turned down twice was revised, resubmitted, and has now produced a major result.',
-    kicker: 'A GOOD-NEWS STORY',
-    prompt: 'Reporters have asked how it happened. You can explain how your feedback process works, or let the result speak for itself.',
-    teaser: 'Something good seems to have come out of your waiting list.',
-    choices: [
-      {
-        label: 'Publicize your feedback process',
-        description: 'Tell the story of how a flat no became a better proposal.',
-      },
-      {
-        label: 'Keep it quiet',
-        description: 'Say little. The result speaks for itself.',
-      },
-    ],
-    outcomes: [
-      {
-        stamp: { text: 'PUBLISHED', tone: 'navy' },
-        title: 'The story spreads.',
-        headline: 'Twice rejected, then a breakthrough: how the Fund’s feedback process works',
-        explanation:
-          'Telling applicants why, and letting them try again, can find good work that a single yes or no would miss. Explaining how it works shows people your process is something they can learn from.',
-        newsTone: 'good',
-      },
-      {
-        stamp: { text: 'NOTED', tone: 'orange' },
-        title: 'A good result, a quiet year.',
-        headline: 'Quiet breakthrough from a twice-rejected project',
-        explanation:
-          'A good result still helps, but a story nobody tells teaches nobody anything. Telling applicants why, and letting them try again, can find good work a single yes or no would miss.',
-        newsTone: 'good',
-      },
-    ],
-  },
-};

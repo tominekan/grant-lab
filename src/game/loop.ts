@@ -1,19 +1,12 @@
 /** Year-flow helpers used by the reducer. Pure TypeScript, no React. */
 import type { IdeaId } from '../content/ideas';
-import { LIMBO_TEXT, storyScenarioById, storyScenarioFor, type ChoiceEffect, type StoryScenario } from '../content/scenarios';
+import { storyScenarioById, storyScenarioFor, type ChoiceEffect, type StoryScenario } from '../content/scenarios';
 import { schemeConfig } from '../sim/config';
 import { makeRng } from '../sim/rng';
 import { trustDrift } from '../sim/simulate';
 import type { Scheme } from '../sim/types';
 import { playYear, type WorldState } from '../sim/world';
-import {
-  LIMBO_SCENARIOS,
-  applyPendingEffects,
-  nextLimboScenario,
-  resolveLimboScenario,
-  type LimboScenario,
-  type LimboScenarioId,
-} from './limboScenarios';
+import { applyPendingEffects } from './pending';
 import type { GameState } from './state';
 import { changeScheme } from './schemeChanges';
 import type { NewsItem } from './views';
@@ -21,9 +14,10 @@ import { reviewYear, type YearReview } from './yearReview';
 
 const { totalYears } = schemeConfig.game;
 const { yearlyIncome } = schemeConfig.budget;
-const C = schemeConfig.scenarios;
 
-export type CurrentScenario = { source: 'story'; id: string } | { source: 'limbo'; id: LimboScenarioId };
+export interface CurrentScenario {
+  id: string;
+}
 
 /** Everything the outcome screen needs about the year that just ran. */
 export interface LastOutcome {
@@ -47,7 +41,6 @@ export interface LastOutcome {
   prevQuality: number | null;
   prevDiversity: number | null;
   funded: number;
-  backlog: number;
   /** Trust changes still to come from this choice, summed (0 if none). */
   pendingDelta: number;
   /** The year the last of them lands. */
@@ -68,19 +61,10 @@ export function estimateCost(world: WorldState, scheme: Scheme): number {
 
 const clampTrust = (t: number) => Math.min(100, Math.max(0, t));
 const yearRng = (s: GameState) => makeRng(s.seed + s.world.year);
-const choiceRng = (s: GameState) => makeRng((s.seed ^ 0x9e3779b9) + s.world.year);
 
 /** Money the player's choice costs, in dollars. Negative when the choice brings money in. */
 export function choiceCost(current: CurrentScenario, choice: 0 | 1): number {
-  if (current.source === 'story') return storyScenarioById(current.id)?.costs[choice] ?? 0;
-  if (choice === 1) return 0;
-  if (current.id === 'stuckInReview') return C.stuckLotteryCost;
-  if (current.id === 'earlyCareerExodus') return C.exodusFastTrackCost;
-  return 0;
-}
-
-export function limboScenarioById(id: LimboScenarioId): LimboScenario {
-  return LIMBO_SCENARIOS.find((s) => s.id === id)!;
+  return storyScenarioById(current.id)?.costs[choice] ?? 0;
 }
 
 function unlock(ideas: IdeaId[], id: IdeaId | null): IdeaId[] {
@@ -132,14 +116,13 @@ function applyStoryChoice(s: GameState, story: StoryScenario, choice: 0 | 1): Ga
 }
 
 /** Quiet-year headlines, picked from how the year went. */
-function quietNews(year: number, funded: number, quality: number, diversity: number, backlog: number): NewsItem {
+function quietNews(year: number, funded: number, quality: number, diversity: number): NewsItem {
   const item = (headline: string, tone: NewsItem['tone']): NewsItem => ({ year, headline, tone });
   if (funded === 0) return item('Fund hands out no grants this year', 'bad');
   if (quality >= 7 && diversity >= 7) return item('Fund’s picks praised as both strong and varied', 'good');
   if (quality >= 7) return item('Experts praise the strength of this year’s grants', 'good');
   if (diversity <= 4) return item('Critics note grants went to the usual suspects', 'bad');
   if (quality <= 4) return item('Researchers question this year’s choices', 'bad');
-  if (backlog >= C.stuckBacklog / 2) return item('Applicants say the wait for an answer is too long', 'bad');
   return item(`Fund announces ${funded} new grants`, 'neutral');
 }
 
@@ -168,13 +151,10 @@ function settleYear(
 
   let news: NewsItem;
   if (scenario && choice !== null) {
-    const text =
-      scenario.source === 'story'
-        ? storyScenarioById(scenario.id)!.outcomes[choice]
-        : LIMBO_TEXT[scenario.id].outcomes[choice];
+    const text = storyScenarioById(scenario.id)!.outcomes[choice];
     news = { year, headline: text.headline, tone: text.newsTone };
   } else {
-    news = quietNews(year, record.funded, record.quality, record.diversity, record.backlogAfter);
+    news = quietNews(year, record.funded, record.quality, record.diversity);
   }
 
   const next: GameState = {
@@ -206,8 +186,7 @@ function settleYear(
       prevQuality: prev?.quality ?? null,
       prevDiversity: prev?.diversity ?? null,
       funded: record.funded,
-      backlog: record.backlogAfter,
-      pendingDelta: futureTrust.reduce((a, p) => a + (p as { delta: number }).delta, 0),
+      pendingDelta: futureTrust.reduce((a, p) => a + p.delta, 0),
       pendingYear: futureTrust.length ? Math.max(...futureTrust.map((p) => p.year)) : null,
       idea: newIdea,
       review: reviewYear(result),
@@ -225,29 +204,20 @@ export function startYear(state: GameState): GameState {
   const s = { ...applyPendingEffects(state), yearStart: { trust: state.publicTrust, budget: state.budget } };
   if (s.publicTrust <= 0) return { ...s, ended: 'lost', screen: 'results' };
 
-  const limbo = nextLimboScenario(s);
-  if (limbo) return { ...s, screen: 'scenario', current: { source: 'limbo', id: limbo.id } };
   const story = storyScenarioFor(s.world, s.firedScenarios, s.seed);
-  if (story) return { ...s, screen: 'scenario', current: { source: 'story', id: story.id } };
+  if (story) return { ...s, screen: 'scenario', current: { id: story.id } };
   return settleYear(s, s, null, null, 0);
 }
 
 /** Scenario → outcome. Refused (same state back) when the choice costs more than the budget. */
 export function chooseOption(state: GameState, choice: 0 | 1): GameState {
   const current = state.current;
-  if (state.screen !== 'scenario' || !current) return state;
+  const story = current && storyScenarioById(current.id);
+  if (state.screen !== 'scenario' || !story) return state;
   const cost = choiceCost(current, choice);
   if (cost > state.budget) return state;
 
-  let applied: GameState;
-  if (current.source === 'story') {
-    const story = storyScenarioById(current.id);
-    if (!story) return state;
-    applied = applyStoryChoice(state, story, choice);
-  } else {
-    applied = resolveLimboScenario(state, current.id, choice, choiceRng(state));
-  }
-  return settleYear(state, applied, current, choice, cost);
+  return settleYear(state, applyStoryChoice(state, story, choice), current, choice, cost);
 }
 
 /** Outcome → year in review → hub, or → results after the last year or when trust hit 0. */

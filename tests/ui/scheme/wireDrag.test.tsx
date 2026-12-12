@@ -59,14 +59,6 @@ describe('dragging a wire from a port', () => {
     expect(wire()).toBeNull();
   });
 
-  it('can draw a try-again line back to the pool', () => {
-    setup();
-    startWire('Relevant Experts · Turned down');
-    release(block('Application pool'));
-    expect(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/)).toBeInTheDocument();
-    expect(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/)).toHaveTextContent(/next year/);
-  });
-
   it('shows a dashed preview and highlights exactly the valid targets', () => {
     const scheme = defaultScheme();
     setup(scheme);

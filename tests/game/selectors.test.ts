@@ -13,10 +13,6 @@ import {
 import { reducer, type GameState } from '../../src/game/state';
 import { playToEnd, playToScenario, quietGame, run, startGame, step } from './playHelpers';
 
-const proposal = (id: number) => ({
-  id, trueQuality: 0.5, novelty: 0.5, elite: false, scores: [], resubmissions: 1, yearsWaiting: 1,
-});
-
 /** First outcome screen that follows a year with no scenario. */
 function quietOutcome(seed = 1): GameState {
   let g = quietGame(seed);
@@ -43,13 +39,6 @@ describe('hubView', () => {
     expect(v.ideasFound).toBe(g.ideasUnlocked.length);
     expect(v.ideasTotal).toBe(Object.keys(IDEAS).length);
     expect(v.upNext.length).toBeGreaterThan(0);
-  });
-
-  it('backlog is the number of proposals in limbo', () => {
-    const g = startGame(1);
-    const withBacklog = { ...g, world: { ...g.world, backlog: [proposal(1), proposal(2), proposal(3)] } };
-    expect(hubView(withBacklog).backlog).toBe(3);
-    expect(hubView(g).backlog).toBe(0);
   });
 
   it('has no last-year summary in year 1 and a string afterwards', () => {

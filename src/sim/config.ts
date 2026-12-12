@@ -120,13 +120,6 @@ export const schemeConfig = {
     baseSeed: 1000,
   },
 
-  limbo: {
-    maxResubmissions: 2,
-    improvement: 0.05,
-    dropOutElite: 0.2,
-    dropOutNonElite: 0.35,
-  },
-
   /** Run length and the opening mood. */
   game: {
     totalYears: 10,
@@ -189,7 +182,7 @@ export const schemeConfig = {
       /**
        * Fires (once, from its year on) when elite schools took at least this share of the grants
        * over the last `triggerYears` years. They send ~40% of applications, so 0.5 means a clear skew.
-       * The narrow default scheme averages ~62%; swapping in underrepresented experts brings it to ~43%.
+       * The narrow default scheme averages ~56%; swapping in underrepresented experts brings it to ~45%.
        */
       triggerEliteShare: 0.5,
       triggerYears: 2,
@@ -199,23 +192,6 @@ export const schemeConfig = {
      * earlier dodge (the third dodge's losses are 1 + 2 × this times as large).
      */
     dodgeEscalation: 0.28,
-  },
-
-  scenarios: {
-    stuckBacklog: 60,
-    stuckLongestWait: 2,
-    stuckLotteryCost: 3_000,
-    stuckLotteryFunded: 3,
-    stuckPromisePenalty: -8,
-    exodusNonEliteDropouts: 15,
-    exodusFastTrackCost: 2_000,
-    exodusFastTrackDropOut: 0.25,
-    exodusFastTrackYears: 2,
-    exodusSilenceMultiplier: 0.8,
-    appsDownBacklog: 40,
-    appsDownYears: 2,
-    appsDownMultiplier: 0.85,
-    successMinQuality: 0.7,
   },
 } as const;
 

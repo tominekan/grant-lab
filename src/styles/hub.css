@@ -250,12 +250,9 @@
 
 .stat-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid var(--ink);
   margin-top: 4px;
-}
-.stat-strip--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .stat-strip__cell {
   padding: 14px 16px 16px;
@@ -286,10 +283,6 @@
 .stat-strip__of {
   font-size: 15px;
   color: var(--muted);
-}
-.stat-strip__cell--navy .stat-strip__label,
-.stat-strip__cell--navy .stat-strip__num {
-  color: var(--navy);
 }
 
 .last-year {
@@ -814,7 +807,7 @@
 }
 .rules {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1.5px solid var(--ink);
   border-bottom: 1px solid var(--ink);
 }

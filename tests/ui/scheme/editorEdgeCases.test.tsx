@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
 import { schemeConfig } from '../../../src/sim/config';
 import type { Scheme } from '../../../src/sim/types';
-import { BUDGET, YEAR, defaultScheme, resubmitScheme, schemeWorld, wideScheme } from '../fixtures/scheme';
+import { BUDGET, YEAR, defaultScheme, schemeWorld, wideScheme } from '../fixtures/scheme';
 
 function setup(scheme: Scheme = defaultScheme(), budget = BUDGET) {
   const onSave = vi.fn();
@@ -109,14 +109,6 @@ describe('settings panels', () => {
     expect(sizes()).toBeNull();
   });
 
-  it('a try-again line has nothing to size', async () => {
-    const { user } = setup(resubmitScheme());
-    await user.click(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/));
-    expect(screen.getByRole('dialog', { name: 'Line settings' })).toBeInTheDocument();
-    expect(sizes()).toBeNull();
-    expect(screen.queryByLabelText('Who tries again')).toBeNull();
-  });
-
   it('arrow keys change the size of a lottery out of the pool', async () => {
     const { user } = setup();
     await user.click(lineBtn(/^Line: Application pool → General Scientists/));
@@ -169,13 +161,11 @@ describe('connect list', () => {
   });
 
   it('says so when there is nothing to connect to', async () => {
-    // From Turned down of the last block the legal targets are Funded and the pool; use both and none remain.
+    // From Turned down of the last block Funded is the only legal target; use it and none remain.
     const { user } = setup();
     const port = screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' });
     await user.click(port);
     await user.click(screen.getByRole('button', { name: 'Connect to Funded' }));
-    await user.click(port);
-    await user.click(screen.getByRole('button', { name: 'Connect to Application pool' }));
     await user.click(port);
     expect(screen.getByRole('group', { name: /Connect panel/ })).toHaveTextContent(/No valid targets/);
     expect(screen.queryAllByRole('button', { name: /^Connect to / })).toHaveLength(0);
@@ -255,7 +245,6 @@ describe('forecast', () => {
     expect(cell(dlg, 'Cost')).toMatch(/^−?\$\d+(\.\d)?k$/);
     expect(cell(dlg, 'Quality')).toMatch(/^\d+\.\d \/ 10$/);
     expect(cell(dlg, 'Diversity')).toMatch(/^\d+\.\d \/ 10$/);
-    expect(cell(dlg, 'Proposals in limbo')).toMatch(/^\d+$/);
     expect(dlg).toHaveAttribute('aria-modal', 'true');
     expect(dlg).toHaveAccessibleName('Forecast');
   }, 30_000);

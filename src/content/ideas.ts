@@ -105,6 +105,6 @@ export const IDEAS: Record<IdeaId, IdeaCard> = {
     id: 'feedbackBeatsFlatNo',
     number: '14',
     title: 'Feedback beats a flat no',
-    text: "Telling applicants why and letting them try again can find good work a single yes/no would miss — but only if the wait doesn't drive them away.",
+    text: 'Telling applicants why they were turned down helps good ideas come back stronger.',
   },
 };

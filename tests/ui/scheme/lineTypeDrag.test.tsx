@@ -26,6 +26,7 @@ const legendItem = (label: string) =>
 const startDrag = (label: string) => fireEvent.dragStart(legendItem(label));
 const port = (name: string) => screen.getByRole('button', { name: `Connect from ${name}` });
 const lineBtn = (name: RegExp) => screen.queryByRole('button', { name });
+const POOL_TO_GS = /^Line: Application pool → General Scientists/;
 const GS_TO_RE = /^Line: General Scientists · Reviewed → Relevant Experts/;
 const RE_TO_FUNDED = /^Line: Relevant Experts · Reviewed → Funded/;
 const kindSelect = () => within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('combobox', { name: 'Line type' });
@@ -34,7 +35,7 @@ describe('dragging a line type from the sidebar', () => {
   it('makes every legend entry draggable', () => {
     setup();
     const items = document.querySelectorAll('.se-legend li');
-    expect(items.length).toBe(4);
+    expect(items.length).toBe(3);
     for (const li of items) expect(li).toHaveAttribute('draggable', 'true');
   });
 
@@ -49,20 +50,24 @@ describe('dragging a line type from the sidebar', () => {
 
   it('only lines that can take the type accept it', () => {
     setup();
-    startDrag('Try again next year');
-    expect(lineBtn(GS_TO_RE)).not.toHaveClass('is-drop-target');
-    expect(fireEvent.dragOver(lineBtn(GS_TO_RE)!)).toBe(true);
-    fireEvent.drop(lineBtn(GS_TO_RE)!);
-    expect(lineBtn(GS_TO_RE)).toHaveTextContent(/best/i);
+    startDrag('Best'); // nothing in the pool has been scored, so its line can't be Best
+    expect(lineBtn(POOL_TO_GS)).not.toHaveClass('is-drop-target');
+    expect(fireEvent.dragOver(lineBtn(POOL_TO_GS)!)).toBe(true);
+    fireEvent.drop(lineBtn(POOL_TO_GS)!);
+    expect(lineBtn(POOL_TO_GS)).toHaveTextContent(/lottery/i);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('highlights exactly the ports that can start that type', () => {
     setup();
-    startDrag('Try again next year');
+    startDrag('Best');
     const targets = [...document.querySelectorAll('.se-port.is-drop-target')].map((el) => el.getAttribute('aria-label'));
-    expect(targets).toEqual(['Connect from General Scientists · Turned down', 'Connect from Relevant Experts · Turned down']);
-    expect(fireEvent.dragOver(port('General Scientists · Reviewed'))).toBe(true);
+    expect(targets).toEqual([
+      'Connect from General Scientists · Reviewed',
+      'Connect from General Scientists · Turned down',
+      'Connect from Relevant Experts · Turned down',
+    ]);
+    expect(fireEvent.dragOver(port('Application pool'))).toBe(true);
   });
 
   it('dropped on a port, lists only that type’s targets and draws the picked line with that type', async () => {
@@ -79,9 +84,9 @@ describe('dragging a line type from the sidebar', () => {
 
   it('draws the line at once when the type has only one target', () => {
     setup();
-    startDrag('Try again next year');
+    startDrag('Best');
     fireEvent.drop(port('Relevant Experts · Turned down'));
-    expect(lineBtn(/^Line: Relevant Experts · Turned down → Application pool/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Turned down → Funded/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Connect to / })).toBeNull();
   });
 

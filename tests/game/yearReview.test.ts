@@ -39,13 +39,6 @@ describe('what became of each proposal', () => {
     expect(yearOf(s).overCapacity).toBe(42);
   });
 
-  it('counts proposals sent to try again as waiting, even if they also reached Funded', () => {
-    const s = expertsThen(line('r1', 'reviewed', FUNDED_ID, 'everyone'), line('r1', 'turnedDown', POOL_ID, 'tryAgain'));
-    const r = yearOf(s);
-    expect(count(s, 'waiting')).toBe(r.resubmitted.length);
-    expect(count(s, 'overCapacity')).toBe(42 - r.resubmitted.length);
-  });
-
   it('records how many proposals each line carried', () => {
     const r = yearOf(SKIM);
     const [poolLine, fundedLine] = SKIM.lines;

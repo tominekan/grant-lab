@@ -36,15 +36,10 @@ describe('validateScheme', () => {
     expect(v.errors.join(' ')).toMatch(/no path/);
   });
 
-  it('allows a Try-again line back to the pool from Turned down, but not from Reviewed', () => {
+  it('rejects a line back to the pool', () => {
     const base = series('generalScientists');
-    expect(validateScheme(withLines(base, line('r1', 'turnedDown', POOL_ID, 'tryAgain'))).ok).toBe(true);
-    expect(validateScheme(withLines(base, line('r1', 'reviewed', POOL_ID, 'tryAgain'))).ok).toBe(false);
-  });
-
-  it('rejects a Try-again line that ends anywhere but the pool', () => {
-    const s = withLines(series('generalScientists', 'relevantExperts'), line('r2', 'turnedDown', 'r1', 'tryAgain'));
-    expect(validateScheme(s).ok).toBe(false);
+    for (const port of ['reviewed', 'turnedDown'] as const)
+      expect(validateScheme(withLines(base, line('r1', port, POOL_ID, 'everyone'))).errors.join(' ')).toMatch(/further right/);
   });
 
   it('rejects Best straight from the unscored pool', () => {

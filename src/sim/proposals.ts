@@ -5,7 +5,6 @@ import type { Proposal } from './types';
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 export interface FreshPoolOptions {
-  applicantMultiplier?: number;
   nonEliteMultiplier?: number;
   /** First id to hand out, so ids stay unique across years. */
   startId?: number;
@@ -14,9 +13,8 @@ export interface FreshPoolOptions {
 /** Generate this year's fresh applications. */
 export function generateProposals(rng: Rng, opts: FreshPoolOptions = {}): Proposal[] {
   const { basePerYear, qualityMean, qualitySD, eliteShare } = schemeConfig.proposals;
-  const total = basePerYear * (opts.applicantMultiplier ?? 1);
-  const eliteCount = Math.round(total * eliteShare);
-  const nonEliteCount = Math.round(total * (1 - eliteShare) * (opts.nonEliteMultiplier ?? 1));
+  const eliteCount = Math.round(basePerYear * eliteShare);
+  const nonEliteCount = Math.round(basePerYear * (1 - eliteShare) * (opts.nonEliteMultiplier ?? 1));
   let id = opts.startId ?? 0;
 
   const make = (elite: boolean): Proposal => ({
@@ -25,8 +23,6 @@ export function generateProposals(rng: Rng, opts: FreshPoolOptions = {}): Propos
     novelty: rng(),
     elite,
     scores: [],
-    resubmissions: 0,
-    yearsWaiting: 0,
   });
 
   const out: Proposal[] = [];

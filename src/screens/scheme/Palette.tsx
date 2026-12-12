@@ -7,7 +7,6 @@ const LEGEND: Record<LineKind, string> = {
   best: 'top scores',
   lottery: 'random draw',
   everyone: 'no limit',
-  tryAgain: 'back to pool',
 };
 
 interface Props {

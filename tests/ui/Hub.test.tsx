@@ -45,17 +45,6 @@ describe('Hub stats', () => {
     expect(meter).toHaveAttribute('aria-valuemax', '100');
   });
 
-  it('hides the In limbo stat when backlog is 0', () => {
-    setup({ backlog: 0 });
-    expect(screen.queryByText(/in limbo/i)).not.toBeInTheDocument();
-  });
-
-  it('shows the In limbo stat when backlog > 0', () => {
-    setup({ backlog: 10 });
-    expect(screen.getByText(/in limbo/i)).toBeInTheDocument();
-    expect(screen.getByText('10')).toBeInTheDocument();
-  });
-
   it('shows the year and no mission badge', () => {
     setup();
     expect(screen.getByText(/year 3 of 10/i)).toBeInTheDocument();
@@ -175,7 +164,7 @@ describe('Hub edge cases', () => {
 
 describe('Hub accessibility', () => {
   it('buttons and links have names, no emoji', () => {
-    const { container } = setup({ backlog: 4 });
+    const { container } = setup();
     for (const el of screen.getAllByRole('button')) expect(el).toHaveAccessibleName();
     for (const el of screen.queryAllByRole('link')) expect(el).toHaveAccessibleName();
     expect(hasEmoji(container.textContent ?? '')).toBe(false);

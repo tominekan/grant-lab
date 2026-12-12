@@ -41,9 +41,8 @@ interface Geometry {
   height: number;
   /** port key "id:port" -> dot centre */
   ports: Record<string, Pt>;
-  /** block id -> left-edge midpoint and bottom-centre */
+  /** block id -> left-edge midpoint */
   left: Record<string, Pt>;
-  bottom: Record<string, Pt>;
 }
 
 /** How far the pointer must move after pressing a port before the press becomes a drag. */
@@ -54,11 +53,11 @@ function blockAt(x: number, y: number): string | null {
   return document.elementFromPoint?.(x, y)?.closest<HTMLElement>('[data-block]')?.dataset.block ?? null;
 }
 
-const EMPTY: Geometry = { width: 0, height: 0, ports: {}, left: {}, bottom: {} };
+const EMPTY: Geometry = { width: 0, height: 0, ports: {}, left: {} };
 
 function measure(root: HTMLElement): Geometry {
   const base = root.getBoundingClientRect();
-  const g: Geometry = { width: root.scrollWidth, height: root.scrollHeight, ports: {}, left: {}, bottom: {} };
+  const g: Geometry = { width: root.scrollWidth, height: root.scrollHeight, ports: {}, left: {} };
   root.querySelectorAll<HTMLElement>('[data-port]').forEach((el) => {
     const r = el.getBoundingClientRect();
     g.ports[el.dataset.port!] = { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2 };
@@ -67,7 +66,6 @@ function measure(root: HTMLElement): Geometry {
     const r = el.getBoundingClientRect();
     const id = el.dataset.block!;
     g.left[id] = { x: r.left - base.left, y: r.top - base.top + r.height / 2 };
-    g.bottom[id] = { x: r.left - base.left + r.width / 2, y: r.bottom - base.top };
   });
   return g;
 }
@@ -76,11 +74,9 @@ const COLORS: Record<LineKind, string> = {
   best: 'var(--ink)',
   lottery: 'var(--ink)',
   everyone: '#6b7280',
-  tryAgain: 'var(--navy)',
 };
 const DASH: Partial<Record<LineKind, string>> = {
   lottery: '2 4',
-  tryAgain: '7 4',
 };
 
 export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots }: Props) {
@@ -196,7 +192,6 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
   const cols = maxColumn(scheme);
   const columns = Array.from({ length: cols }, (_, i) => scheme.reviewers.filter((r) => r.column === i + 1));
   const portUsed = (id: string, port: Port) => scheme.lines.some((l) => l.from === id && l.port === port);
-  const tryAgainIds = scheme.lines.filter((l) => l.kind === 'tryAgain').map((l) => l.id);
 
   const portRow = (id: string, port: Port, ownerLabel: string) => {
     const label = port === 'out' ? `Connect from ${ownerLabel}` : `Connect from ${ownerLabel} · ${PORT_LABEL[port]}`;
@@ -227,28 +222,16 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
     line: Line;
     d: string;
     mid: Pt;
-    arrowTip?: Pt;
   }
   const drawn: Drawn[] = [];
   for (const l of scheme.lines) {
     const from = geo.ports[`${l.from}:${l.port}`];
     if (!from) continue;
-    if (l.kind === 'tryAgain') {
-      const pb = geo.bottom[POOL_ID];
-      if (!pb) continue;
-      const lane = geo.height - 14 - tryAgainIds.indexOf(l.id) * 22;
-      const xm = (from.x + pb.x) / 2;
-      const d =
-        `M ${from.x} ${from.y} C ${from.x + 50} ${from.y}, ${from.x + 50} ${lane}, ${xm} ${lane} ` +
-        `C ${pb.x} ${lane}, ${pb.x} ${lane - 30}, ${pb.x} ${pb.y + 8}`;
-      drawn.push({ line: l, d, mid: { x: xm, y: lane }, arrowTip: { x: pb.x, y: pb.y + 8 } });
-    } else {
-      const to = geo.left[l.to];
-      if (!to) continue;
-      const xm = (from.x + to.x) / 2;
-      const d = `M ${from.x} ${from.y} C ${xm} ${from.y}, ${xm} ${to.y}, ${to.x} ${to.y}`;
-      drawn.push({ line: l, d, mid: { x: xm, y: (from.y + to.y) / 2 } });
-    }
+    const to = geo.left[l.to];
+    if (!to) continue;
+    const xm = (from.x + to.x) / 2;
+    const d = `M ${from.x} ${from.y} C ${xm} ${from.y}, ${xm} ${to.y}, ${to.x} ${to.y}`;
+    drawn.push({ line: l, d, mid: { x: xm, y: (from.y + to.y) / 2 } });
   }
 
   return (
@@ -260,7 +243,7 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
               <path d="M0 1 L9 5 L0 9" fill="none" stroke="context-stroke" strokeWidth="1.5" strokeDasharray="none" />
             </marker>
           </defs>
-          {drawn.map(({ line: l, d, arrowTip }) => {
+          {drawn.map(({ line: l, d }) => {
             const color = COLORS[l.kind];
             const { className: _, ...drop } = lineDrop(l.id);
             return (
@@ -272,9 +255,8 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
                   stroke={color}
                   strokeWidth={selection.line === l.id ? 3.5 : 2}
                   strokeDasharray={DASH[l.kind]}
-                  markerEnd={arrowTip ? undefined : 'url(#se-arrow)'}
+                  markerEnd="url(#se-arrow)"
                 />
-                {arrowTip && <path d={`M ${arrowTip.x - 6} ${arrowTip.y + 9} L ${arrowTip.x} ${arrowTip.y - 1} L ${arrowTip.x + 6} ${arrowTip.y + 9}`} fill="none" stroke={color} strokeWidth="2" />}
               </g>
             );
           })}

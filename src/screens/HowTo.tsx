@@ -131,10 +131,6 @@ export function HowTo({ onBack }: { onBack: () => void }) {
             <span className="label">Money</span>
             <p>You get {formatMoney(schemeConfig.budget.yearlyIncome)} a year and unspent money rolls over. The strongest reviewers take saving up for.</p>
           </div>
-          <div className="rules__cell">
-            <span className="label label--navy">Limbo</span>
-            <p>“Try again next year” gives proposals a second shot. But applicants who wait too long give up.</p>
-          </div>
         </div>
       </main>
       <footer className="sub-foot">

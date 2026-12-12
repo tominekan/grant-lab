@@ -36,7 +36,7 @@ describe('HowTo', () => {
     for (const n of ['1', '2', '3', '4']) expect(text).toContain(n);
   });
 
-  it('states the win, lose, money and limbo rules', () => {
+  it('states the win, lose and money rules', () => {
     const { container } = setup();
     const text = container.textContent ?? '';
     expect(text).toMatch(/how you win/i);
@@ -45,8 +45,6 @@ describe('HowTo', () => {
     expect(text).toMatch(/trust hits zero|trust reaches zero|trust hits 0/i);
     expect(text).toMatch(/money/i);
     expect(text).toMatch(/\$13k a year/i);
-    expect(text).toMatch(/limbo/i);
-    expect(text).toMatch(/try again next year/i);
   });
 
   it('mentions 14 ideas and no trustworthiness stat', () => {

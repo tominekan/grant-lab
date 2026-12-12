@@ -105,7 +105,6 @@ describe('year flow', () => {
   it('budget goes down by the scheme cost and up by income each played year', () => {
     let g = reducer(startGame(1), { type: 'next' });
     if (g.screen === 'scenario') g = reducer(g, { type: 'choose', choice: 1 });
-    // choice B of a story scenario costs $0; limbo B ones too.
     // The year charges the ACTUAL simulated cost (lastOutcome.cost), not the hub's estimate.
     const spent = schemeConfig.budget.startingBudget - g.budget;
     expect(g.lastOutcome!.cost).toBeGreaterThan(0);

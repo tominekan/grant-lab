@@ -10,8 +10,6 @@ export interface Proposal {
   scores: number[];
   /** Average of `scores`; undefined until the proposal has been reviewed. */
   panelScore?: number;
-  resubmissions: number;
-  yearsWaiting: number;
 }
 
 export const POOL_ID = 'pool';
@@ -32,7 +30,7 @@ export interface ReviewerNode {
  */
 export type Port = 'out' | 'reviewed' | 'turnedDown';
 
-export type LineKind = 'best' | 'lottery' | 'everyone' | 'tryAgain';
+export type LineKind = 'best' | 'lottery' | 'everyone';
 
 /** How much a Best or Lottery line lets through. The counts behind each are in config (`lineSizes`). */
 export type LineSize = 'few' | 'some' | 'many';

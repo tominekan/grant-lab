@@ -38,7 +38,6 @@ export function ForecastDialog({ result, budget, onKeep, onConfirm }: Props) {
     { name: 'Cost', now: formatMoney(num(now.costDollars)), after: formatMoney(num(after.costDollars)) },
     { name: 'Quality', now: score(now.quality), after: score(after.quality) },
     { name: 'Diversity', now: score(now.diversity), after: score(after.diversity), accent: true },
-    { name: 'Proposals in limbo', now: String(num(now.backlog)), after: String(num(after.backlog)) },
   ];
 
   return (

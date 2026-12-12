@@ -2,15 +2,13 @@
 import { formatDelta, formatMoney } from '../components/format';
 import { IDEAS } from '../content/ideas';
 import { BOLD_NOVELTY, proposalTitle } from '../content/proposals';
-import { LIMBO_TEXT, storyScenarioById, storyScenarioFor, type OutcomeText, type ScenarioText } from '../content/scenarios';
+import { storyScenarioById, storyScenarioFor } from '../content/scenarios';
 import { schemeConfig, type ReviewerType } from '../sim/config';
 import { costDisplay, speedDisplay, type Fate } from '../sim/simulate';
 import { gradeRun } from './grade';
-import { LIMBO_SCENARIOS, nextLimboScenario, poolShareSeries } from './limboScenarios';
 import { canAffordYear, choiceCost } from './loop';
 import type { GameState } from './state';
 import type {
-  ChartSpec,
   HubView,
   IdeaCardView,
   NewsItem,
@@ -55,13 +53,6 @@ export function reviewerTypeViews(state: GameState): ReviewerTypeView[] {
 
 export const newsItems = (state: GameState): NewsItem[] => state.news;
 
-/** The text of the scenario scheduled for the hub's "Up next" teaser, if any. */
-function upcomingText(state: GameState): ScenarioText | null {
-  const limbo = nextLimboScenario(state);
-  if (limbo) return LIMBO_TEXT[limbo.id];
-  return storyScenarioFor(state.world, state.firedScenarios, state.seed) ?? null;
-}
-
 export function hubView(state: GameState): HubView {
   const last = state.world.history[state.world.history.length - 1];
   const lastNews = state.news[state.news.length - 1];
@@ -79,44 +70,18 @@ export function hubView(state: GameState): HubView {
     grantsFunded: state.grantsFunded,
     ideasFound: state.ideasUnlocked.length,
     ideasTotal: Object.keys(IDEAS).length,
-    backlog: state.world.backlog.length,
     reviewerBlocks: state.scheme.reviewers.length,
     lastYearSummary,
-    upNext: upcomingText(state)?.teaser ?? QUIET,
+    upNext: storyScenarioFor(state.world, state.firedScenarios, state.seed)?.teaser ?? QUIET,
     cantAfford: !canAffordYear(state),
-  };
-}
-
-function poolShareChart(state: GameState): ChartSpec {
-  return {
-    kind: 'line',
-    title: 'SHARE OF APPLICANTS FROM OUTSIDE THE TOP SCHOOLS',
-    points: poolShareSeries(state.world).map((p) => ({ x: p.year, y: p.share })),
-    yFormat: 'percent',
   };
 }
 
 export function scenarioView(state: GameState): ScenarioView {
   const current = state.current;
   if (!current) throw new Error('scenarioView called with no current scenario');
-  let text: ScenarioText;
-  let headline: string;
-  let dek: string;
-  let chart: ChartSpec | null;
-  if (current.source === 'story') {
-    const story = storyScenarioById(current.id)!;
-    const live = story.live?.(state.world);
-    text = { ...story, prompt: live?.prompt ?? story.prompt };
-    headline = live?.headline ?? story.headline;
-    dek = live?.dek ?? story.dek;
-    chart = live?.chart ?? null;
-  } else {
-    const limbo = LIMBO_SCENARIOS.find((s) => s.id === current.id)!;
-    text = LIMBO_TEXT[current.id];
-    headline = limbo.headline;
-    dek = limbo.clipping;
-    chart = limbo.showPoolShareChart ? poolShareChart(state) : null;
-  }
+  const text = storyScenarioById(current.id)!;
+  const live = text.live?.(state.world);
   const choice = (i: 0 | 1) => {
     const cost = choiceCost(current, i);
     const disabled = cost > state.budget;
@@ -135,11 +100,11 @@ export function scenarioView(state: GameState): ScenarioView {
     publicTrust: state.publicTrust,
     budget: state.budget,
     section: text.section,
-    headline,
-    dek,
-    chart,
+    headline: live?.headline ?? text.headline,
+    dek: live?.dek ?? text.dek,
+    chart: live?.chart ?? null,
     kicker: text.kicker,
-    prompt: text.prompt,
+    prompt: live?.prompt ?? text.prompt,
     choices: [choice(0), choice(1)],
   };
 }
@@ -147,9 +112,7 @@ export function scenarioView(state: GameState): ScenarioView {
 const tone = (n: number): StatChange['tone'] => (n > 0 ? 'good' : n < 0 ? 'bad' : 'neutral');
 
 /** Plain-language lesson for a year with no scenario, picked from how it went. */
-function quietExplanation(quality: number, diversity: number, backlog: number): string {
-  if (backlog >= schemeConfig.scenarios.stuckBacklog / 2)
-    return 'Many proposals were sent back to try again. Feedback can help good work get through, but every proposal waiting in limbo is a person waiting, and some will give up before an answer comes.';
+function quietExplanation(quality: number, diversity: number): string {
   if (diversity <= 4)
     return 'The grants went mostly to applicants who look like your reviewers. Nobody has noticed yet. Reviewers who share a background share blind spots, and patterns like this tend to make the news eventually.';
   if (quality >= 7)
@@ -162,18 +125,9 @@ function quietExplanation(quality: number, diversity: number, backlog: number): 
 export function outcomeView(state: GameState): OutcomeView {
   const o = state.lastOutcome;
   if (!o) throw new Error('outcomeView called before any year was played');
-  let text: OutcomeText | null = null;
-  let choiceLabel = 'A quiet year';
-  if (o.scenario && o.choice !== null) {
-    if (o.scenario.source === 'story') {
-      const story = storyScenarioById(o.scenario.id)!;
-      text = story.outcomes[o.choice];
-      choiceLabel = story.choices[o.choice].label;
-    } else {
-      text = LIMBO_TEXT[o.scenario.id].outcomes[o.choice];
-      choiceLabel = LIMBO_TEXT[o.scenario.id].choices[o.choice].label;
-    }
-  }
+  const story = o.scenario && o.choice !== null ? storyScenarioById(o.scenario.id)! : null;
+  const text = story?.outcomes[o.choice!] ?? null;
+  const choiceLabel = story?.choices[o.choice!].label ?? 'A quiet year';
   const lastNews = state.news[state.news.length - 1];
   const trustDelta = o.trustAfter - o.trustBefore;
   const budgetDelta = o.budgetAfter - o.budgetBefore;
@@ -223,7 +177,7 @@ export function outcomeView(state: GameState): OutcomeView {
     title: text?.title ?? 'A quiet year.',
     headline: text?.headline ?? lastNews?.headline ?? 'Fund announces new grants',
     changes,
-    explanation: text?.explanation ?? quietExplanation(o.quality, o.diversity, o.backlog),
+    explanation: text?.explanation ?? quietExplanation(o.quality, o.diversity),
     idea,
     ideasTotal: Object.keys(IDEAS).length,
     nextUp,
@@ -239,8 +193,6 @@ const worthOf = (q: number): ReviewedProposalView['worth'] => {
 function missedReason(p: ReviewedProposal): string {
   const scored = p.score === null ? '' : `Scored ${p.score.toFixed(2)}`;
   switch (p.fate) {
-    case 'waiting':
-      return `${scored}, sent back to try again`;
     case 'overCapacity':
       return p.score === null ? 'Reached Funded, no grant left' : `${scored}, no grant left`;
     case 'belowBar':
@@ -263,7 +215,6 @@ function missedLesson(r: YearReview): string {
       'Most of the ones you missed were read and scored too low. Every reviewer misjudges some work, and reviewers of the same kind misjudge the same work.',
     notPicked: 'Most of the ones you missed scored well but were not picked. Several good proposals were chasing the same spot.',
     overCapacity: 'Most of the ones you missed made it to the last step, and there were no grants left.',
-    waiting: 'Most of the ones you missed were sent back to try again. Some will give up before next year.',
   };
   const from = `${r.missedOutside} of the ${r.missed} came from outside the elite schools.`;
   return `${reason[why]} ${r.missed === 1 ? '' : from}`.trim();

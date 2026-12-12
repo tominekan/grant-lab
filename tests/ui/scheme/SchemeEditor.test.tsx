@@ -22,15 +22,15 @@
  *  - Funded group: buttons "Decrease grant slots" / "Increase grant slots" and text showing the number of slots.
  * Lines
  *  - each line is a button named "Line: <from label> · <Port> → <to label>" (pool lines: "Line: Application pool → X";
- *    the accessible name may carry a suffix such as the kind). Try-again lines show the text "next year".
+ *    the accessible name may carry a suffix such as the kind).
  *  - activating a line opens non-modal role="dialog" named "Line settings": select "Line type" (option values are
- *    LineKind ids; labels Best, Lottery, Everyone, Try again next year; invalid kinds are
+ *    LineKind ids; labels Best, Lottery, Everyone; invalid kinds are
  *    disabled OR rejected with a role="alert" holding the applyEdit error), a radio group "How many" (Few, Some, Many; only
  *    on Best and Lottery lines that don't end at Funded), button "Delete line".
  * Save
  *  - button "Save scheme". Invalid draft -> role="alert" listing validateScheme errors, no dialog, no onSave.
  *    Valid -> role="dialog" named "Forecast": heading, ONE table (row header + two cells per row; rows Speed, Cost,
- *    Quality, Diversity, Proposals in limbo), the text "Budget left after this year", buttons "Keep editing" and
+ *    Quality, Diversity), the text "Budget left after this year", buttons "Keep editing" and
  *    "Confirm and return to hub" (disabled with a reason mentioning "afford" when over budget). Nothing after the table
  *    but the buttons. Escape closes it; focus moves inside when it opens.
  */
@@ -177,15 +177,6 @@ describe('connecting and lines', () => {
     expect(lineBtn(/^Line: Application pool → General Scientists 2/)).toBeInTheDocument();
   });
 
-  it('draws a Try-again line from Turned down to the pool, labelled "next year"', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' }));
-    await user.click(screen.getByRole('button', { name: 'Connect to Application pool' }));
-    const btn = lineBtn(/^Line: Relevant Experts · Turned down → Application pool/);
-    expect(btn).toBeInTheDocument();
-    expect(screen.getAllByText(/next year/i).length).toBeGreaterThan(0);
-  });
-
   it('sizes a line with Few / Some / Many, with no extra text in the panel', async () => {
     const { user } = setup();
     expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toHaveTextContent('Best · Some');
@@ -208,8 +199,10 @@ describe('connecting and lines', () => {
     const select = within(panel).getByLabelText('Line type') as HTMLSelectElement;
     await user.selectOptions(select, 'Lottery');
     expect(select).toHaveDisplayValue('Lottery');
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Best', 'Lottery', 'Everyone', 'Try again next year']);
-    expect(within(select).getByRole('option', { name: 'Try again next year' })).toBeDisabled();
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Best', 'Lottery', 'Everyone']);
+    // Nothing has been scored in the pool, so its lines can't pick the Best.
+    await user.click(lineBtn(/^Line: Application pool → General Scientists/));
+    expect(within(screen.getByLabelText('Line type')).getByRole('option', { name: 'Best' })).toBeDisabled();
   });
 
   it('says who picks first only when lines share an output', async () => {
@@ -258,7 +251,7 @@ describe('saving', () => {
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     const dialog = await screen.findByRole('dialog', { name: 'Forecast' });
     expect(dialog.contains(document.activeElement)).toBe(true);
-    for (const row of ['Speed', 'Cost', 'Quality', 'Diversity', 'Proposals in limbo']) {
+    for (const row of ['Speed', 'Cost', 'Quality', 'Diversity']) {
       const r = within(dialog).getByRole('row', { name: new RegExp(row) });
       expect(within(r).getAllByRole('cell')).toHaveLength(2);
     }

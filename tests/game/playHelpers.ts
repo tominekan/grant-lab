@@ -9,12 +9,12 @@ export function startGame(seed = 1): GameState {
   return reducer(newGame(seed), { type: 'start' });
 }
 
-/** A started game where every story scenario has already fired, so years are quiet unless limbo triggers. */
+/** A started game where every story scenario has already fired, so every year is quiet. */
 export function quietGame(seed = 1): GameState {
   return { ...startGame(seed), firedScenarios: Object.fromEntries(STORY_SCENARIOS.map((s) => [s.id, 1])) };
 }
 
-/** The choice that really responds, for story scenarios (limbo scenarios: A). */
+/** The choice that really responds. */
 export const respond = (id: string): 0 | 1 => STORY_SCENARIOS.find((s) => s.id === id)?.answers ?? 0;
 /** The other one. */
 export const dodge = (id: string): 0 | 1 => (respond(id) === 0 ? 1 : 0);

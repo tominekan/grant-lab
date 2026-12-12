@@ -524,4 +524,43 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
       },
     ],
   },
+  {
+    id: 'flatNo',
+    year: 2,
+    answers: 0,
+    section: 'CAMPUS · WEDNESDAY',
+    headline: 'Rejected in one line: “Nobody told us what was wrong”',
+    dek: 'Almost everyone who applies to the fund gets the same form letter back.',
+    kicker: 'APPLICANTS WANT TO KNOW WHY',
+    prompt:
+      'Your reviewers wrote down what they thought of each proposal they read. Applicants never see it. You could send those comments out so people know what to fix, or keep the form letter, which is quick and starts no arguments.',
+    teaser: 'Applicants are comparing their rejection letters.',
+    choices: [
+      { label: 'Send the reviewers’ comments', description: 'Tell applicants what was weak, and invite them to apply again.' },
+      { label: 'Keep the form letter', description: 'It’s quick, and nobody can argue with it.' },
+    ],
+    costs: [1_000, 0],
+    trustNow: [0, 1],
+    trustLater: [later([1, 3], [2, 1]), later([1, -4])],
+    ideas: ['feedbackBeatsFlatNo', null],
+    effects: [[{ kind: 'applicants', nonElite: 1.1, years: 2 }], []],
+    outcomes: [
+      {
+        stamp: { text: 'EXPLAINED', tone: 'navy' },
+        title: 'A no that people can use.',
+        headline: 'Fund starts telling applicants why they were turned down',
+        explanation:
+          'A flat no teaches nobody anything. Comments let people fix what was weak, and they let applicants check that someone really read their work. They help most outside the elite schools, where there may be no colleague down the hall who knows how to win a grant. Expect more of those applicants next year.',
+        newsTone: 'good',
+      },
+      {
+        stamp: { text: 'FORM LETTER', tone: 'orange' },
+        title: 'Quick, tidy and no help to anyone.',
+        headline: 'Fund: “We are unable to comment on individual applications”',
+        explanation:
+          'The letter saves time and avoids arguments. But people who never learn why they lost start to guess, and the guesses are rarely kind. Some good ideas were one fix away, and now nobody will tell them which.',
+        newsTone: 'neutral',
+      },
+    ],
+  },
 ];
