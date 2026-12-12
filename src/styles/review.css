@@ -143,15 +143,9 @@
   padding-bottom: 6px;
   border-bottom: 3px double var(--ink);
 }
-.review__more,
-.review__aside {
+.review__more {
   margin: 10px 0 0;
   color: var(--muted);
-}
-.review__aside {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 15px;
 }
 .proposals {
   list-style: none;

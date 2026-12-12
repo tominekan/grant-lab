@@ -68,9 +68,6 @@ export function YearReview({ view, onNext }: { view: YearReviewView; onNext: () 
                   <h2 className="review__heading">Excellent ones you missed</h2>
                   {view.missed.length ? <ProposalList items={view.missed} /> : <p>None this year.</p>}
                   {view.moreMissed > 0 && <p className="review__more">And {view.moreMissed} more excellent {view.moreMissed === 1 ? 'proposal' : 'proposals'}.</p>}
-                  <p className="review__aside">
-                    Real foundations never get to see this page. They only know the scores, not what each proposal was worth.
-                  </p>
                 </section>
               </div>
             </div>
