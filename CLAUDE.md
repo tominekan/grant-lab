@@ -72,7 +72,7 @@ The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme
 - A line that skips a column goes around the blocks there (above, below or between them), never through one, and each line gets its own lane (`src/screens/scheme/route.ts`).
 - Connecting works by dragging from a port to a block, by dragging a line type from the sidebar onto a port, or by clicking a port and picking a target from a list (keyboard- and phone-friendly).
 - Blocks are dragged from the sidebar into a column or a gap (clicking adds one at the end). Backspace/Delete removes the selected block or line.
-- The board zooms from 50% to 200% (`src/screens/scheme/useZoom.ts`): pinch on a trackpad or Ctrl/Cmd + scroll, toward the pointer, or the − / 100% / + buttons in its bottom-right corner. Positions on the board are measured in unzoomed pixels.
+- The board zooms from 50% to 200% (`src/screens/scheme/useZoom.ts`): pinch on a trackpad or Ctrl/Cmd + scroll, toward the pointer, or the − / 100% / + buttons in its bottom-left corner. Positions on the board are measured in unzoomed pixels.
 
 ### Proposals (generated each year)
 - About 200 per year. Each has hidden `trueQuality`, `novelty`, and `elite` (from one of the five elite schools, ~40%). The distributions are in config.
@@ -156,7 +156,7 @@ When the player presses Save scheme:
 Scenarios are the main driver. Delayed effects land when the next year starts; the reviews screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`lastYear.trustBefore`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
 
 ### Edit Scheme UI
-- **Settings open as a small, squarish card in the board's bottom-right corner, just above the zoom buttons** (settled). They were tried in the left sidebar and made it too crowded; the sidebar holds only the block and line lists. On phones the card sits between the board and Save. On desktop the editor fills the window, and the board and sidebar scroll separately.
+- **Settings open as a small, squarish card in the board's bottom-right corner** (settled). They were tried in the left sidebar and made it too crowded; the sidebar holds only the block and line lists. On phones the card sits between the board and Save. On desktop the editor fills the window, and the board and sidebar scroll separately.
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
 - Clicking a line opens its settings: type, and Few / Some / Many (Best and Lottery lines that don't end at Funded).
 - Clicking a block opens its settings: type and the quality bar slider. No column picker and no explanatory text (both removed on purpose).

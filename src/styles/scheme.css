@@ -214,10 +214,10 @@
   padding: 0 4px 60px 0;
   transform-origin: 0 0;
 }
-/* Zoom buttons, in the board's bottom right corner. */
+/* Zoom buttons, in the board's bottom left corner. */
 .se-zoom {
   position: absolute;
-  right: 20px;
+  left: 20px;
   bottom: 10px;
   z-index: 4;
   display: flex;
@@ -548,15 +548,15 @@
 }
 /* Room to scroll blocks out from under the card. */
 .se-canvas.has-panel .se-board__inner {
-  padding-bottom: 370px;
+  padding-bottom: 320px;
 }
 .se-panel-strip {
   position: absolute;
   right: 20px;
-  bottom: 56px; /* above the zoom buttons */
+  bottom: 8px;
   z-index: 4;
   width: 280px;
-  max-height: calc(100% - 68px);
+  max-height: calc(100% - 20px);
   display: flex;
 }
 .se-panel {
@@ -979,7 +979,7 @@
   }
   .se-zoom {
     position: static;
-    align-self: flex-end;
+    align-self: flex-start;
     margin: 8px 16px 0;
   }
   .se-panel-strip {
