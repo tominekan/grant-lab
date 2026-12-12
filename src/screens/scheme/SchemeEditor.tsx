@@ -168,11 +168,35 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
       </header>
 
       <div className="se-body">
-        <Palette
-          onAdd={(reviewerType) => dispatch({ type: 'addReviewer', reviewerType, column: maxColumn(draft) + 1 })}
-          onDragStart={setDragging}
-          onDragEnd={() => setDragging(null)}
-        />
+        {/* On phones the open panel sits under the board instead (CSS `order`). */}
+        <div className="se-side">
+          <Palette
+            onAdd={(reviewerType) => dispatch({ type: 'addReviewer', reviewerType, column: maxColumn(draft) + 1 })}
+            onDragStart={setDragging}
+            onDragEnd={() => setDragging(null)}
+          />
+          {panel && (
+            <div className="se-panel-strip">
+              {panel === 'connect' && connect && (
+                <ConnectPanel
+                  key={`${connect.from}:${connect.port}:${connect.kind ?? ''}`}
+                  scheme={draft}
+                  from={connect.from}
+                  port={connect.port}
+                  kind={connect.kind}
+                  onClose={() => setSelection({})}
+                  onPick={(to) => dispatch({ type: 'connect', from: connect.from, port: connect.port, to, kind: connect.kind })}
+                />
+              )}
+              {panel === 'line' && sel.line && (
+                <LineSettings key={sel.line} scheme={draft} id={sel.line} dispatch={dispatch} onClose={() => setSelection({})} />
+              )}
+              {panel === 'block' && sel.block && (
+                <BlockSettings key={sel.block} scheme={draft} id={sel.block} dispatch={dispatch} onClose={() => setSelection({})} />
+              )}
+            </div>
+          )}
+        </div>
         <main className="se-main">
           <Board
             scheme={draft}
@@ -215,28 +239,6 @@ export function SchemeEditor({ scheme, world, budget, year, onSave, onBack }: Pr
                     <li key={m}>{m}</li>
                   ))}
                 </ul>
-              )}
-            </div>
-          )}
-
-          {panel && (
-            <div className="se-panel-strip">
-              {panel === 'connect' && connect && (
-                <ConnectPanel
-                  key={`${connect.from}:${connect.port}:${connect.kind ?? ''}`}
-                  scheme={draft}
-                  from={connect.from}
-                  port={connect.port}
-                  kind={connect.kind}
-                  onClose={() => setSelection({})}
-                  onPick={(to) => dispatch({ type: 'connect', from: connect.from, port: connect.port, to, kind: connect.kind })}
-                />
-              )}
-              {panel === 'line' && sel.line && (
-                <LineSettings key={sel.line} scheme={draft} id={sel.line} dispatch={dispatch} onClose={() => setSelection({})} />
-              )}
-              {panel === 'block' && sel.block && (
-                <BlockSettings key={sel.block} scheme={draft} id={sel.block} dispatch={dispatch} onClose={() => setSelection({})} />
               )}
             </div>
           )}

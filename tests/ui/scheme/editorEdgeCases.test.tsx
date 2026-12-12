@@ -54,6 +54,21 @@ describe('removing blocks', () => {
 });
 
 describe('settings panels', () => {
+  it('opens beside the palette, off the board, and leaves the palette in reach', async () => {
+    const { user } = setup();
+    const side = document.querySelector('.se-side') as HTMLElement;
+    await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
+    expect(side).toContainElement(screen.getByRole('dialog', { name: 'Block settings' }));
+    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    expect(side).toContainElement(screen.getByRole('dialog', { name: 'Line settings' }));
+    await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' }));
+    expect(side).toContainElement(screen.getByRole('group', { name: /^Connect panel/ }));
+    // Adding a block works while a panel is open.
+    await user.click(within(side).getByRole('button', { name: 'Add General Population' }));
+    expect(side).toContainElement(screen.getByRole('dialog', { name: 'Block settings' }));
+    expect(within(side).getByRole('button', { name: 'Add General Population' })).toBeInTheDocument();
+  });
+
   it('keeps the block panel open and relabels it when the type changes', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));

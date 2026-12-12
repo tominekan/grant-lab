@@ -10,8 +10,10 @@
 }
 
 .se-root {
-  min-height: 100vh;
-  min-height: 100dvh;
+  /* Fills the window: the board and the sidebar each scroll on their own. */
+  height: 100vh;
+  height: 100dvh;
+  min-height: 560px;
   display: flex;
   flex-direction: column;
   background: var(--white);
@@ -96,11 +98,19 @@
   background-size: 22px 22px;
 }
 
-/* Palette */
-.se-palette {
+/* Sidebar: the palette, with the open panel pinned below it */
+.se-side {
   width: 250px;
   flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border-right: 1px solid var(--rule);
+}
+.se-palette {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
@@ -128,7 +138,7 @@
   color: var(--ink);
   border: 0;
   border-bottom: 1px solid var(--rule);
-  padding: 8px 4px;
+  padding: 6px 4px;
   text-align: left;
   line-height: 1.3;
   cursor: grab;
@@ -211,7 +221,7 @@
 /* Board */
 .se-board {
   flex: 1;
-  min-height: 420px;
+  min-height: 280px;
   overflow: auto;
   padding: 18px 20px 0;
   min-width: 0;
@@ -520,14 +530,12 @@
   padding-left: 18px;
 }
 .se-panel-strip {
-  padding: 12px 20px 0;
+  flex-shrink: 0;
+  max-height: 65%;
+  overflow-y: auto;
 }
 .se-panel {
-  scroll-margin-bottom: 96px; /* keep clear of the sticky Save footer */
   background: var(--white);
-  border: 2px solid var(--navy);
-  box-shadow: 4px 4px 0 #dbe3f3;
-  max-width: 760px;
 }
 .se-panel__head {
   display: flex;
@@ -570,13 +578,22 @@
 .se-panel__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px 16px;
+  gap: 8px 16px;
   align-items: end;
 }
 .se-field {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
+}
+.se-field--row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.se-field--row select {
+  flex: 1;
   min-width: 0;
 }
 .se-field .label {
@@ -661,7 +678,7 @@
 }
 .se-panel:focus-visible {
   outline: 3px solid var(--navy);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 .se-slots button:disabled {
   opacity: 0.4;
@@ -901,12 +918,33 @@
   .se-cost {
     width: 100%;
   }
+  .se-root {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  /* One column: palette, board, errors, the open panel, Save. */
   .se-body {
     flex-direction: column;
+    background: #fbfbfc radial-gradient(#dfe2e7 1px, transparent 1px) 0 0 / 22px 22px;
+  }
+  .se-side,
+  .se-main {
+    display: contents;
+  }
+  .se-board,
+  .se-alert {
+    order: 1;
+  }
+  .se-panel-strip {
+    order: 2;
+  }
+  .se-footer {
+    order: 3;
   }
   .se-palette {
-    width: auto;
-    border-right: 0;
+    flex: none;
+    background: var(--white);
     border-bottom: 1px solid var(--rule);
     padding: 12px 16px;
   }
@@ -939,7 +977,14 @@
     --col-gap: 64px;
   }
   .se-panel-strip {
+    max-height: none;
+    overflow: visible;
     padding: 12px 16px 0;
+  }
+  .se-panel {
+    scroll-margin-bottom: 96px; /* keep clear of the sticky Save footer */
+    border: 2px solid var(--navy);
+    box-shadow: 4px 4px 0 #dbe3f3;
   }
   .se-alert {
     margin: 8px 16px 0;

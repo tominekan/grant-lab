@@ -85,7 +85,7 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
             ))}
           </select>
         </div>
-        <div className="se-field">
+        <div className="se-field se-field--row">
           <label className="label" htmlFor={`${uid}-col`}>Column</label>
           <select
             id={`${uid}-col`}
