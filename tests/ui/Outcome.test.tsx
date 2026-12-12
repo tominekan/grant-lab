@@ -13,9 +13,8 @@ function setup(over = {}) {
 }
 
 describe('Outcome screen', () => {
-  it('shows the stamp, the choice, the next-morning headline and what it means', () => {
+  it('shows the choice, the next-morning headline and what it means', () => {
     const { view } = setup();
-    expect(screen.getByText(view.stamp.text)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: view.headline })).toBeInTheDocument();
     expect(screen.getByText(view.choiceLabel)).toBeInTheDocument();
     expect(screen.getByText(view.explanation)).toBeInTheDocument();
@@ -29,6 +28,24 @@ describe('Outcome screen', () => {
       if (c.note) expect(screen.getByText(c.note, { exact: false })).toBeInTheDocument();
       expect(screen.getAllByText(c.delta).length).toBeGreaterThan(0);
     }
+  });
+
+  it('draws public trust as a bar, with the part that changed picked out', () => {
+    const row = (before: number, after: number, tone: 'good' | 'bad') => ({
+      label: 'Public trust',
+      detail: `${before} → ${after}`,
+      delta: '',
+      tone,
+      bar: { before, after },
+    });
+    const widths = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.changes__bar > span')].map((s) => s.style.width);
+    const lost = setup({ changes: [row(72, 66, 'bad')] });
+    expect(widths(lost.container)).toEqual(['66%', '6%']);
+    expect(lost.container.querySelector('.changes__moved--bad')).not.toBeNull();
+    lost.unmount();
+    const gained = setup({ changes: [row(72, 75, 'good')] });
+    expect(widths(gained.container)).toEqual(['72%', '3%']);
+    expect(gained.container.querySelector('.changes__moved--good')).not.toBeNull();
   });
 
   it('shows the unlocked idea card when present', () => {

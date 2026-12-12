@@ -4,34 +4,37 @@ import { NextButton } from '../components/NextButton';
 import type { OutcomeView } from '../game/views';
 import '../styles/story.css';
 
+/** The morning after: the new headline on a clipping, facing what the choice was and what it changed. */
 export function Outcome({ view, onNext }: { view: OutcomeView; onNext: () => void }) {
   return (
     <div className="scene">
       <header className="scene__bar">
-        <span className="scene__tag scene__tag--blue">Outcome</span>
+        <span className="scene__tag scene__tag--blue">The next morning</span>
         <span className="scene__year">
           Year {view.year} of {view.totalYears}
         </span>
       </header>
-      <main className={`scene__grid scene__grid--outcome${view.idea ? '' : ' scene__grid--solo'}`}>
-        <section className="scene__left outcome__main">
-          <div className="outcome__top">
-            <div className="outcome__titles">
-              <span className="outcome__kicker">{view.choiceLabel}</span>
-              <h1 className="outcome__title">{view.headline}</h1>
+      <main className="scene__grid">
+        <section className="scene__left scene__left--center">
+          <article className="clipping">
+            <div className="clipping__masthead">
+              <span className="clipping__paper">The Daily Ledger</span>
             </div>
-            <div className={`stamp stamp--${view.stamp.tone}`}>
-              <span className="stamp__text">{view.stamp.text}</span>
-            </div>
+            <h1 className="clipping__headline">{view.headline}</h1>
+          </article>
+        </section>
+        <section className="scene__right scene__right--center">
+          <div className="ask">
+            <h2 className="outcome__choice">{view.choiceLabel}</h2>
+            <p className="ask__prompt">{view.explanation}</p>
           </div>
           <StatChanges changes={view.changes} />
-          <p className="outcome__explain">{view.explanation}</p>
+          {view.idea && (
+            <div className="outcome__idea">
+              <IdeaCard idea={view.idea} total={view.ideasTotal} variant="unlocked" />
+            </div>
+          )}
         </section>
-        {view.idea && (
-          <section className="scene__right outcome__idea">
-            <IdeaCard idea={view.idea} total={view.ideasTotal} variant="unlocked" />
-          </section>
-        )}
       </main>
       <footer className="scene__footer">
         <span className="scene__spacer" />

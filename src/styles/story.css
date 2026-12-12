@@ -78,12 +78,6 @@
 .scene__left--center {
   align-items: center;
 }
-.scene__grid--outcome .scene__left {
-  grid-column: span 7;
-}
-.scene__grid--outcome .scene__right {
-  grid-column: span 5;
-}
 .scene__footer {
   display: flex;
   align-items: center;
@@ -100,11 +94,9 @@
 .choice__label,
 .choice__desc,
 .choice__reason,
-.outcome__title,
-.outcome__kicker,
+.outcome__choice,
 .changes__label,
 .changes__detail,
-.outcome__explain,
 .results__headline,
 .results__rank,
 .mini-card__title,
@@ -332,68 +324,14 @@
 }
 
 /* ---------- Outcome ---------- */
-.outcome__main {
-  gap: 20px;
-}
-.outcome__top {
-  display: flex;
-  align-items: flex-start;
-  gap: 24px;
-}
-.outcome__titles {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.outcome__kicker {
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--navy);
-}
-.outcome__title {
-  font-size: 36px;
+.outcome__choice {
+  font-size: 34px;
+  letter-spacing: -0.015em;
   line-height: 1.1;
 }
-.stamp {
-  flex-shrink: 0;
-  max-width: 100%;
-  text-align: center;
-  margin-top: 6px;
-  transform: rotate(-8deg);
-  border: 3px solid currentColor;
-  background: var(--white);
-  padding: 8px 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: stamp-in 0.35s ease-out both;
-}
-.stamp--navy {
-  color: var(--navy);
-}
-.stamp--orange {
-  color: var(--orange);
-}
-.stamp__text {
-  overflow-wrap: anywhere;
-  font-size: 22px;
-  letter-spacing: 0.2em;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-@keyframes stamp-in {
-  from {
-    transform: rotate(-8deg) scale(1.6);
-    opacity: 0;
-  }
-  to {
-    transform: rotate(-8deg) scale(1);
-    opacity: 1;
-  }
+/* Room for the tilted card and its shadow. */
+.outcome__idea {
+  margin: 14px 8px 8px 0;
 }
 .changes {
   background: var(--white);
@@ -435,17 +373,20 @@
 .changes__delta--neutral {
   color: var(--muted);
 }
-.outcome__explain {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--body);
-}
-.outcome__idea {
-  justify-content: center;
-}
-.scene__grid--solo .scene__left {
+.changes__bar {
   grid-column: 1 / -1;
+  display: flex;
+  height: 12px;
+  background: var(--rule);
+}
+.changes__bar > span {
+  background: var(--ink);
+}
+.changes__bar > .changes__moved--good {
+  background: var(--navy);
+}
+.changes__bar > .changes__moved--bad {
+  background: var(--orange);
 }
 
 /* ---------- Results ---------- */
@@ -676,10 +617,6 @@
     grid-column: 2;
     grid-row: 1 / span 2;
   }
-  .outcome__top {
-    flex-direction: column;
-    gap: 16px;
-  }
 }
 @media (max-width: 720px) {
   .scene__bar,
@@ -712,8 +649,8 @@
   .choice__label {
     font-size: 21px;
   }
-  .outcome__title {
-    font-size: 30px;
+  .outcome__choice {
+    font-size: 28px;
   }
   .idea-card--unlocked {
     transform: rotate(0.5deg);
@@ -754,7 +691,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stamp,
   .grade-seal {
     animation: none;
   }

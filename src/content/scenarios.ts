@@ -12,7 +12,6 @@ import { YEAR_SCENARIOS } from './yearScenarios';
 const E = schemeConfig.story.eliteExpose;
 
 export interface OutcomeText {
-  stamp: { text: string; tone: 'navy' | 'orange' };
   /** The Daily Ledger, next morning. */
   headline: string;
   /** Teaches the idea without lecturing. */
@@ -120,13 +119,11 @@ export const STORY_SCENARIOS: StoryScenario[] = [
     effects: [[{ kind: 'scheme', change: 'swapInUnderrepresented' }], []],
     outcomes: [
       {
-        stamp: { text: 'ACCEPTED', tone: 'navy' },
         headline: 'Foundation admits its panel was too narrow, brings in outside reviewers',
         explanation:
           'Admitting it costs a little trust now. But a funder that changes when it is criticized, and says why, gives people a good reason to trust it. Your new reviewers start next year.',
       },
       {
-        stamp: { text: 'NOTED', tone: 'orange' },
         headline: 'Fund declines to comment on elite-school grants',
         explanation:
           'The news moves on, but nothing about who reviews or who gets funded has changed. The same pattern will show up again, and people will remember that you did not answer.',

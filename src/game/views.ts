@@ -79,13 +79,14 @@ export interface StatChange {
   /** e.g. "−4k", "+3", "0". Empty when there is nothing to compare with. */
   delta: string;
   tone: 'good' | 'bad' | 'neutral';
+  /** Draws a 0–100 bar under the row, with the part that changed picked out. */
+  bar?: { before: number; after: number };
 }
 
 export interface OutcomeView {
   year: number;
   totalYears: number;
   choiceLabel: string;
-  stamp: { text: string; tone: 'navy' | 'orange' };
   /** The Daily Ledger, next morning. */
   headline: string;
   changes: StatChange[];

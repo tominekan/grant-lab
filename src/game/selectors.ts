@@ -110,10 +110,9 @@ export function outcomeView(state: GameState): OutcomeView {
     year: o.year,
     totalYears,
     choiceLabel: story.choices[o.choice].label,
-    stamp: text.stamp,
     headline: text.headline,
     changes: [
-      trustChange(o.trustBefore, o.trustAfter),
+      { ...trustChange(o.trustBefore, o.trustAfter), bar: { before: o.trustBefore, after: o.trustAfter } },
       ...(o.choiceCost === 0 ? [] : [budgetChange(o.budgetBefore, o.budgetAfter)]),
     ],
     explanation: text.explanation,

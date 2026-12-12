@@ -73,6 +73,8 @@ describe('outcomeView', () => {
     expect(a.idea?.unlocked).toBe(true);
     expect(a.ideasTotal).toBe(Object.keys(IDEAS).length);
     expect(a.changes.map((c) => c.label)).toEqual(['Public trust', 'Budget']);
+    const { trustBefore, trustAfter } = reducer(atExpose(), { type: 'choose', choice: 0 }).lastOutcome!;
+    expect(a.changes[0]!.bar).toEqual({ before: trustBefore, after: trustAfter });
 
     const b = outcomeView(reducer(atExpose(), { type: 'choose', choice: 1 }));
     expect(b.idea).toBeNull();

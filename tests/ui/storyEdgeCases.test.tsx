@@ -156,7 +156,6 @@ describe('Outcome edge cases', () => {
     const { container } = render(<Outcome view={outcomeView({ idea: null, lastScreen: true })} onNext={vi.fn()} />);
     expect(screen.getByRole('button', { name: /see results/i })).toBeInTheDocument();
     expect(screen.queryByText(/new idea unlocked/i)).toBeNull();
-    expect(container.querySelector('.scene__grid--solo')).not.toBeNull();
     expect(container.querySelector('.outcome__idea')).toBeNull();
   });
 
@@ -244,13 +243,12 @@ describe('story.css rules', () => {
     expect(blocks.length).toBeGreaterThan(5);
     for (const b of blocks) {
       const size = Number(/font-size:\s*(\d+)px/.exec(b)?.[1] ?? 0);
-      if (size) expect(size).toBeLessThanOrEqual(22); // stamp text is the only large one
+      if (size) expect(size).toBeLessThanOrEqual(11);
     }
   });
 
-  it('respects reduced motion for both animations', () => {
+  it('respects reduced motion', () => {
     const block = /prefers-reduced-motion: reduce\)\s*\{([^]*)\}\s*$/.exec(css)?.[1] ?? '';
-    expect(block).toMatch(/\.stamp/);
     expect(block).toMatch(/\.grade-seal/);
     expect(block).toMatch(/animation:\s*none/);
   });

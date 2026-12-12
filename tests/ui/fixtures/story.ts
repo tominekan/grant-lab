@@ -58,7 +58,6 @@ export function outcomeView(over: Partial<OutcomeView> = {}): OutcomeView {
     year: 3,
     totalYears: 10,
     choiceLabel: 'Redesign the process',
-    stamp: { text: 'ACCEPTED', tone: 'navy' },
     headline: 'Foundation admits its panel was too narrow, brings in outside reviewers',
     changes: [
       { label: 'Budget', detail: '$14k → $10k', delta: '−4k', tone: 'bad' },
