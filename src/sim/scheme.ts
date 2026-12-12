@@ -22,13 +22,18 @@ export function line(
 }
 
 /**
- * Starting scheme: mainstream experts read a random 50 ("Some") and their best are funded. Accurate but
- * narrow on purpose (~62% of grants go to elite schools, which send ~40% of applications), so the
- * elite-schools exposé grows out of the simulation. Costs ~$8k a year, leaving room to redesign.
+ * Starting scheme: the General Population reads every application (standing in for a funder's first
+ * check), mainstream experts read a "Few" shortlist, and their best are funded. The final pick is
+ * narrow on purpose (~56% of grants go to elite schools, which send ~40% of applications), so the
+ * elite-schools exposé grows out of the simulation. Costs ~$10.6k a year.
  */
 export const DEFAULT_SCHEME: Scheme = {
-  reviewers: [reviewer('r1', 'relevantExperts', 1)],
-  lines: [line(POOL_ID, 'out', 'r1', 'lottery', 'some'), line('r1', 'reviewed', FUNDED_ID, 'best')],
+  reviewers: [reviewer('r1', 'generalPopulation', 1), reviewer('r2', 'relevantExperts', 2)],
+  lines: [
+    line(POOL_ID, 'out', 'r1', 'everyone'),
+    line('r1', 'reviewed', 'r2', 'best', 'few'),
+    line('r2', 'reviewed', FUNDED_ID, 'best'),
+  ],
   grantSlots: schemeConfig.defaults.grantSlots,
 };
 

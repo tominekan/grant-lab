@@ -60,10 +60,10 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     dek: 'The gift comes with a rule: only experts from the five elite universities may judge proposals.',
     kicker: 'IT’S A LOT OF MONEY',
     prompt:
-      'The donor says the best judges are at the best schools. Taking the money means every reviewer block becomes Relevant Experts from those schools. Turning it down means explaining why where a reviewer works is not the same as what they know.',
+      'The donor says the best judges are at the best schools. Taking the money means every reviewer block becomes Relevant Experts from those schools. They cost too much to read everything, so a random draw would decide which applications get read. Turning it down means explaining why where a reviewer works is not the same as what they know.',
     teaser: 'A very rich donor has been in touch.',
     choices: [
-      { label: 'Take the money', description: 'Accept $6k. Every reviewer in your scheme becomes a Relevant Expert.' },
+      { label: 'Take the money', description: 'Accept $6k. Every reviewer becomes a Relevant Expert, and they read only some applications, drawn at random.' },
       { label: 'Turn it down, and say why', description: 'Explain that good judges come from many places, not only five schools.' },
     ],
     costs: [-6_000, 0],
@@ -372,15 +372,15 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     year: 4,
     answers: 1,
     section: 'COMMUNITY · TUESDAY',
-    headline: 'Citizens’ panel: “They asked for our views, then ignored them”',
-    dek: 'The fund invited members of the public to comment on grants. Not one comment changed a decision.',
+    headline: 'Citizens’ panel: “We comment on the finalists. Nobody reads it.”',
+    dek: 'Each year the panel writes about the proposals closest to a grant. Not one comment has changed a decision.',
     kicker: 'THE PANEL IS THREATENING TO QUIT',
     prompt:
-      'Input that can never change an outcome is only a gesture. You could keep the panel as advisers with a warm thank-you, or give them a real vote: they would score your shortlist before the last pick.',
+      'Input that can never change an outcome is only a gesture. You could keep the panel as advisers with a warm thank-you, or give them a real vote: they would score the finalists, and their scores would count.',
     teaser: 'Your citizens’ panel is unhappy.',
     choices: [
       { label: 'Keep them as advisers', description: 'Thank them warmly. Their comments are always welcome.' },
-      { label: 'Give them a real vote', description: 'Add a General Population block that scores a longer shortlist before Funded.' },
+      { label: 'Give them a real vote', description: 'Add a General Population block that scores the finalists before Funded. It adds to your yearly cost.' },
     ],
     costs: [0, 0],
     trustNow: [1, -1],
@@ -398,7 +398,7 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
       },
       {
         stamp: { text: 'A REAL VOTE', tone: 'navy' },
-        title: 'The public now scores your shortlist.',
+        title: 'The public now scores your finalists.',
         headline: 'Citizens get a vote on which grants the fund makes',
         explanation:
           'Input that can’t change outcomes is only a gesture. Now the panel’s scores are averaged in before the final pick, so they can. Some scientists worry about quality; watch what happens to it, and to diversity, next year.',

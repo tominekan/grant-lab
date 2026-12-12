@@ -55,6 +55,8 @@ The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme
 - `grantSlots: number`.
 - Application pool and Funded are never stored as nodes.
 
+**Everyone gets read (settled).** The starting scheme reads every application, as real funders do. The General Population block stands in for that first check. Skipping applications with a pool lottery is cheaper, but it has to be the player's choice, never the default.
+
 **Editing** goes through the pure functions in `src/game/schemeEditor.ts` (`applyEdit(scheme, action)` for the UI reducer). They refuse any line that breaks a rule, using the same `lineErrors()` that `validateScheme` uses. They clamp the quality bar to 0–1 and close empty columns. Ids are derived from what's on the board, so a removed block's id can be reused; the UI must clear selections that point at removed items.
 
 ### Board layout (settled): column grid
@@ -132,7 +134,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are four t
 - **Time (weeks):** the longest path from Application pool to Funded (parallel branches take the max).
 - **Quality (1–10):** how close the funded set comes to the best possible: 1 = no better than the pool average, 10 = the true best N.
 - **Diversity (1–10):** how representative the funded set is of the applicant pool, by non-elite share and novelty. 10 = as varied as the people who applied. Random selection lands near 10; biased Best pipelines land lower.
-- **Money** is stored in whole dollars and shown as "$32k". **Budget:** $12k start, $10k a year. That affords a tenable scheme or a smart triage scheme; strong schemes (Q ≥ 8) take saving up.
+- **Money** is stored in whole dollars and shown as "$32k". **Budget:** $15k start, $13k a year. That affords the starting scheme with a little left over; a longer expert shortlist (~$13–14k, Q ≈ 7.8) takes saving up.
 
 ### Forecast dialog
 When the player presses Save scheme:
@@ -201,7 +203,7 @@ All 14 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 ## Scenarios
 
 Every year brings one. Priority: a limbo scenario if one triggers, then a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
-- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, experts only, a lottery for the last step, a public vote before Funded).
+- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, experts only (who then read a "Some" lottery, since they can't afford to read everyone), a lottery for the last step, a public vote before Funded).
 - `income`: a budget change for the next few years (budgetCut: −$3k for 2 years).
 - `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
 
@@ -209,8 +211,8 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
 
 ### The exposé (triggered)
 
-**"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: Relevant Experts read a "Some" lottery (50), the best fill the 8 grants, ~$8k/yr) is narrow on purpose, about 62% elite, so the story breaks in most games; a player who already diversified never sees it.
-- **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin (elite share falls to ~43%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
+**"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: the General Population reads every application, Relevant Experts read a "Few" shortlist, the best fill the 8 grants, ~$10.6k/yr) has a narrow final pick on purpose, about 56% elite, so the story breaks in most games; a player who already diversified never sees it.
+- **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin (elite share falls to ~45%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
 - **B. Say nothing** ($0): trust holds now, then −4 and −6 over the next two years as the pattern repeats.
 
 ## Visual design tokens

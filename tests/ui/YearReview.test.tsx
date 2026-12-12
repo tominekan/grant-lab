@@ -28,7 +28,7 @@ describe('YearReview', () => {
   it('plays the year first, describing it for screen readers, then reveals the results', () => {
     vi.useFakeTimers();
     const { v } = setup();
-    expect(screen.getByRole('img', { name: /200 applications\. Relevant Experts read 50\. 8 funded\./ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /200 applications\. General Population read 200\. Relevant Experts read 16\. 8 funded\./ })).toBeInTheDocument();
     expect(document.querySelectorAll('.flow__dot').length).toBeGreaterThan(8);
     expect(screen.queryByRole('heading', { name: v.title })).toBeNull();
     act(() => vi.advanceTimersByTime(flowDuration(v.scheme)));

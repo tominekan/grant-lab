@@ -102,11 +102,11 @@ export const schemeConfig = {
   },
 
   budget: {
-    // Set from a sweep of all 1–2 block chain schemes: $10k/yr affords the default scheme
-    // (tenable) or a clever triage scheme (Q≈7.5, D≈9); "strong" (Q≥8) needs ~$14–20k, so
-    // it takes saving up. Starting balance leaves room for one scenario cost ($2–4k).
-    startingBudget: 12_000,
-    yearlyIncome: 10_000,
+    // Income covers the starting scheme (~$10.6k: everyone gets read once, experts read a short
+    // shortlist) with a little left over. A longer expert shortlist (~$13–14k, Q≈7.8) takes saving
+    // up. The starting balance leaves room for one scenario cost ($2–4k).
+    startingBudget: 15_000,
+    yearlyIncome: 13_000,
   },
 
   trust: {
@@ -147,8 +147,8 @@ export const schemeConfig = {
     bestWeeks: 4,
     worstWeeks: 30,
     /** Cost score: 1 at bestCost or cheaper, 0 at worstCost or dearer (dollars a year). */
-    bestCost: 2_000,
-    worstCost: 16_000,
+    bestCost: 4_000,
+    worstCost: 20_000,
     /** A foundation that closed can't score above this (a "D"). */
     lostMaxScore: 45,
     /** Minimum score for each letter, best first. Below the last is an F. */
@@ -198,7 +198,7 @@ export const schemeConfig = {
      * People remember a pattern: each dodge's delayed trust losses grow by this share for every
      * earlier dodge (the third dodge's losses are 1 + 2 × this times as large).
      */
-    dodgeEscalation: 0.25,
+    dodgeEscalation: 0.28,
   },
 
   scenarios: {

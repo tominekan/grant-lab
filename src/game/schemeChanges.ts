@@ -1,5 +1,5 @@
 /** Changes a scenario choice makes to the player's scheme. Pure; each returns a valid scheme. */
-import { FUNDED_ID, type Scheme } from '../sim/types';
+import { FUNDED_ID, POOL_ID, type Line, type Scheme } from '../sim/types';
 import { addReviewer, connect, maxColumn } from './schemeEditor';
 
 export type SchemeChange = 'swapInUnderrepresented' | 'expertsOnly' | 'lotteryFinalPick' | 'publicVote';
@@ -14,9 +14,16 @@ function swapInUnderrepresented(scheme: Scheme): Scheme {
   return { ...scheme, reviewers: scheme.reviewers.map((r) => (r === target ? { ...r, type } : r)) };
 }
 
-/** Every reviewer becomes a Relevant Expert. */
+/** Too many applications for experts to read: everyone, or a "Many" lottery, straight from the pool. */
+const tooManyForExperts = (l: Line) => l.from === POOL_ID && l.to !== FUNDED_ID && (l.kind === 'everyone' || l.size === 'many');
+
+/**
+ * Every reviewer becomes a Relevant Expert. Experts cost too much to read every application, so a
+ * "Some" lottery decides which ones they see.
+ */
 const expertsOnly = (scheme: Scheme): Scheme => ({
   ...scheme,
+  lines: scheme.lines.map((l) => (tooManyForExperts(l) ? { ...l, kind: 'lottery', size: 'some' } : l)),
   reviewers: scheme.reviewers.map((r) => ({ ...r, type: 'relevantExperts' })),
 });
 

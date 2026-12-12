@@ -9,6 +9,7 @@ import { reducer, type GameState } from '../../src/game/state';
 import { schemeConfig } from '../../src/sim/config';
 import { DEFAULT_SCHEME, line, reviewer } from '../../src/sim/scheme';
 import { FUNDED_ID, POOL_ID, type Scheme } from '../../src/sim/types';
+import { averageOver } from '../helpers';
 import { validateScheme } from '../../src/sim/validate';
 import { newWorld } from '../../src/sim/world';
 import { dodge, playToEnd, respond, run, startGame, step } from './playHelpers';
@@ -187,11 +188,57 @@ describe('scheme changes', () => {
 
   it('a public vote puts a General Population block before Funded, reading a long shortlist', () => {
     const s = changeScheme(DEFAULT_SCHEME, 'publicVote');
-    const pub = s.reviewers.find((r) => r.type === 'generalPopulation')!;
-    expect(pub.column).toBe(2);
-    expect(s.lines.find((l) => l.from === 'r1')).toMatchObject({ to: pub.id, kind: 'best', size: 'many' });
+    const pub = s.reviewers.at(-1)!;
+    expect(pub).toMatchObject({ type: 'generalPopulation', column: 3 });
+    expect(s.lines.find((l) => l.from === 'r2')).toMatchObject({ to: pub.id, kind: 'best', size: 'many' });
     expect(s.lines.find((l) => l.from === pub.id)).toMatchObject({ to: FUNDED_ID, kind: 'best' });
     expect(s.lines.filter((l) => l.to === FUNDED_ID)).toHaveLength(1);
+  });
+});
+
+describe('experts only', () => {
+  const cost = (s: Scheme) => averageOver(s, (r) => r.cost);
+
+  it('draws lots for what experts read, because they cannot afford to read everyone', () => {
+    const s = changeScheme(DEFAULT_SCHEME, 'expertsOnly');
+    expect(s.reviewers.every((r) => r.type === 'relevantExperts')).toBe(true);
+    expect(s.lines.find((l) => l.from === POOL_ID)).toMatchObject({ kind: 'lottery', size: 'some' });
+    expect(cost(s)).toBeLessThanOrEqual(schemeConfig.budget.yearlyIncome);
+  });
+
+  const twoStageFew: Scheme = {
+    reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'generalPopulation', 2)],
+    lines: [
+      line(POOL_ID, 'out', 'r1', 'lottery', 'few'),
+      line('r1', 'reviewed', 'r2', 'everyone'),
+      line('r2', 'reviewed', FUNDED_ID, 'best'),
+    ],
+    grantSlots: 8,
+  };
+
+  it('leaves a short draw from the pool, and every later line, alone', () => {
+    expect(changeScheme(twoStageFew, 'expertsOnly').lines).toEqual(twoStageFew.lines);
+  });
+});
+
+describe('the starting scheme and budget', () => {
+  const shortlist = (size: 'some' | 'many'): Scheme => ({
+    ...DEFAULT_SCHEME,
+    lines: DEFAULT_SCHEME.lines.map((l) => (l.from === 'r1' ? { ...l, size } : l)),
+  });
+  const { yearlyIncome, startingBudget } = schemeConfig.budget;
+
+  it('reads every application, within a year’s income', () => {
+    expect(averageOver(DEFAULT_SCHEME, (r) => r.reviewedBy.r1!)).toBe(200);
+    expect(averageOver(DEFAULT_SCHEME, (r) => r.cost)).toBeLessThan(yearlyIncome);
+  });
+
+  it('a longer expert shortlist is better, but costs more than a year brings in', () => {
+    const cost = (s: Scheme) => averageOver(s, (r) => r.cost);
+    const quality = (s: Scheme) => averageOver(s, (r) => r.quality);
+    expect(quality(shortlist('some'))).toBeGreaterThan(quality(DEFAULT_SCHEME));
+    expect(cost(shortlist('some'))).toBeGreaterThan(yearlyIncome);
+    expect(cost(shortlist('many'))).toBeGreaterThan(startingBudget);
   });
 });
 

@@ -1,4 +1,5 @@
 import { NextButton } from '../components/NextButton';
+import { formatMoney } from '../components/format';
 import { schemeConfig } from '../sim/config';
 import { SubHeader } from './SubHeader';
 import '../styles/hub.css';
@@ -128,7 +129,7 @@ export function HowTo({ onBack }: { onBack: () => void }) {
           </div>
           <div className="rules__cell">
             <span className="label">Money</span>
-            <p>You get $10k a year and unspent money rolls over. The strongest reviewers take saving up for.</p>
+            <p>You get {formatMoney(schemeConfig.budget.yearlyIncome)} a year and unspent money rolls over. The strongest reviewers take saving up for.</p>
           </div>
           <div className="rules__cell">
             <span className="label label--navy">Limbo</span>

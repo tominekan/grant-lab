@@ -44,7 +44,7 @@ describe('HowTo', () => {
     expect(text).toMatch(/how you lose/i);
     expect(text).toMatch(/trust hits zero|trust reaches zero|trust hits 0/i);
     expect(text).toMatch(/money/i);
-    expect(text).toMatch(/\$10k a year/i);
+    expect(text).toMatch(/\$13k a year/i);
     expect(text).toMatch(/limbo/i);
     expect(text).toMatch(/try again next year/i);
   });

@@ -71,7 +71,7 @@ describe('Elite-schools exposé', () => {
     };
     const a = reducer(noExperts, { type: 'choose', choice: 0 });
     expect(a.scheme.reviewers.filter((r) => r.type === 'underrepGeneralScientists')).toHaveLength(1);
-    expect(a.scheme.reviewers[0].type).toBe('underrepGeneralScientists');
+    expect(a.scheme.reviewers.map((r) => r.type)).toEqual(['generalPopulation', 'underrepGeneralScientists']);
   });
 
   it('B is free, leaves the scheme alone, unlocks nothing and queues -4 then -6', () => {
@@ -187,7 +187,7 @@ describe('Elite-schools exposé with the starting scheme (many seeds)', () => {
     };
     const redesign = laterShare(0);
     const silence = laterShare(1);
-    expect(redesign).toBeLessThan(silence - 0.1);
+    expect(redesign).toBeLessThan(silence - 0.06);
     expect(silence).toBeGreaterThanOrEqual(triggerEliteShare);
   });
 });

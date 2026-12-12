@@ -20,15 +20,17 @@ const expertsThen = (...out: Scheme['lines']): Scheme => ({
   lines: [line(POOL_ID, 'out', 'r1', 'lottery', 'some'), ...out],
   grantSlots: 8,
 });
+/** Experts read a random 50 and their best 8 are funded, so 150 are never read. */
+const SKIM = expertsThen(line('r1', 'reviewed', FUNDED_ID, 'best'));
 const count = (scheme: Scheme, fate: string) => [...yearOf(scheme).fates.values()].filter((f) => f === fate).length;
 
 describe('what became of each proposal', () => {
   it('gives every applicant exactly one fate', () => {
-    const r = yearOf(DEFAULT_SCHEME);
+    const r = yearOf(SKIM);
     expect(r.fates.size).toBe(200);
-    expect(count(DEFAULT_SCHEME, 'funded')).toBe(8);
-    expect(count(DEFAULT_SCHEME, 'unread')).toBe(150);
-    expect(count(DEFAULT_SCHEME, 'belowBar') + count(DEFAULT_SCHEME, 'notPicked')).toBe(42);
+    expect(count(SKIM, 'funded')).toBe(8);
+    expect(count(SKIM, 'unread')).toBe(150);
+    expect(count(SKIM, 'belowBar') + count(SKIM, 'notPicked')).toBe(42);
   });
 
   it('counts proposals that reached Funded with no grant left', () => {
@@ -45,15 +47,15 @@ describe('what became of each proposal', () => {
   });
 
   it('records how many proposals each line carried', () => {
-    const r = yearOf(DEFAULT_SCHEME);
-    const [poolLine, fundedLine] = DEFAULT_SCHEME.lines;
+    const r = yearOf(SKIM);
+    const [poolLine, fundedLine] = SKIM.lines;
     expect(r.flow[poolLine!.id]!.total).toBe(50);
     expect(r.flow[fundedLine!.id]).toEqual({ total: 8, elite: r.funded.filter((p) => p.elite).length });
   });
 });
 
 describe('reviewYear', () => {
-  const result = yearOf(DEFAULT_SCHEME);
+  const result = yearOf(SKIM);
   const r = reviewYear(result);
 
   it('adds up: funded and missed excellent proposals are all of them', () => {
@@ -98,8 +100,17 @@ describe('yearReviewView', () => {
     expect(v.missed.length).toBeGreaterThan(0);
     expect(v.missed.every((p) => p.reason && p.worth === 'Excellent')).toBe(true);
     expect(v.title).toMatch(/^You funded \d+ of the \d+ excellent proposals\.$/);
-    expect(v.lesson).toMatch(/your reviewers saw 50 of 200 applications/);
     expect(v.lastYear).toBe(false);
+  });
+
+  it('says why most of the excellent ones were missed', () => {
+    const g = atReview();
+    const lesson = (scheme: Scheme) =>
+      yearReviewView({ ...g, lastOutcome: { ...g.lastOutcome!, review: reviewYear(yearOf(scheme)) } }).lesson;
+    expect(lesson(SKIM)).toMatch(/your reviewers saw 50 of 200 applications/);
+    // The starting scheme reads everyone, so that can never be the reason.
+    expect(lesson(DEFAULT_SCHEME)).not.toMatch(/never read/);
+    expect(count(DEFAULT_SCHEME, 'unread')).toBe(0);
   });
 
   it('copes with a year without any excellent proposal, and with none missed', () => {
