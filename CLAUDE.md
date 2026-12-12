@@ -63,6 +63,7 @@ The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme
 - Blocks snap into **columns**: Application pool on the far left, Funded on the far right, and any number of reviewer columns in between. A column can hold any number of blocks.
 - Lines only go **rightward**, to a later column, so cycles can't be drawn.
 - The app does the layout; nothing is dragged freely. Lines are hand-drawn SVG curves between port dots.
+- A line that skips a column goes around the blocks there (above, below or between them), never through one, and each line gets its own lane (`src/screens/scheme/route.ts`).
 - Connecting works by dragging from a port to a block, by dragging a line type from the sidebar onto a port, or by clicking a port and picking a target from a list (keyboard- and phone-friendly).
 - Blocks are dragged from the sidebar into a column or a gap (clicking adds one at the end). Backspace/Delete removes the selected block or line.
 

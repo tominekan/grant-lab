@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
 import { connectTargets, maxColumn, setLineKind } from '../../game/schemeEditor';
+import { routeLine, type Box, type Pt } from './route';
 import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName } from './labels';
 
 export interface Selection {
@@ -32,17 +33,12 @@ interface Props {
   onGrantSlots: (delta: number) => void;
 }
 
-interface Pt {
-  x: number;
-  y: number;
-}
 interface Geometry {
   width: number;
   height: number;
   /** port key "id:port" -> dot centre */
   ports: Record<string, Pt>;
-  /** block id -> left-edge midpoint */
-  left: Record<string, Pt>;
+  boxes: Record<string, Box>;
 }
 
 /** How far the pointer must move after pressing a port before the press becomes a drag. */
@@ -53,19 +49,18 @@ function blockAt(x: number, y: number): string | null {
   return document.elementFromPoint?.(x, y)?.closest<HTMLElement>('[data-block]')?.dataset.block ?? null;
 }
 
-const EMPTY: Geometry = { width: 0, height: 0, ports: {}, left: {} };
+const EMPTY: Geometry = { width: 0, height: 0, ports: {}, boxes: {} };
 
 function measure(root: HTMLElement): Geometry {
   const base = root.getBoundingClientRect();
-  const g: Geometry = { width: root.scrollWidth, height: root.scrollHeight, ports: {}, left: {} };
+  const g: Geometry = { width: root.scrollWidth, height: root.scrollHeight, ports: {}, boxes: {} };
   root.querySelectorAll<HTMLElement>('[data-port]').forEach((el) => {
     const r = el.getBoundingClientRect();
     g.ports[el.dataset.port!] = { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2 };
   });
   root.querySelectorAll<HTMLElement>('[data-block]').forEach((el) => {
     const r = el.getBoundingClientRect();
-    const id = el.dataset.block!;
-    g.left[id] = { x: r.left - base.left, y: r.top - base.top + r.height / 2 };
+    g.boxes[el.dataset.block!] = { left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top };
   });
   return g;
 }
@@ -224,14 +219,17 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
     mid: Pt;
   }
   const drawn: Drawn[] = [];
+  const columnBoxes = columns.map((blocks) => blocks.flatMap((r) => geo.boxes[r.id] ?? []));
+  const taken: number[][] = columns.map(() => []);
+  const columnOf = (id: string) => (id === POOL_ID ? 0 : id === FUNDED_ID ? cols + 1 : scheme.reviewers.find((r) => r.id === id)!.column);
   for (const l of scheme.lines) {
     const from = geo.ports[`${l.from}:${l.port}`];
-    if (!from) continue;
-    const to = geo.left[l.to];
-    if (!to) continue;
-    const xm = (from.x + to.x) / 2;
-    const d = `M ${from.x} ${from.y} C ${xm} ${from.y}, ${xm} ${to.y}, ${to.x} ${to.y}`;
-    drawn.push({ line: l, d, mid: { x: xm, y: (from.y + to.y) / 2 } });
+    const box = geo.boxes[l.to];
+    if (!from || !box) continue;
+    // Column n is at index n - 1, so this is every column strictly between the two ends.
+    const between = [columnOf(l.from), columnOf(l.to) - 1] as const;
+    const to = { x: box.left, y: (box.top + box.bottom) / 2 };
+    drawn.push({ line: l, ...routeLine(from, to, columnBoxes.slice(...between), taken.slice(...between)) });
   }
 
   return (

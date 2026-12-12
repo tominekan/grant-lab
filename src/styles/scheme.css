@@ -241,9 +241,16 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 24px;
+  gap: 36px; /* room for a line to pass between two blocks (CLEARANCE in route.ts) */
   width: 190px;
   padding: 26px 0 12px;
+}
+/* Lines pass behind a column's empty space; let clicks and drops through to them. */
+.se-col:not(.is-drop-target) {
+  pointer-events: none;
+}
+.se-col > .se-block {
+  pointer-events: auto;
 }
 .se-col > .label {
   position: absolute;
