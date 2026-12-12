@@ -7,7 +7,7 @@ import { hubView, outcomeView, scenarioView, yearReviewView } from '../../src/ga
 import { reducer, type GameState } from '../../src/game/state';
 import { schemeConfig } from '../../src/sim/config';
 import { DEFAULT_SCHEME, line, reviewer } from '../../src/sim/scheme';
-import { FUNDED_ID, POOL_ID, type Scheme } from '../../src/sim/types';
+import { FUNDED_ID, POOL_ID, type LineKind, type ReviewerType, type Scheme } from '../../src/sim/types';
 import { averageOver } from '../helpers';
 import { validateScheme } from '../../src/sim/validate';
 import { newWorld } from '../../src/sim/world';
@@ -163,8 +163,8 @@ describe('scheme changes', () => {
     reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'underrepRelevantExperts', 2)],
     lines: [
       line(POOL_ID, 'out', 'r1', 'lottery', 'many'),
-      line('r1', 'reviewed', 'r2', 'best', 'few'),
-      line('r2', 'reviewed', FUNDED_ID, 'best'),
+      line('r1', 'passed', 'r2', 'best', 'few'),
+      line('r2', 'passed', FUNDED_ID, 'best'),
       line('r1', 'turnedDown', FUNDED_ID, 'everyone'),
     ],
     grantSlots: 8,
@@ -175,9 +175,9 @@ describe('scheme changes', () => {
       for (const s of [DEFAULT_SCHEME, twoStage]) expect(validateScheme(changeScheme(s, change)).errors).toEqual([]);
   });
 
-  it('a lottery for the last step only changes Best lines into Funded', () => {
+  it('a lottery for the last step changes every line into Funded, and no other', () => {
     const s = changeScheme(twoStage, 'lotteryFinalPick');
-    expect(s.lines.map((l) => l.kind)).toEqual(['lottery', 'best', 'lottery', 'everyone']);
+    expect(s.lines.map((l) => l.kind)).toEqual(['lottery', 'best', 'lottery', 'lottery']);
   });
 
   it('a public vote puts a General Population block before Funded, reading a long shortlist', () => {
@@ -187,6 +187,38 @@ describe('scheme changes', () => {
     expect(s.lines.find((l) => l.from === 'r2')).toMatchObject({ to: pub.id, kind: 'best', size: 'many' });
     expect(s.lines.find((l) => l.from === pub.id)).toMatchObject({ to: FUNDED_ID, kind: 'best' });
     expect(s.lines.filter((l) => l.to === FUNDED_ID)).toHaveLength(1);
+  });
+});
+
+describe('a redesign with no mainstream experts or scientists to swap', () => {
+  const only = (type: ReviewerType, kind: LineKind = 'best'): Scheme => ({
+    reviewers: [reviewer('r1', type)],
+    lines: [line(POOL_ID, 'out', 'r1', 'everyone'), line('r1', 'passed', FUNDED_ID, kind)],
+    grantSlots: 8,
+  });
+
+  it('adds underrepresented experts as a last step instead', () => {
+    const s = changeScheme(only('generalPopulation'), 'swapInUnderrepresented');
+    const added = s.reviewers.at(-1)!;
+    expect(s.reviewers).toHaveLength(2);
+    expect(added).toMatchObject({ type: 'underrepRelevantExperts', column: 2 });
+    expect(s.lines.find((l) => l.to === added.id)).toMatchObject({ from: 'r1', kind: 'best', size: 'few' });
+    expect(s.lines.filter((l) => l.to === FUNDED_ID)).toEqual([expect.objectContaining({ from: added.id, kind: 'best' })]);
+    expect(validateScheme(s).errors).toEqual([]);
+  });
+
+  it('adds a kind the scheme does not have yet', () => {
+    const s = changeScheme(only('underrepRelevantExperts'), 'swapInUnderrepresented');
+    expect(s.reviewers.at(-1)!.type).toBe('underrepGeneralScientists');
+  });
+
+  it('never has the new reviewers read everyone', () => {
+    const s = changeScheme(only('generalPopulation', 'everyone'), 'swapInUnderrepresented');
+    expect(averageOver(s, (r) => r.reviewedBy[s.reviewers.at(-1)!.id]!)).toBeLessThanOrEqual(16);
+    const straight: Scheme = { reviewers: [], lines: [line(POOL_ID, 'out', FUNDED_ID, 'everyone')], grantSlots: 8 };
+    const t = changeScheme(straight, 'swapInUnderrepresented');
+    expect(validateScheme(t).errors).toEqual([]);
+    expect(averageOver(t, (r) => r.reviewedBy[t.reviewers[0]!.id]!)).toBe(schemeConfig.lineSizes.pool.few);
   });
 });
 
@@ -204,8 +236,8 @@ describe('experts only', () => {
     reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'generalPopulation', 2)],
     lines: [
       line(POOL_ID, 'out', 'r1', 'lottery', 'few'),
-      line('r1', 'reviewed', 'r2', 'everyone'),
-      line('r2', 'reviewed', FUNDED_ID, 'best'),
+      line('r1', 'passed', 'r2', 'everyone'),
+      line('r2', 'passed', FUNDED_ID, 'best'),
     ],
     grantSlots: 8,
   };

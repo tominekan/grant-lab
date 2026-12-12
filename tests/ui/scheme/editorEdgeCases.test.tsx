@@ -5,14 +5,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
 import { schemeConfig } from '../../../src/sim/config';
 import type { Scheme } from '../../../src/sim/types';
-import { BUDGET, defaultScheme, schemeWorld, wideScheme } from '../fixtures/scheme';
+import { BUDGET, defaultScheme, fanOutScheme, schemeWorld, wideScheme } from '../fixtures/scheme';
 
 function setup(scheme: Scheme = defaultScheme(), budget = BUDGET) {
   const onSave = vi.fn();
   const onBack = vi.fn();
   const user = userEvent.setup();
-  render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={budget} onSave={onSave} onBack={onBack} />);
-  return { user, onSave, onBack };
+  const { unmount } = render(<SchemeEditor scheme={scheme} world={schemeWorld()} budget={budget} onSave={onSave} onBack={onBack} />);
+  return { user, onSave, onBack, unmount };
 }
 const group = (name: string) => screen.getByRole('group', { name });
 const lineBtn = (re: RegExp) => screen.getByRole('button', { name: re });
@@ -31,12 +31,12 @@ describe('removing blocks', () => {
     const board = document.querySelector('.se-board') as HTMLElement;
     expect(within(board).getByText('Column 1')).toBeInTheDocument();
     expect(within(board).queryByText('Column 2')).toBeNull();
-    expect(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Passed → Funded/)).toBeInTheDocument();
   });
 
   it('closes the settings of a line that disappears when its block is removed', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     expect(screen.getByRole('dialog', { name: 'Line settings' })).toBeInTheDocument();
     // Remove the target block through its own panel.
     await user.click(screen.getByRole('button', { name: 'Relevant Experts settings' }));
@@ -59,7 +59,7 @@ describe('settings panels', () => {
     const canvas = document.querySelector('.se-canvas') as HTMLElement;
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
     expect(canvas).toContainElement(screen.getByRole('dialog', { name: 'Block settings' }));
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     expect(canvas).toContainElement(screen.getByRole('dialog', { name: 'Line settings' }));
     await user.click(screen.getByRole('button', { name: 'Connect from Relevant Experts · Turned down' }));
     expect(canvas).toContainElement(screen.getByRole('group', { name: /^Connect panel/ }));
@@ -90,7 +90,7 @@ describe('settings panels', () => {
 
   it('hides the sizes for Everyone and shows them again for Best', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     const kind = screen.getByLabelText('Line type');
     expect(sizes()).toBeInTheDocument();
     await user.selectOptions(kind, 'Everyone');
@@ -101,7 +101,7 @@ describe('settings panels', () => {
 
   it('a line into Funded has no size', async () => {
     const { user } = setup();
-    const btn = lineBtn(/^Line: Relevant Experts · Reviewed → Funded/);
+    const btn = lineBtn(/^Line: Relevant Experts · Passed → Funded/);
     expect(btn).toHaveTextContent(/^Best$/);
     await user.click(btn);
     expect(sizes()).toBeNull();
@@ -138,9 +138,29 @@ describe('settings panels', () => {
     expect(document.activeElement).toBe(gear);
   });
 
+  it('block settings have a type and a quality bar, and no column', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
+    const panel = within(screen.getByRole('dialog', { name: 'Block settings' }));
+    expect(panel.getAllByRole('combobox')).toEqual([panel.getByLabelText('Block type')]);
+    expect(panel.getByRole('slider', { name: 'Quality bar' })).toBeInTheDocument();
+  });
+
+  it('says Everyone lines split what is left, only when two of them share an output', async () => {
+    const lone = setup(fanOutScheme());
+    await lone.user.click(lineBtn(/^Line: General Scientists · Passed → Funded/));
+    expect(screen.getByText(/Each proposal can only follow one line/)).not.toHaveTextContent(/split/);
+    lone.unmount();
+
+    const s = fanOutScheme();
+    const { user } = setup({ ...s, lines: s.lines.map((l) => (l.to === 'r2' ? { ...l, kind: 'everyone' } : l)) });
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Funded/));
+    expect(screen.getByText(/Each proposal can only follow one line/)).toHaveTextContent(/Everyone lines split what’s left evenly/);
+  });
+
   it('Escape closes the line and block panels', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Line settings' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
@@ -235,7 +255,7 @@ describe('forecast', () => {
     await user.click(within(dlg).getByRole('button', { name: 'Keep editing' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Save scheme' }));
 
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(lineBtn(/^Line: Application pool → General Scientists/));
     await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('radio', { name: 'Many' }));
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     dlg = await screen.findByRole('dialog', { name: 'Forecast' });

@@ -94,21 +94,6 @@ export function setReviewerType(s: Scheme, id: string, type: ReviewerType): Edit
   return updateReviewer(s, id, (r) => ({ ...r, type }));
 }
 
-export function moveReviewer(s: Scheme, id: string, column: number): EditResult {
-  if (!findReviewer(s, id)) return fail(`No block called "${id}".`);
-  if (!(column >= 1)) return fail('Blocks go in a reviewer column (column 1 or later).');
-  const col = Math.min(Math.round(column), maxColumn(s) + 1);
-  const moved: Scheme = { ...s, reviewers: s.reviewers.map((r) => (r.id === id ? { ...r, column: col } : r)) };
-  for (const l of moved.lines) {
-    if (l.from !== id && l.to !== id) continue;
-    if (columnOf(moved, l.to)! <= columnOf(moved, l.from)!)
-      return fail(
-        `Can't move ${blockLabel(s, id)} there: its line ${blockLabel(s, l.from)} → ${blockLabel(s, l.to)} must point to a column further right.`,
-      );
-  }
-  return done({ ...moved, reviewers: compactColumns(moved.reviewers) });
-}
-
 export function setBar(s: Scheme, id: string, value: number): EditResult {
   const bar = round2(clamp(value, 0, 1));
   return updateReviewer(s, id, (r) => ({ ...r, bar }));
@@ -164,7 +149,7 @@ export function blockWarnings(s: Scheme): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const r of s.reviewers) {
     const attached = (port: Port) => s.lines.some((l) => l.from === r.id && l.port === port);
-    out[r.id] = attached('reviewed') ? [] : ['Reviewed has no line, so proposals over the bar go nowhere.'];
+    out[r.id] = attached('passed') ? [] : ['Passed has no line, so proposals over the bar go nowhere.'];
   }
   return out;
 }
@@ -173,7 +158,6 @@ export type EditAction =
   | { type: 'addReviewer'; reviewerType: ReviewerType; column: number; insertColumn?: boolean }
   | { type: 'removeReviewer'; id: string }
   | { type: 'setReviewerType'; id: string; reviewerType: ReviewerType }
-  | { type: 'moveReviewer'; id: string; column: number }
   | { type: 'setBar'; id: string; value: number }
   | ({ type: 'connect' } & ConnectRequest)
   | { type: 'disconnect'; lineId: string }
@@ -190,8 +174,6 @@ export function applyEdit(s: Scheme, a: EditAction): EditResult {
       return removeReviewer(s, a.id);
     case 'setReviewerType':
       return setReviewerType(s, a.id, a.reviewerType);
-    case 'moveReviewer':
-      return moveReviewer(s, a.id, a.column);
     case 'setBar':
       return setBar(s, a.id, a.value);
     case 'connect':

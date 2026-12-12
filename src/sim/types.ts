@@ -25,10 +25,10 @@ export interface ReviewerNode {
 }
 
 /**
- * 'out' is the Application pool's only port. A reviewer block has two: 'reviewed' holds everything
- * it scored, 'turnedDown' only what fell below its quality bar.
+ * 'out' is the Application pool's only port. A reviewer block has two, and each proposal it scores
+ * leaves by one of them: 'passed' at or above its quality bar, 'turnedDown' below it.
  */
-export type Port = 'out' | 'reviewed' | 'turnedDown';
+export type Port = 'out' | 'passed' | 'turnedDown';
 
 export type LineKind = 'best' | 'lottery' | 'everyone';
 

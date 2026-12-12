@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, type LineKind, type Port, type Scheme } from '../../sim/types';
-import { applyEdit, connectTargets, lineHasSize, maxColumn, type EditAction } from '../../game/schemeEditor';
+import { applyEdit, connectTargets, lineHasSize, type EditAction } from '../../game/schemeEditor';
 import { usePanelFocus } from './focusTrap';
 import { KIND_LABEL, KIND_ORDER, PORT_LABEL, SIZE_LABEL, SIZE_ORDER, blockLabels } from './labels';
 
@@ -66,9 +66,8 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
   const node = scheme.reviewers.find((r) => r.id === id);
   if (!node) return null;
   const tip = schemeConfig.blocks[node.type] as { tooltip?: string };
-  const cols = maxColumn(scheme);
   return (
-    <div ref={ref} tabIndex={-1} role="dialog" aria-label="Block settings" className="se-panel se-panel--block">
+    <div ref={ref} tabIndex={-1} role="dialog" aria-label="Block settings" className="se-panel">
       <PanelHead title="Block settings" onClose={onClose} />
       <div className="se-panel__body se-panel__grid">
         <div className="se-field">
@@ -86,20 +85,6 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
           </select>
         </div>
         <div className="se-field">
-          <label className="label" htmlFor={`${uid}-col`}>Column</label>
-          <select
-            id={`${uid}-col`}
-            value={node.column}
-            onChange={(e) => dispatch({ type: 'moveReviewer', id, column: Number(e.target.value) })}
-          >
-            {Array.from({ length: cols + 1 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i + 1 > cols ? `New column ${i + 1}` : `Column ${i + 1}`}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="se-field se-field--slider">
           <label className="label" htmlFor={`${uid}-bar`}>
             Quality bar <b aria-hidden="true">{node.bar.toFixed(2)}</b>
           </label>
@@ -136,7 +121,8 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
   const ref = usePanelFocus<HTMLDivElement>();
   const line = scheme.lines.find((l) => l.id === id);
   if (!line) return null;
-  const sharesOutput = scheme.lines.some((l) => l !== line && l.from === line.from && l.port === line.port);
+  const siblings = scheme.lines.filter((l) => l !== line && l.from === line.from && l.port === line.port);
+  const splitsRest = line.kind === 'everyone' && siblings.some((l) => l.kind === 'everyone');
   const splitsGrants = line.to === FUNDED_ID && scheme.lines.some((l) => l !== line && l.to === FUNDED_ID);
   const valid = (kind: LineKind) => kind === line.kind || applyEdit(scheme, { type: 'setLineKind', lineId: id, kind }).ok;
   return (
@@ -175,9 +161,10 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
             </div>
           </fieldset>
         )}
-        {sharesOutput && (
+        {siblings.length > 0 && (
           <p className="se-panel__tip se-panel__tip--warn">
             Each proposal can only follow one line. Best picks first, then Lottery, then Everyone.
+            {splitsRest && ' Everyone lines split what’s left evenly.'}
           </p>
         )}
         {splitsGrants && (

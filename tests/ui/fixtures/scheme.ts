@@ -18,8 +18,8 @@ export function defaultScheme(): Scheme {
     reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
     lines: [
       line(POOL_ID, 'out', 'r1', 'lottery', 'some'),
-      line('r1', 'reviewed', 'r2', 'best', 'some'),
-      line('r2', 'reviewed', FUNDED_ID, 'best'),
+      line('r1', 'passed', 'r2', 'best', 'some'),
+      line('r2', 'passed', FUNDED_ID, 'best'),
     ],
     grantSlots: 8,
   };
@@ -30,21 +30,21 @@ export function noLinesScheme(): Scheme {
   return { ...defaultScheme(), lines: [] };
 }
 
-/** Fan-out: r1 Reviewed sends its best few to r2 and everyone else to Funded. Pool feeds r1. */
+/** Fan-out: r1 Passed sends its best few to r2 and everyone else to Funded. Pool feeds r1. */
 export function fanOutScheme(): Scheme {
   return {
     reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
     lines: [
       line(POOL_ID, 'out', 'r1', 'lottery', 'some'),
-      line('r1', 'reviewed', 'r2', 'best', 'few'),
-      line('r1', 'reviewed', FUNDED_ID, 'everyone'),
-      line('r2', 'reviewed', FUNDED_ID, 'best'),
+      line('r1', 'passed', 'r2', 'best', 'few'),
+      line('r1', 'passed', FUNDED_ID, 'everyone'),
+      line('r2', 'passed', FUNDED_ID, 'best'),
     ],
     grantSlots: 8,
   };
 }
 
-/** r1 sends on only what it turned down: Reviewed is unattached, so it carries a warning. */
+/** r1 sends on only what it turned down: Passed is unattached, so it carries a warning. */
 export function warningScheme(): Scheme {
   return {
     reviewers: [reviewer('r1', 'generalScientists', 1)],
@@ -63,17 +63,17 @@ export function wideScheme(): Scheme {
     lines: [
       line(POOL_ID, 'out', 'r1', 'lottery', 'few'),
       line(POOL_ID, 'out', 'r2', 'lottery', 'few'),
-      line('r1', 'reviewed', 'r3', 'best', 'few'),
-      line('r2', 'reviewed', 'r4', 'best', 'few'),
-      line('r3', 'reviewed', 'r5', 'best', 'few'),
-      line('r4', 'reviewed', 'r6', 'best', 'few'),
-      line('r5', 'reviewed', 'r7', 'best', 'few'),
-      line('r6', 'reviewed', 'r7', 'best', 'few'),
-      line('r7', 'reviewed', 'r8', 'best', 'few'),
-      line('r8', 'reviewed', 'r9', 'best', 'few'),
-      line('r8', 'reviewed', 'r10', 'best', 'few'),
-      line('r9', 'reviewed', FUNDED_ID, 'best'),
-      line('r10', 'reviewed', FUNDED_ID, 'best'),
+      line('r1', 'passed', 'r3', 'best', 'few'),
+      line('r2', 'passed', 'r4', 'best', 'few'),
+      line('r3', 'passed', 'r5', 'best', 'few'),
+      line('r4', 'passed', 'r6', 'best', 'few'),
+      line('r5', 'passed', 'r7', 'best', 'few'),
+      line('r6', 'passed', 'r7', 'best', 'few'),
+      line('r7', 'passed', 'r8', 'best', 'few'),
+      line('r8', 'passed', 'r9', 'best', 'few'),
+      line('r8', 'passed', 'r10', 'best', 'few'),
+      line('r9', 'passed', FUNDED_ID, 'best'),
+      line('r10', 'passed', FUNDED_ID, 'best'),
     ],
     grantSlots: 8,
   };

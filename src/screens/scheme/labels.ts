@@ -16,11 +16,11 @@ export function blockLabels(s: Scheme): Record<string, string> {
 
 export const PORT_LABEL: Record<Port, string> = {
   out: '',
-  reviewed: 'Reviewed',
+  passed: 'Passed',
   turnedDown: 'Turned down',
 };
 
-export const REVIEWER_PORTS: Exclude<Port, 'out'>[] = ['reviewed', 'turnedDown'];
+export const REVIEWER_PORTS: Exclude<Port, 'out'>[] = ['passed', 'turnedDown'];
 
 export const KIND_LABEL: Record<LineKind, string> = {
   best: 'Best',

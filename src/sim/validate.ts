@@ -6,7 +6,7 @@ export interface ValidationResult {
   errors: string[];
 }
 
-const REVIEWER_PORTS = new Set<Port>(['reviewed', 'turnedDown']);
+const REVIEWER_PORTS = new Set<Port>(['passed', 'turnedDown']);
 
 /** Display name of a block, for error messages. */
 export function blockLabel(scheme: Scheme, id: string): string {

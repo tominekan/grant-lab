@@ -15,7 +15,7 @@
  *    containing: one range input "Quality bar", a select "Block type" (option labels = type
  *    labels), button "Remove block", and (Underrepresented types only) the tooltip text.
  *    Removing the block closes the panel.
- *  - ports: button "Connect from <label> · <Port>" with Port in Reviewed | Turned down;
+ *  - ports: button "Connect from <label> · <Port>" with Port in Passed | Turned down;
  *    the pool's is "Connect from Application pool". It opens a list of buttons "Connect to <target label>"
  *    (only targets from connectTargets). Clicking one calls applyEdit connect and closes the list.
  *  - blockWarnings text is rendered inside the block's group.
@@ -82,8 +82,8 @@ describe('layout', () => {
   it('lists the default lines and has no complementary (sidebar) landmark', () => {
     setup();
     expect(lineBtn(/^Line: Application pool → General Scientists/)).toBeInTheDocument();
-    expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toBeInTheDocument();
-    expect(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Passed → Funded/)).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).toBeNull();
   });
 });
@@ -177,8 +177,8 @@ describe('connecting and lines', () => {
 
   it('sizes a line with Few / Some / Many, with no extra text in the panel', async () => {
     const { user } = setup();
-    expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toHaveTextContent('Best · Some');
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    expect(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/)).toHaveTextContent('Best · Some');
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     const panel = screen.getByRole('dialog', { name: 'Line settings' });
     const sizes = within(panel).getByRole('group', { name: 'How many' });
     expect(within(sizes).getAllByRole('radio')).toHaveLength(3);
@@ -187,12 +187,12 @@ describe('connecting and lines', () => {
     expect(within(sizes).getByRole('radio', { name: 'Few' })).toBeChecked();
     await user.click(within(sizes).getByRole('radio', { name: 'Many' }));
     expect(panel.querySelector('p, .se-panel__sub')).toBeNull();
-    expect(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/)).toHaveTextContent('Best · Many');
+    expect(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/)).toHaveTextContent('Best · Many');
   });
 
   it('changes a line kind when valid and refuses an invalid kind', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     const panel = screen.getByRole('dialog', { name: 'Line settings' });
     const select = within(panel).getByLabelText('Line type') as HTMLSelectElement;
     await user.selectOptions(select, 'Lottery');
@@ -205,7 +205,7 @@ describe('connecting and lines', () => {
 
   it('says the grants are split only when several lines run into Funded', async () => {
     const { user } = setup(fanOutScheme());
-    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/));
+    await user.click(lineBtn(/^Line: Relevant Experts · Passed → Funded/));
     expect(screen.getByRole('dialog', { name: 'Line settings' })).toHaveTextContent(/split the grants evenly/);
     await user.click(lineBtn(/^Line: Application pool → General Scientists/));
     expect(screen.getByRole('dialog', { name: 'Line settings' })).not.toHaveTextContent(/split the grants evenly/);
@@ -213,19 +213,19 @@ describe('connecting and lines', () => {
 
   it('says who picks first only when lines share an output', async () => {
     const { user } = setup(fanOutScheme());
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Funded/));
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Funded/));
     const panel = () => screen.getByRole('dialog', { name: 'Line settings' });
     expect(panel()).toHaveTextContent(/Each proposal can only follow one line/);
     expect(within(panel()).queryByLabelText('Claim order')).toBeNull();
-    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/));
+    await user.click(lineBtn(/^Line: Relevant Experts · Passed → Funded/));
     expect(panel()).not.toHaveTextContent(/picks first/);
   });
 
   it('deletes a line', async () => {
     const { user } = setup();
-    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/));
+    await user.click(lineBtn(/^Line: Relevant Experts · Passed → Funded/));
     await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('button', { name: 'Delete line' }));
-    expect(screen.queryByRole('button', { name: /^Line: Relevant Experts · Reviewed → Funded/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Line: Relevant Experts · Passed → Funded/ })).toBeNull();
   });
 });
 
@@ -281,7 +281,7 @@ describe('saving', () => {
 
   it('Confirm calls onSave with the edited, valid scheme', async () => {
     const { user, onSave } = setup();
-    await user.click(lineBtn(/^Line: General Scientists · Reviewed → Relevant Experts/));
+    await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('radio', { name: 'Many' }));
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     const dialog = await screen.findByRole('dialog', { name: 'Forecast' });

@@ -1,7 +1,7 @@
 import { schemeConfig, type ReviewerType } from './config';
 import { clamp01 } from './proposals';
 import { gaussian, type Rng } from './rng';
-import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type Proposal, type ReviewerNode, type Scheme } from './types';
+import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type Proposal, type Scheme } from './types';
 import { topoOrder } from './validate';
 
 const { mapping } = schemeConfig;
@@ -101,13 +101,9 @@ export function lineLimit(line: Line, scheme: Scheme): number {
 }
 
 /** Everyone a line could take, in the order it would take them. */
-function rankForLine(line: Line, available: Proposal[], node: ReviewerNode | undefined, rng: Rng): Proposal[] {
+function rankForLine(line: Line, available: Proposal[], rng: Rng): Proposal[] {
   // Nothing to rank by straight out of the pool, so the order is a draw.
-  if (line.kind === 'lottery' || !node) {
-    // Out of Reviewed, only proposals over the bar get a ticket. Elsewhere everyone does.
-    const tickets = node && line.port === 'reviewed' ? available.filter((p) => p.panelScore! >= node.bar) : available;
-    return shuffle(tickets, rng);
-  }
+  if (line.kind === 'lottery' || line.from === POOL_ID) return shuffle(available, rng);
   return available.slice().sort((a, b) => b.panelScore! - a.panelScore!);
 }
 
@@ -178,8 +174,12 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
 
   const dispatch = (fromId: string, port: Port, proposals: Proposal[]) => {
     let unclaimed = proposals;
-    for (const line of linesFrom(fromId, port)) {
-      const ranked = rankForLine(line, unclaimed, nodes.get(fromId), rng);
+    const lines = linesFrom(fromId, port);
+    for (const [i, line] of lines.entries()) {
+      // Everyone lines pick last and deal what is left evenly between them.
+      const sharers = line.kind === 'everyone' ? lines.length - i : 1;
+      const available = sharers > 1 ? shuffle(unclaimed, rng).slice(0, Math.ceil(unclaimed.length / sharers)) : unclaimed;
+      const ranked = rankForLine(line, available, rng);
       const taken = ranked.slice(0, lineLimit(line, scheme));
       flow[line.id] = lineFlow(taken);
       if (line.to === FUNDED_ID) candidates.set(line.id, ranked);
@@ -222,7 +222,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
     const turnedDown = reviewed.filter((p) => p.panelScore! < node.bar);
     for (const p of reviewed) belowBar.delete(p.id);
     for (const p of turnedDown) belowBar.add(p.id);
-    dispatch(id, 'reviewed', reviewed);
+    dispatch(id, 'passed', reviewed.filter((p) => p.panelScore! >= node.bar));
     dispatch(id, 'turnedDown', turnedDown);
   }
 

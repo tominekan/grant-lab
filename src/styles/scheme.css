@@ -526,9 +526,6 @@
   max-height: calc(100% - 20px);
   display: flex;
 }
-.se-panel-strip:has(.se-panel--block) {
-  width: 380px;
-}
 .se-panel {
   flex: 1;
   min-width: 0;
@@ -588,12 +585,6 @@
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 8px 16px;
   align-items: end;
-}
-.se-panel--block .se-panel__grid {
-  grid-template-columns: 1fr 124px;
-}
-.se-panel--block .se-field--slider {
-  grid-column: 1 / -1;
 }
 .se-field {
   display: flex;
@@ -958,8 +949,7 @@
   .se-board__inner {
     --col-gap: 64px;
   }
-  .se-panel-strip,
-  .se-panel-strip:has(.se-panel--block) {
+  .se-panel-strip {
     position: static;
     width: auto;
     max-height: none;

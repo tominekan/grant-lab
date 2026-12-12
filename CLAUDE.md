@@ -110,15 +110,17 @@ It was cut down so a new player can learn it in about a minute. Don't bring back
 
 ### Outputs of a reviewer block
 Every reviewer block has two outputs and one slider, the **quality bar** (default 0.6). A high bar misses good work; a low one lets weak work through (idea 01).
-- **Reviewed**: every proposal it scored.
-- **Turned down**: only those with `panelScore` below the bar.
+- **Passed**: proposals with `panelScore` at or above the bar.
+- **Turned down**: the ones below it.
 
-Sorting has NO cost, time or quality of its own. A block whose Reviewed output has no line shows a warning.
+Each proposal leaves by exactly one of the two, so a high bar can leave grants unspent.
+
+Sorting has NO cost, time or quality of its own. A block whose Passed output has no line shows a warning.
 
 ### Lines (connections)
 Lines have NO stats of their own: no cost, no time, no quality. There are three types:
 - **Best**: the highest `panelScore`s. It trusts the upstream block's judgment completely, so it magnifies both that block's accuracy and its bias.
-- **Lottery**: a uniform random draw. From Reviewed, only proposals over the bar get a ticket. From the pool or Turned down, everyone does. It doesn't add the upstream block's bias.
+- **Lottery**: a uniform random draw among the proposals at that output. It doesn't add the upstream block's bias.
 - **Everyone**: no limit.
 - **Sizes, not numbers.** Players should think about the trade-off, not count proposals. A Best or Lottery line is **Few, Some (default) or Many**. The line settings have no explanatory note and no "from → to" subtitle (removed on purpose); the selected line is highlighted on the board. `lineLimit()` in `simulate.ts` is the only place a size becomes a number, from `schemeConfig.lineSizes`: out of the pool, 25 / 50 / 100 applications read; between reviewers, 2× / 4× / 8× the grant slots.
 - **A Best or Lottery line into Funded has no size**: it fills its share of `grantSlots`. The slots on the Funded block are the only count the player sets.
@@ -126,7 +128,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
 - From the Application pool only Lottery and Everyone are allowed (nothing has been scored yet).
 
 ### Multiple lines in and out of a box
-- **Fan-out**: several lines can leave the same output, and a proposal never travels down two of them. The picking order is fixed: Best, then Lottery, then Everyone (`linesInPickOrder`). Two lines of the same type pick in the order they were drawn. Line settings explain this in a yellow note, only when lines share an output.
+- **Fan-out**: several lines can leave the same output, and a proposal never travels down two of them. The picking order is fixed: Best, then Lottery, then Everyone (`linesInPickOrder`). Two Best or two Lottery lines pick in the order they were drawn; several Everyone lines split what's left evenly, at random. Line settings explain this in a yellow note, only when lines share an output.
 - **Fan-in**: a block with several incoming lines reviews the union of all incoming proposals, with duplicates removed.
 - **Graph rules**:
   - Must be acyclic.
@@ -156,7 +158,7 @@ Scenarios are the main driver. Delayed effects land when the next year starts; t
 - **Settings open as a small, squarish card in the board's bottom-right corner** (settled). They were tried in the left sidebar and made it too crowded; the sidebar holds only the block and line lists. On phones the card sits between the board and Save. On desktop the editor fills the window, and the board and sidebar scroll separately.
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
 - Clicking a line opens its settings: type, and Few / Some / Many (Best and Lottery lines that don't end at Funded).
-- Clicking a block opens its settings: type, column, the quality bar slider, and the tooltip for the "Underrepresented" blocks.
+- Clicking a block opens its settings: type, the quality bar slider (no column picker, removed on purpose), and the tooltip for the "Underrepresented" blocks.
 
 ## Idea cards (14 total)
 
@@ -182,7 +184,7 @@ All 14 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 ## Scenarios
 
 Every year brings one. Priority: a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 14 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
-- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, experts only (who then read a "Some" lottery, since they can't afford to read everyone), a lottery for the last step, a public vote before Funded).
+- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded).
 - `income`: a budget change for the next few years (budgetCut: −$3k for 2 years).
 - `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
 
@@ -191,7 +193,7 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
 ### The exposé (triggered)
 
 **"Elite-schools exposé"** (`src/content/scenarios.ts`). It must grow out of the simulation, never a fixed number: it fires once, the first year from year 3 on when elite schools took ≥ 50% of the grants over the last 2 years (they send ~40% of applications). The headline, dek and chart print those real shares. The starting scheme (`DEFAULT_SCHEME`: the General Population reads every application, Relevant Experts read a "Few" shortlist, the best fill the 8 grants, ~$10.6k/yr) has a narrow final pick on purpose, about 56% elite, so the story breaks in most games; a player who already diversified never sees it.
-- **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin (elite share falls to ~45%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
+- **A. Redesign the process** (−$4k): swaps the first mainstream expert block for its underrepresented twin, or adds one if there is none (elite share falls to ~45%, diversity rises, quality holds), trust −2 now, +4 and +4 over the next two years. Unlocks idea 06.
 - **B. Say nothing** ($0): trust holds now, then −4 and −6 over the next two years as the pattern repeats.
 
 ## Visual design tokens

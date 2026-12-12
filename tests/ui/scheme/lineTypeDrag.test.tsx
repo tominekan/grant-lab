@@ -27,8 +27,8 @@ const startDrag = (label: string) => fireEvent.dragStart(legendItem(label));
 const port = (name: string) => screen.getByRole('button', { name: `Connect from ${name}` });
 const lineBtn = (name: RegExp) => screen.queryByRole('button', { name });
 const POOL_TO_GS = /^Line: Application pool → General Scientists/;
-const GS_TO_RE = /^Line: General Scientists · Reviewed → Relevant Experts/;
-const RE_TO_FUNDED = /^Line: Relevant Experts · Reviewed → Funded/;
+const GS_TO_RE = /^Line: General Scientists · Passed → Relevant Experts/;
+const RE_TO_FUNDED = /^Line: Relevant Experts · Passed → Funded/;
 const kindSelect = () => within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('combobox', { name: 'Line type' });
 
 describe('dragging a line type from the sidebar', () => {
@@ -63,7 +63,7 @@ describe('dragging a line type from the sidebar', () => {
     startDrag('Best');
     const targets = [...document.querySelectorAll('.se-port.is-drop-target')].map((el) => el.getAttribute('aria-label'));
     expect(targets).toEqual([
-      'Connect from General Scientists · Reviewed',
+      'Connect from General Scientists · Passed',
       'Connect from General Scientists · Turned down',
       'Connect from Relevant Experts · Turned down',
     ]);
@@ -99,7 +99,7 @@ describe('dragging a line type from the sidebar', () => {
     fireEvent.dragStart(screen.getByRole('button', { name: 'Add General Population' }));
     expect(document.querySelector('.se-port.is-drop-target, .se-linelabel.is-drop-target')).toBeNull();
     // A block dropped over a port lands in that port's column.
-    fireEvent.drop(port('General Scientists · Reviewed'));
+    fireEvent.drop(port('General Scientists · Passed'));
     expect(within(document.querySelector<HTMLElement>('[data-drop-column="1"]')!).getByRole('group', { name: 'General Population' })).toBeInTheDocument();
   });
 

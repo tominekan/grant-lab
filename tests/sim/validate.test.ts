@@ -38,7 +38,7 @@ describe('validateScheme', () => {
 
   it('rejects a line back to the pool', () => {
     const base = series('generalScientists');
-    for (const port of ['reviewed', 'turnedDown'] as const)
+    for (const port of ['passed', 'turnedDown'] as const)
       expect(validateScheme(withLines(base, line('r1', port, POOL_ID, 'everyone'))).errors.join(' ')).toMatch(/further right/);
   });
 
@@ -59,8 +59,8 @@ describe('validateScheme', () => {
       reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 1)],
       lines: [
         line(POOL_ID, 'out', 'r1', 'everyone'),
-        line('r1', 'reviewed', 'r2', 'everyone'),
-        line('r2', 'reviewed', FUNDED_ID, 'best'),
+        line('r1', 'passed', 'r2', 'everyone'),
+        line('r2', 'passed', FUNDED_ID, 'best'),
       ],
       grantSlots: 8,
     };

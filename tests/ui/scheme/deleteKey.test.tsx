@@ -20,7 +20,7 @@ function setup() {
 const group = (name: string) => screen.queryByRole('group', { name });
 const lineBtn = (name: RegExp) => screen.queryByRole('button', { name });
 const lines = () => screen.queryAllByRole('button', { name: /^Line:/ });
-const GS_TO_RE = /^Line: General Scientists · Reviewed → Relevant Experts/;
+const GS_TO_RE = /^Line: General Scientists · Passed → Relevant Experts/;
 
 describe('deleting with the keyboard', () => {
   it.each(['Backspace', 'Delete'])('%s removes the selected block and its lines', async (key) => {
@@ -105,11 +105,11 @@ describe('deleting with the keyboard', () => {
 
   it('ignores the keys while the forecast dialog is open', async () => {
     const user = setup();
-    await user.click(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)!);
+    await user.click(lineBtn(/^Line: Relevant Experts · Passed → Funded/)!);
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     expect(screen.getByRole('dialog', { name: 'Forecast' })).toBeInTheDocument();
     await user.keyboard('{Backspace}');
-    expect(lineBtn(/^Line: Relevant Experts · Reviewed → Funded/)).toBeInTheDocument();
+    expect(lineBtn(/^Line: Relevant Experts · Passed → Funded/)).toBeInTheDocument();
   });
 
   it('names the shortcut on the remove and delete buttons', async () => {

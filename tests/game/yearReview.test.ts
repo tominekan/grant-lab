@@ -21,7 +21,7 @@ const expertsThen = (...out: Scheme['lines']): Scheme => ({
   grantSlots: 8,
 });
 /** Experts read a random 50 and their best 8 are funded, so 150 are never read. */
-const SKIM = expertsThen(line('r1', 'reviewed', FUNDED_ID, 'best'));
+const SKIM = expertsThen(line('r1', 'passed', FUNDED_ID, 'best'));
 const count = (scheme: Scheme, fate: string) => [...yearOf(scheme).fates.values()].filter((f) => f === fate).length;
 
 describe('what became of each proposal', () => {
@@ -34,9 +34,13 @@ describe('what became of each proposal', () => {
   });
 
   it('counts proposals that reached Funded with no grant left', () => {
-    const s = expertsThen(line('r1', 'reviewed', FUNDED_ID, 'everyone'));
-    expect(count(s, 'overCapacity')).toBe(42);
-    expect(yearOf(s).overCapacity).toBe(42);
+    const s = expertsThen(line('r1', 'passed', FUNDED_ID, 'everyone'));
+    const r = yearOf(s);
+    const passed = r.pool.filter((p) => p.panelScore !== undefined && p.panelScore >= 0.6).length;
+    expect(passed).toBeGreaterThan(8);
+    expect(r.overCapacity).toBe(passed - 8);
+    expect(count(s, 'overCapacity')).toBe(passed - 8);
+    expect(count(s, 'belowBar')).toBe(50 - passed);
   });
 
   it('records how many proposals each line carried', () => {

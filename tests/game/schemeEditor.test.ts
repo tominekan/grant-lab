@@ -7,7 +7,6 @@ import {
   connectTargets,
   disconnect,
   maxColumn,
-  moveReviewer,
   removeReviewer,
   setBar,
   setGrantSlots,
@@ -60,8 +59,8 @@ function twoBlocks(): Scheme {
   let s = ok(addReviewer(EMPTY, 'generalScientists', 1));
   s = ok(addReviewer(s, 'relevantExperts', 2));
   s = ok(connect(s, { from: POOL_ID, port: 'out', to: 'r1' }));
-  s = ok(connect(s, { from: 'r1', port: 'reviewed', to: 'r2' }));
-  s = ok(connect(s, { from: 'r2', port: 'reviewed', to: FUNDED_ID }));
+  s = ok(connect(s, { from: 'r1', port: 'passed', to: 'r2' }));
+  s = ok(connect(s, { from: 'r2', port: 'passed', to: FUNDED_ID }));
   return s;
 }
 
@@ -70,8 +69,8 @@ const TWO_COLUMNS: Scheme = {
   reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 2)],
   lines: [
     line(POOL_ID, 'out', 'r1', 'lottery', 'some'),
-    line('r1', 'reviewed', 'r2', 'best', 'some'),
-    line('r2', 'reviewed', FUNDED_ID, 'best'),
+    line('r1', 'passed', 'r2', 'best', 'some'),
+    line('r2', 'passed', FUNDED_ID, 'best'),
   ],
   grantSlots: 8,
 };
@@ -107,7 +106,7 @@ describe('addReviewer', () => {
   it('keeps every line id unique, including after disconnects', () => {
     let s = twoBlocks();
     s = ok(disconnect(s, s.lines[1].id));
-    s = ok(connect(s, { from: 'r1', port: 'reviewed', to: 'r2' }));
+    s = ok(connect(s, { from: 'r1', port: 'passed', to: 'r2' }));
     s = ok(connect(s, { from: 'r1', port: 'turnedDown', to: 'r2' }));
     const ids = s.lines.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -188,38 +187,6 @@ describe('setReviewerType', () => {
   });
 });
 
-describe('moveReviewer', () => {
-  it('moves a block when its lines still point rightward', () => {
-    let s = twoBlocks();
-    s = ok(addReviewer(s, 'generalPopulation', 3)); // r3 in col 3, no lines
-    s = ok(moveReviewer(s, 'r3', 1));
-    expect(node(s, 'r3').column).toBe(1);
-  });
-
-  it('refuses a move that would make an incoming line point left or stay in the same column', () => {
-    const s = twoBlocks();
-    fails(moveReviewer(s, 'r2', 1), /right/i);
-  });
-
-  it('refuses a move that would make an outgoing line point left', () => {
-    let s = twoBlocks();
-    s = ok(addReviewer(s, 'generalPopulation', 3));
-    fails(moveReviewer(s, 'r1', 2), /right/i);
-  });
-
-  it('closes any column the move leaves empty', () => {
-    let s = twoBlocks();
-    s = ok(addReviewer(s, 'generalPopulation', 3));
-    s = ok(moveReviewer(s, 'r3', 2));
-    expect(maxColumn(s)).toBe(2);
-  });
-
-  it('rejects column 0 and unknown ids', () => {
-    fails(moveReviewer(twoBlocks(), 'r1', 0));
-    fails(moveReviewer(twoBlocks(), 'nope', 1));
-  });
-});
-
 describe('setBar', () => {
   it('clamps to 0–1 and rounds to two decimals, on that block only', () => {
     const bar = (v: number) => node(ok(setBar(twoBlocks(), 'r1', v)), 'r1').bar;
@@ -254,16 +221,16 @@ describe('connect', () => {
 
   const s = twoBlocks();
   const bad: [string, Parameters<typeof connect>[1]][] = [
-    ['from Funded', { from: FUNDED_ID, port: 'reviewed', to: 'r1' }],
+    ['from Funded', { from: FUNDED_ID, port: 'passed', to: 'r1' }],
     ['back to the pool', { from: 'r2', port: 'turnedDown', to: POOL_ID }],
     ['Best from the unscored pool', { from: POOL_ID, port: 'out', to: 'r2', kind: 'best' }],
-    ['a block to itself', { from: 'r1', port: 'reviewed', to: 'r1' }],
-    ['leftward', { from: 'r2', port: 'reviewed', to: 'r1' }],
-    ['an unknown source', { from: 'ghost', port: 'reviewed', to: 'r1' }],
-    ['an unknown target', { from: 'r1', port: 'reviewed', to: 'ghost' }],
-    ['a reviewer port on the pool', { from: POOL_ID, port: 'reviewed', to: 'r1' }],
+    ['a block to itself', { from: 'r1', port: 'passed', to: 'r1' }],
+    ['leftward', { from: 'r2', port: 'passed', to: 'r1' }],
+    ['an unknown source', { from: 'ghost', port: 'passed', to: 'r1' }],
+    ['an unknown target', { from: 'r1', port: 'passed', to: 'ghost' }],
+    ['a reviewer port on the pool', { from: POOL_ID, port: 'passed', to: 'r1' }],
     ['the pool port on a reviewer', { from: 'r1', port: 'out', to: 'r2' }],
-    ['a duplicate of an existing line', { from: 'r1', port: 'reviewed', to: 'r2' }],
+    ['a duplicate of an existing line', { from: 'r1', port: 'passed', to: 'r2' }],
   ];
   for (const [what, req] of bad) {
     it(`rejects a line ${what}`, () => {
@@ -274,12 +241,12 @@ describe('connect', () => {
   it('rejects a line between two blocks in the same column', () => {
     let t = ok(addReviewer(EMPTY, 'generalPopulation', 1));
     t = ok(addReviewer(t, 'generalScientists', 1));
-    fails(connect(t, { from: 'r1', port: 'reviewed', to: 'r2' }), /right/i);
+    fails(connect(t, { from: 'r1', port: 'passed', to: 'r2' }), /right/i);
   });
 
   it('does not mutate the input', () => {
     const base = deepFreeze(twoBlocks());
-    expect(() => connect(base, { from: 'r1', port: 'reviewed', to: FUNDED_ID })).not.toThrow();
+    expect(() => connect(base, { from: 'r1', port: 'passed', to: FUNDED_ID })).not.toThrow();
   });
 });
 
@@ -300,7 +267,7 @@ describe('setLineKind', () => {
 
   it('switches between Best, Lottery and Everyone, keeping the size', () => {
     let s = twoBlocks();
-    const id = firstLine(s, 'r1', 'reviewed').id;
+    const id = firstLine(s, 'r1', 'passed').id;
     s = ok(setLineKind(s, id, 'best'));
     s = ok(setLineSize(s, id, 'many'));
     for (const kind of ['lottery', 'everyone', 'best'] as const) {
@@ -378,27 +345,27 @@ describe('connectTargets', () => {
   });
 
   it('leaves out targets this port is already connected to', () => {
-    expect(connectTargets(twoBlocks(), 'r1', 'reviewed')).not.toContain('r2');
+    expect(connectTargets(twoBlocks(), 'r1', 'passed')).not.toContain('r2');
   });
 
   it('is empty from Funded or an unknown block', () => {
-    expect(connectTargets(twoBlocks(), FUNDED_ID, 'reviewed')).toEqual([]);
-    expect(connectTargets(twoBlocks(), 'ghost', 'reviewed')).toEqual([]);
+    expect(connectTargets(twoBlocks(), FUNDED_ID, 'passed')).toEqual([]);
+    expect(connectTargets(twoBlocks(), 'ghost', 'passed')).toEqual([]);
   });
 
   it('every listed target actually connects', () => {
     let s = twoBlocks();
     s = ok(addReviewer(s, 'generalPopulation', 3));
-    for (const port of ['reviewed', 'turnedDown'] as const)
+    for (const port of ['passed', 'turnedDown'] as const)
       for (const to of connectTargets(s, 'r1', port)) expect(connect(s, { from: 'r1', port, to }).ok).toBe(true);
   });
 });
 
 describe('blockWarnings', () => {
-  it('warns only about blocks whose Reviewed output has no line', () => {
+  it('warns only about blocks whose Passed output has no line', () => {
     expect(blockWarnings(twoBlocks())).toEqual({ r1: [], r2: [] });
     const s = ok(connect(ok(addReviewer(twoBlocks(), 'generalPopulation', 1)), { from: 'r3', port: 'turnedDown', to: 'r2' }));
-    expect(blockWarnings(s)).toEqual({ r1: [], r2: [], r3: [expect.stringMatching(/Reviewed has no line/)] });
+    expect(blockWarnings(s)).toEqual({ r1: [], r2: [], r3: [expect.stringMatching(/Passed has no line/)] });
   });
 });
 
@@ -406,7 +373,7 @@ describe('applyEdit', () => {
   it('routes each action to the matching edit', () => {
     let s = ok(applyEdit(EMPTY, { type: 'addReviewer', reviewerType: 'generalScientists', column: 1 }));
     s = ok(applyEdit(s, { type: 'connect', from: POOL_ID, port: 'out', to: 'r1' }));
-    s = ok(applyEdit(s, { type: 'connect', from: 'r1', port: 'reviewed', to: FUNDED_ID, kind: 'best' }));
+    s = ok(applyEdit(s, { type: 'connect', from: 'r1', port: 'passed', to: FUNDED_ID, kind: 'best' }));
     s = ok(applyEdit(s, { type: 'setGrantSlots', n: 8 }));
     s = ok(applyEdit(s, { type: 'setBar', id: 'r1', value: 0.7 }));
     expect(validateScheme(s).ok).toBe(true);
@@ -424,8 +391,8 @@ describe('end to end', () => {
     s = ok(addReviewer(s, 'generalPopulation', 1));
     s = ok(addReviewer(s, 'underrepRelevantExperts', 2));
     s = ok(connect(s, { from: POOL_ID, port: 'out', to: 'r1', kind: 'lottery', size: 'many' }));
-    s = ok(connect(s, { from: 'r1', port: 'reviewed', to: 'r2', kind: 'best' }));
-    s = ok(connect(s, { from: 'r2', port: 'reviewed', to: FUNDED_ID }));
+    s = ok(connect(s, { from: 'r1', port: 'passed', to: 'r2', kind: 'best' }));
+    s = ok(connect(s, { from: 'r2', port: 'passed', to: FUNDED_ID }));
     s = ok(connect(s, { from: 'r1', port: 'turnedDown', to: 'r2', kind: 'lottery', size: 'few' }));
     expect(validateScheme(s)).toEqual({ ok: true, errors: [] });
     const rng = makeRng(1);

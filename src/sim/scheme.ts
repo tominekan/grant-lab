@@ -31,8 +31,8 @@ export const DEFAULT_SCHEME: Scheme = {
   reviewers: [reviewer('r1', 'generalPopulation', 1), reviewer('r2', 'relevantExperts', 2)],
   lines: [
     line(POOL_ID, 'out', 'r1', 'everyone'),
-    line('r1', 'reviewed', 'r2', 'best', 'few'),
-    line('r2', 'reviewed', FUNDED_ID, 'best'),
+    line('r1', 'passed', 'r2', 'best', 'few'),
+    line('r2', 'passed', FUNDED_ID, 'best'),
   ],
   grantSlots: schemeConfig.defaults.grantSlots,
 };
