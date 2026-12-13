@@ -31,15 +31,15 @@ export function DiscardDialog({ onKeep, onDiscard }: Props) {
         aria-modal="true"
         aria-labelledby="se-discard-title"
         aria-describedby="se-discard-body"
-        className="se-forecast se-discard"
+        className="se-dialog se-discard"
       >
-        <div className="se-forecast__bar">
+        <div className="se-dialog__bar">
           <h2 id="se-discard-title">Discard changes?</h2>
         </div>
         <p id="se-discard-body" className="se-discard__body">
           You changed the scheme but didn&rsquo;t save it. Going back to the hub will throw those changes away.
         </p>
-        <div className="se-forecast__actions">
+        <div className="se-dialog__actions">
           <button type="button" ref={keepRef} className="se-btn" onClick={onKeep}>
             Keep editing
           </button>

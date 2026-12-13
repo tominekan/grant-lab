@@ -2,7 +2,7 @@
 /**
  * Backspace or Delete removes the selected block or line (test-first). Contract:
  *  - handled on window, so it works wherever focus is (the open panel, the page body).
- *  - never while a dialog (Forecast) is open.
+ *  - never while the discard dialog is open.
  *  - removal goes through applyEdit (removeReviewer / disconnect), so a block's lines go with it.
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -103,11 +103,12 @@ describe('deleting with the keyboard', () => {
     expect(group('Relevant Experts')).toBeNull();
   });
 
-  it('ignores the keys while the forecast dialog is open', async () => {
+  it('ignores the keys while the discard dialog is open', async () => {
     const user = setup();
+    await user.click(within(group('Funded')!).getByRole('button', { name: 'Increase grant slots' }));
     await user.click(lineBtn(/^Line: Relevant Experts · Passed → Funded/)!);
-    await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    expect(screen.getByRole('dialog', { name: 'Forecast' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to hub' }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     await user.keyboard('{Backspace}');
     expect(lineBtn(/^Line: Relevant Experts · Passed → Funded/)).toBeInTheDocument();
   });

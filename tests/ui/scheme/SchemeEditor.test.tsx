@@ -29,10 +29,7 @@
  *    on Best and Lottery lines that don't end at Funded), button "Delete line".
  * Save
  *  - button "Save scheme". Invalid draft -> role="alert" listing validateScheme errors, no dialog, no onSave.
- *    Valid -> role="dialog" named "Forecast": heading, ONE table (row header + two cells per row; rows Speed, Cost,
- *    Quality, Diversity), the text "Budget left after this year", buttons "Keep editing" and
- *    "Confirm and return to hub" (disabled with a reason mentioning "afford" when over budget). Nothing after the table
- *    but the buttons. Escape closes it; focus moves inside when it opens.
+ *    Valid -> onSave at once, with no dialog, even over budget (the hub then blocks Next).
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -113,7 +110,6 @@ describe('adding and removing blocks', () => {
     expect(within(group('Relevant Experts 2')).getByText(/has no line/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/has no incoming line/);
-    expect(screen.queryByRole('dialog', { name: 'Forecast' })).toBeNull();
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -238,71 +234,31 @@ describe('saving', () => {
     const { user, onSave } = setup(noLinesScheme());
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/no path|no incoming line/);
-    expect(screen.queryByRole('dialog', { name: 'Forecast' })).toBeNull();
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('opens a well-formed forecast dialog; Keep editing and Escape close it without saving', async () => {
-    const { user, onSave } = setup();
-    await user.click(within(group('Funded')).getByRole('button', { name: 'Increase grant slots' }));
-    await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Forecast' });
-    expect(dialog.contains(document.activeElement)).toBe(true);
-    for (const row of ['Speed', 'Cost', 'Quality', 'Diversity']) {
-      const r = within(dialog).getByRole('row', { name: new RegExp(row) });
-      expect(within(r).getAllByRole('cell')).toHaveLength(2);
-    }
-    expect(within(dialog).getByText(/Budget left after this year/)).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keep editing', 'Confirm and return to hub']);
-    // Nothing but buttons after the table.
-    const table = within(dialog).getByRole('table');
-    const after = [...dialog.querySelectorAll('p, li, span, div')].filter(
-      (el) => table.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !el.contains(table) && !el.querySelector('button') && !el.closest('button') && el.textContent?.trim(),
-    );
-    expect(after).toHaveLength(0);
-
-    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
-    expect(screen.queryByRole('dialog', { name: 'Forecast' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    await screen.findByRole('dialog', { name: 'Forecast' });
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Forecast' })).toBeNull();
-    expect(onSave).not.toHaveBeenCalled();
-  }, 20_000);
-
-  it('Confirm calls onSave with the edited, valid scheme', async () => {
+  it('saves the edited scheme at once, with no dialog in between', async () => {
     const { user, onSave } = setup();
     await user.click(lineBtn(/^Line: General Scientists · Passed → Relevant Experts/));
     await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('radio', { name: 'Many' }));
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Forecast' });
-    await user.click(within(dialog).getByRole('button', { name: 'Confirm and return to hub' }));
     expect(onSave).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[aria-modal]')).toBeNull();
     const saved = onSave.mock.calls[0][0] as Scheme;
     expect(validateScheme(saved).ok).toBe(true);
     expect(saved.lines.find((l) => l.from === 'r1' && l.to === 'r2')?.size).toBe('many');
-  }, 20_000);
+  });
 
-  it('saving without changes works and shows now == after', async () => {
-    const { user, onSave } = setup();
+  it('saving without changes works', async () => {
+    const scheme = defaultScheme();
+    const { user, onSave } = setup(scheme);
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Forecast' });
-    for (const row of ['Speed', 'Cost', 'Quality', 'Diversity']) {
-      const [now, after] = within(within(dialog).getByRole('row', { name: new RegExp(row) })).getAllByRole('cell');
-      expect(now.textContent).toBe(after.textContent);
-    }
-    await user.click(within(dialog).getByRole('button', { name: 'Confirm and return to hub' }));
-    expect(onSave).toHaveBeenCalledTimes(1);
-  }, 20_000);
+    expect(onSave).toHaveBeenCalledWith(scheme);
+  });
 
-  it('disables Confirm and says why when the scheme is over budget', async () => {
+  it('saves a scheme that is over budget: the hub says so and blocks Next', async () => {
     const { user, onSave } = setup(defaultScheme(), 500);
     await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Forecast' });
-    const confirm = within(dialog).getByRole('button', { name: 'Confirm and return to hub' });
-    expect(confirm).toBeDisabled();
-    expect(dialog).toHaveTextContent(/afford/i);
-    await user.click(confirm);
-    expect(onSave).not.toHaveBeenCalled();
-  }, 20_000);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
 });

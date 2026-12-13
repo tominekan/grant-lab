@@ -248,31 +248,6 @@ describe('leaving with unsaved changes', () => {
   });
 });
 
-describe('forecast', () => {
-  it('Save, Keep editing, edit, Save again shows the updated forecast without NaN', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    let dlg = await screen.findByRole('dialog', { name: 'Forecast' });
-    const cell = (d: HTMLElement, row: string) => within(within(d).getByRole('row', { name: new RegExp(row) })).getAllByRole('cell')[1]!.textContent;
-    const before = { cost: cell(dlg, 'Cost'), q: cell(dlg, 'Quality') };
-    await user.click(within(dlg).getByRole('button', { name: 'Keep editing' }));
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Save scheme' }));
-
-    await user.click(lineBtn(/^Line: Application pool → General Scientists/));
-    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('radio', { name: 'Many' }));
-    await user.click(screen.getByRole('button', { name: 'Save scheme' }));
-    dlg = await screen.findByRole('dialog', { name: 'Forecast' });
-    expect(cell(dlg, 'Cost') !== before.cost || cell(dlg, 'Quality') !== before.q).toBe(true);
-    const text = dlg.textContent ?? '';
-    expect(text).not.toMatch(/NaN|undefined|Infinity/);
-    expect(cell(dlg, 'Cost')).toMatch(/^−?\$\d+(\.\d)?k$/);
-    expect(cell(dlg, 'Quality')).toMatch(/^\d+\.\d \/ 10$/);
-    expect(cell(dlg, 'Diversity')).toMatch(/^\d+\.\d \/ 10$/);
-    expect(dlg).toHaveAttribute('aria-modal', 'true');
-    expect(dlg).toHaveAccessibleName('Forecast');
-  }, 30_000);
-});
-
 describe('document structure and scale', () => {
   it('has exactly one h1 and no sidebar', () => {
     setup();

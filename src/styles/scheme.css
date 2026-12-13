@@ -811,7 +811,7 @@
   outline-offset: 4px;
 }
 
-/* Forecast dialog */
+/* Discard changes dialog */
 .se-overlay {
   position: fixed;
   inset: 0;
@@ -822,7 +822,7 @@
   padding: 16px;
   background: rgba(17, 24, 39, 0.5);
 }
-.se-forecast {
+.se-dialog {
   width: 600px;
   max-width: 100%;
   max-height: 100%;
@@ -831,7 +831,7 @@
   border: 2px solid var(--ink);
   box-shadow: 8px 8px 0 var(--ink);
 }
-.se-forecast__bar {
+.se-dialog__bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -841,7 +841,7 @@
   color: #cbd5e1;
   font-size: 11px;
 }
-.se-forecast__bar h2 {
+.se-dialog__bar h2 {
   color: var(--white);
   font-family: var(--font-sans);
   font-size: 11px;
@@ -849,69 +849,7 @@
   text-transform: uppercase;
   font-weight: 600;
 }
-.se-forecast__warn {
-  margin: 8px 24px 0;
-  padding: 8px 12px;
-  border: 1px solid var(--orange);
-  background: #fff7ed;
-  color: #9a3412;
-}
-.se-forecast__table {
-  width: calc(100% - 48px);
-  margin: 10px 24px 0;
-  border-collapse: collapse;
-}
-.se-forecast__table thead th {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-weight: 400;
-  color: var(--muted);
-  text-align: right;
-  padding: 6px 0;
-  border-bottom: 1.5px solid var(--ink);
-}
-.se-forecast__table tbody th,
-.se-forecast__table tfoot th {
-  text-align: left;
-  font-weight: 400;
-  font-size: 15px;
-  color: var(--ink);
-  padding: 10px 0;
-}
-.se-forecast__table td {
-  text-align: right;
-  color: var(--muted);
-  padding: 10px 0 10px 12px;
-  width: 110px;
-}
-.se-forecast__table td.se-forecast__after {
-  font-family: var(--font-serif);
-  font-size: 22px;
-  font-weight: 500;
-  color: var(--ink);
-}
-.se-forecast__table tbody tr {
-  border-bottom: 1px solid var(--rule);
-}
-.se-forecast__table tr.is-accent th,
-.se-forecast__table tr.is-accent td {
-  background: var(--navy-tint);
-}
-.se-forecast__table tr.is-accent th,
-.se-forecast__table tr.is-accent td.se-forecast__after {
-  color: var(--navy);
-}
-.se-forecast__table tfoot tr {
-  border-top: 1.5px solid var(--ink);
-}
-.se-forecast__table tfoot td {
-  font-size: 15px;
-}
-.se-forecast__table tfoot td.se-forecast__after {
-  font-size: 18px;
-}
-.se-forecast__actions {
+.se-dialog__actions {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -1004,14 +942,7 @@
     height: 52px;
     font-size: 20px;
   }
-  .se-forecast__table {
-    width: calc(100% - 32px);
-    margin: 8px 16px 0;
-  }
-  .se-forecast__table td {
-    width: 80px;
-  }
-  .se-forecast__actions {
+  .se-dialog__actions {
     padding: 16px;
   }
 }

@@ -1,16 +1,13 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BackButton } from '../../components/BackButton';
 import { formatMoney } from '../../components/format';
+import { estimateCost } from '../../game/loop';
 import { applyEdit, blockWarnings, connectTargets, maxColumn, type EditAction } from '../../game/schemeEditor';
-import { forecast, type ForecastResult } from '../../sim/forecast';
-import { makeRng } from '../../sim/rng';
-import { schemeConfig } from '../../sim/config';
 import { POOL_ID, type Port, type Scheme } from '../../sim/types';
 import { validateScheme } from '../../sim/validate';
-import { playYear, type WorldState } from '../../sim/world';
+import type { WorldState } from '../../sim/world';
 import { Board, type Drag, type Selection } from './Board';
 import { DiscardDialog } from './DiscardDialog';
-import { ForecastDialog } from './ForecastDialog';
 import { Palette } from './Palette';
 import { BlockSettings, ConnectPanel, LineSettings } from './Panels';
 import '../../styles/scheme.css';
@@ -21,18 +18,6 @@ interface Props {
   budget: number;
   onSave: (scheme: Scheme) => void;
   onBack: () => void;
-}
-
-type Ok = Extract<ForecastResult, { ok: true }>;
-
-/** One cheap simulated year (fixed seed) so the header bar can follow edits. */
-function estimateCost(world: WorldState, scheme: Scheme, budget: number): number | null {
-  if (!validateScheme(scheme).ok) return null;
-  try {
-    return playYear(world, scheme, makeRng(schemeConfig.forecast.baseSeed), budget).result.cost;
-  } catch {
-    return null;
-  }
 }
 
 /** True while the user is typing text, where Backspace must keep its usual meaning. */
@@ -46,13 +31,12 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
   const [draft, setDraft] = useState<Scheme>(scheme);
   const [selection, setSelection] = useState<Selection>({});
   const [messages, setMessages] = useState<string[]>([]);
-  const [result, setResult] = useState<Ok | null>(null);
   const [askDiscard, setAskDiscard] = useState(false);
   const [dragging, setDragging] = useState<Drag | null>(null);
-  const saveRef = useRef<HTMLButtonElement>(null);
 
   const deferred = useDeferredValue(draft);
-  const cost = useMemo(() => estimateCost(world, deferred, budget), [world, deferred, budget]);
+  // The same estimate as the hub's. A scheme that can't run yet has none.
+  const cost = useMemo(() => (validateScheme(deferred).ok ? estimateCost(world, deferred) : null), [world, deferred]);
   const warnings = useMemo(() => blockWarnings(draft), [draft]);
 
   // Selections that point at something that no longer exists are dropped at render time.
@@ -93,7 +77,7 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
   };
 
   // Backspace / Delete removes the selected block or line, wherever focus is.
-  const toDelete: EditAction | null = result || askDiscard
+  const toDelete: EditAction | null = askDiscard
     ? null
     : sel.line
       ? { type: 'disconnect', lineId: sel.line }
@@ -112,17 +96,9 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
   });
 
   const save = () => {
-    const f = forecast(world, scheme, draft, budget);
-    if (!f.ok) {
-      setMessages(f.errors);
-      return;
-    }
-    setMessages([]);
-    setResult(f);
-  };
-  const closeForecast = () => {
-    setResult(null);
-    queueMicrotask(() => saveRef.current?.focus());
+    const v = validateScheme(draft);
+    if (v.ok) onSave(draft);
+    else setMessages(v.errors);
   };
 
   const back = () => (dirty ? setAskDiscard(true) : onBack());
@@ -242,7 +218,7 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
           )}
 
           <footer className="se-footer">
-            <button type="button" ref={saveRef} className="se-save" onClick={save}>
+            <button type="button" className="se-save" onClick={save}>
               <span>Save scheme</span>
               <svg aria-hidden="true" width="16" height="14" viewBox="0 0 16 14">
                 <path d="M1 7.5l4.5 4.5L15 2" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -253,18 +229,6 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
       </div>
 
       {askDiscard && <DiscardDialog onKeep={closeDiscard} onDiscard={onBack} />}
-
-      {result && (
-        <ForecastDialog
-          result={result}
-          budget={budget}
-          onKeep={closeForecast}
-          onConfirm={() => {
-            setResult(null);
-            onSave(draft);
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -44,13 +44,12 @@ export function playYear(
   world: WorldState,
   scheme: Scheme,
   rng: Rng,
-  budget?: number,
 ): { world: WorldState; result: YearResult } {
   const pool = generateProposals(rng, {
     nonEliteMultiplier: active(world.nonEliteMultiplier, world.year) ?? 1,
     startId: world.nextId,
   });
-  const result = runYear(scheme, pool, rng, { budget });
+  const result = runYear(scheme, pool, rng);
   const record: YearRecord = {
     year: world.year,
     poolSize: result.poolSize,

@@ -26,7 +26,7 @@ export interface HubView {
   /** The idea that choice unlocked. */
   newIdea: IdeaCardView | null;
   budget: number;
-  /** Forecast cost of the current scheme for one year, for the split budget bar. */
+  /** Estimated cost of the current scheme for one year, for the split budget bar. */
   schemeYearlyCost: number;
   ideasFound: number;
   ideasTotal: number;

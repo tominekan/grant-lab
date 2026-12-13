@@ -22,10 +22,10 @@ Implications for the build:
 - **Layout: Retro Bowl-style hub.** A home screen shows the stats and menu buttons, with a large **Next** button in the bottom-right corner. Reviews and scenarios take over the whole page. Edit Scheme and How to Play open as separate pages with a Back to hub button.
 - **Visual style: "research journal" made to feel like a game.** Serif headlines, thin double lines, offset block shadows. Not cartoony, not dark mode.
 - **No author names or citations in the game.** It teaches ideas in plain language. The mapping from ideas to readings (below) is for the developer and the professor only.
-- **Stats shown to the player:** public trust (0–100) and budget left. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only in the Edit Scheme forecast and on the reviews page.
-- **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars. **Budget left** is the money in hand minus the current scheme's yearly cost, shown as "$7k / $17k", so it matches the forecast's "Budget left after this year".
+- **Stats shown to the player:** public trust (0–100) and budget left. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only on the reviews page and in the final results.
+- **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars. **Budget left** is the money in hand minus the current scheme's yearly cost, shown as "$7k / $17k".
 - **Each scenario has exactly two choices.** For example: redesign the process, or say nothing.
-- **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it opens a forecast dialog that shows each stat now vs. after the change, plus budget left. The dialog has two buttons: Keep editing, and Confirm and return to hub. There is no extra text below the forecast table.
+- **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it saves and goes straight to the hub. The forecast dialog that showed each stat now vs. after was removed on purpose: players find out what a scheme does by running it. Only the yearly cost is shown while editing.
 - **A scheme the fund can't afford can't run.** If it costs more than the money left, the hub disables Next and says to make it cheaper in Edit Scheme (this is how budget cuts bite).
 - **Lose condition:** public trust reaches 0 and the foundation closes. **Win:** finish 10 years. The final grade uses one fixed weighting (`schemeConfig.grade.weights`: quality, diversity and public trust ×2; speed and cost ×1). There is no mission choice (the mission-select screen was removed on purpose).
 - **Responding to criticism must not always cost trust.** A real redesign can dip public trust briefly but raises it over time. Saying nothing or making a token fix looks fine at first, then backfires later. Dodging again makes each later dodge's delayed losses bigger (`schemeConfig.story.dodgeEscalation`), so always dodging usually closes the foundation near the end, while always responding survives. This asymmetry is the core lesson of the game.
@@ -55,7 +55,7 @@ Every tunable number lives in ONE module, `src/sim/config.ts` (`schemeConfig`), 
 Don't add up fixed stat scores. Each year, run a small simulation: generate proposals, send them through the player's graph of blocks and lines, and measure what actually got funded. A block's 1–10 stats are inputs to that simulation. A line is a rule about which proposals move on; it never carries its own quality score.
 
 ### Editor vs. simulation, and the data format
-The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme()` (on Save) and `forecast()` / `runYear()` only read it. Neither side knows about the other. A `Scheme` is plain JSON (`src/sim/types.ts`):
+The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme()` (on Save) and `runYear()` only read it. Neither side knows about the other. A `Scheme` is plain JSON (`src/sim/types.ts`):
 - `reviewers: ReviewerNode[]`. Each node has `id`, `type` (one of the five block types), `column` (used only for layout) and `bar` (the quality bar, 0–1). Its stats come from `type` via config, not from the node.
 - `lines: Line[]`. Each line has `id`, `from` and `to` (a reviewer id, or the fixed ids `'pool'` and `'funded'`), `port` (`'out'` for the pool, otherwise `'reviewed' | 'turnedDown'`), `kind` (`'best' | 'lottery' | 'everyone'`) and `size` (`'few' | 'some' | 'many'`, ignored unless `lineHasSize(line)`). Array order is the order lines were drawn.
 - `grantSlots: number`.
@@ -138,19 +138,12 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
   - Enforce these when the player saves, with clear error messages.
 - **Funded**: the lines into it split `grantSlots` evenly (settled), each funding its own picks in its own order; they never compete on score, so a lottery winner keeps its grant. An odd grant goes to the line that picks first (Best, Lottery, Everyone). If a line runs out, the others fill its slots. Line settings say so in a yellow note when Funded has several lines.
 
-### Yearly outputs (what the forecast and the reviews screens show; formulas in `simulate.ts`)
-- **Cost ($):** the sum over blocks of cost per proposal × proposals reviewed. Saving is blocked if it exceeds budget left.
+### Yearly outputs (what the reviews screen shows; formulas in `simulate.ts`)
+- **Cost ($):** the sum over blocks of cost per proposal × proposals reviewed. A scheme that costs more than the money left can be saved, but not run.
 - **Time (weeks):** the longest path from Application pool to Funded (parallel branches take the max).
 - **Quality (1–10):** how close the funded set comes to the best possible: 1 = no better than the pool average, 10 = the true best N.
 - **Diversity (1–10):** how representative the funded set is of the applicant pool, by non-elite share and novelty. 10 = as varied as the people who applied. Random selection lands near 10; biased Best pipelines land lower.
 - **Money** is stored in whole dollars and shown as "$32k". **Budget:** $15k start and $15k a year. That affords the starting scheme plus one or two promises from the news, but not all of them at once (~$17k).
-
-### Forecast dialog
-When the player presses Save scheme:
-1. Validate the graph.
-2. Run the simulation 20 times with fixed seeds for both the current scheme and the edited scheme.
-3. Show the averages as "Now → After" for Speed, Cost, Quality and Diversity, plus "Budget left after this year".
-4. Keep the existing dialog design (Keep editing / Confirm and return to hub; no text below the table).
 
 ### Public trust
 Scenarios are the main driver. Delayed effects land when the next year starts; the reviews screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`lastYear.trustBefore`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
@@ -264,7 +257,7 @@ A choice that changes the scheme is a promise to keep it that way for the next 2
 
 The design canvas (Claude Design) is at https://claude.ai/artifact/MShRf3c3gLtEyFuQgczYfj. The **"Hub layout"** page is the current direction:
 - `Hub.dc.html`: home
-- `HScheme.dc.html`: Edit Scheme, with the forecast dialog
+- `HScheme.dc.html`: Edit Scheme, with a forecast dialog the game no longer has
 - `HSchemeForecast.dc.html`: the same screen with the dialog open
 - `HHow.dc.html`: How to Play
 - `HEvent.dc.html`: scenario
@@ -277,7 +270,7 @@ The canvas's other pages (Explorations, Swiss Grid flow, Research Journal flow) 
 - **Vite + React + TypeScript**, a static site deployed to **Netlify** (`netlify.toml`: build `npm run build`, publish `dist`).
 - **No router.** Screens are a state machine (`screen` in state): title → hub → review → scenario → hub → … → results. Edit Scheme and How to Play are hub sub-screens.
 - **The game logic is pure TS with no React**, in `src/sim/` (simulation) and `src/game/` (reducer, state). React only renders state and dispatches actions through `useReducer`.
-- **Seeded random numbers** (`src/sim/rng.ts`) so runs replay exactly. The Edit Scheme forecast simulates "now" and "after" with the same seed.
+- **Seeded random numbers** (`src/sim/rng.ts`) so runs replay exactly. The yearly cost on the hub and in Edit Scheme is the same seeded estimate (`estimateCost`).
 - **Content as typed data:** `src/content/scenarios.ts` and `src/content/ideas.ts`.
 - **Styling:** plain CSS with the design tokens as custom properties in `src/styles/tokens.css`. No Tailwind.
 - **Charts and the pipeline:** hand-drawn SVG, no chart library.

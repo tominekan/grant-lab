@@ -108,18 +108,13 @@ export const schemeConfig = {
     maxDrift: 3,
   },
 
-  forecast: {
-    runs: 20,
-    baseSeed: 1000,
-  },
-
   /** Run length and the opening mood. */
   game: {
     totalYears: 10,
     startingTrust: 70,
   },
 
-  /** Hub cost estimate: a few seeded runs, kept small so the reducer stays fast. */
+  /** Yearly cost estimate on the hub and in the editor: a few seeded runs, kept small so it stays fast. */
   estimate: {
     runs: 3,
     baseSeed: 500,

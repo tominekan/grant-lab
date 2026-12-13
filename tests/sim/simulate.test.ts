@@ -228,7 +228,7 @@ describe('several lines into Funded', () => {
     expect(r.funded.filter((p) => p.panelScore === undefined)).toHaveLength(4);
     expect(r.flow[straight.id]!.total).toBe(4);
     expect(r.flow[expertsBest.id]!.total).toBe(4);
-    expect(r.overCapacity).toBe(0);
+    expect([...r.fates.values()]).not.toContain('overCapacity');
   });
 
   it('give the odd grant to the line that picks first, whichever was drawn first', () => {

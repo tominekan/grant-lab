@@ -54,7 +54,7 @@ export interface LastOutcome {
   idea: IdeaId | null;
 }
 
-/** Average cost of one year of the scheme from a few seeded runs (hub estimate). */
+/** Average cost of one year of the scheme from a few seeded runs (for the hub and the editor). */
 export function estimateCost(world: WorldState, scheme: Scheme): number {
   const { runs, baseSeed } = schemeConfig.estimate;
   let total = 0;
@@ -149,7 +149,7 @@ export const canAffordYear = (s: GameState): boolean => s.schemeCost <= s.budget
 export function startYear(state: GameState): GameState {
   if (state.screen !== 'hub' || state.ended || !canAffordYear(state)) return state;
   const s = applyPendingEffects(settlePromises(state));
-  const { world, result } = playYear(s.world, s.scheme, yearRng(s), s.budget);
+  const { world, result } = playYear(s.world, s.scheme, yearRng(s));
   const record = world.history[world.history.length - 1]!;
   const prev = s.world.history[s.world.history.length - 1] ?? null;
   const budget = Math.max(0, s.budget - result.cost + yearlyIncome);

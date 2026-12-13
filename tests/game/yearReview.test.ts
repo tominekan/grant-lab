@@ -39,7 +39,6 @@ describe('what became of each proposal', () => {
     const r = yearOf(s);
     const passed = r.pool.filter((p) => p.panelScore !== undefined && p.panelScore >= 0.6).length;
     expect(passed).toBeGreaterThan(8);
-    expect(r.overCapacity).toBe(passed - 8);
     expect(count(s, 'overCapacity')).toBe(passed - 8);
     expect(count(s, 'belowBar')).toBe(50 - passed);
   });

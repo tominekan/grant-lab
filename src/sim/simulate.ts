@@ -25,21 +25,13 @@ export function stageWeeks(type: ReviewerType, reviewed: number): number {
   return blockParams(type).baseWeeks * (f + ((1 - f) * reviewed) / schemeConfig.proposals.basePerYear);
 }
 
-export interface YearOptions {
-  /** Budget left, used for the 1–10 cost display. */
-  budget?: number;
-}
-
 export interface YearResult {
   funded: Proposal[];
-  overCapacity: number;
   reviewedBy: Record<string, number>;
   cost: number;
   weeks: number;
   quality: number;
   diversity: number;
-  costDisplay: number;
-  speedDisplay: number;
   /** Everyone who applied this year, with the scores they got. */
   pool: Proposal[];
   /** By proposal id. */
@@ -149,7 +141,7 @@ export function trustDrift(quality: number, diversity: number): number {
  * Run one year of review. Assumes the scheme passed validateScheme.
  * The input pool is not mutated.
  */
-export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: YearOptions = {}): YearResult {
+export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng): YearResult {
   const pool = inputPool.map((p) => ({ ...p, scores: p.scores.slice() }));
   const nodes = new Map(scheme.reviewers.map((r) => [r.id, r]));
   const incoming = new Map<string, Map<number, Proposal>>();
@@ -260,14 +252,11 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng, opts: Y
 
   return {
     funded,
-    overCapacity: arrivals.filter((p) => !fundedIds.has(p.id)).length,
     reviewedBy,
     cost,
     weeks,
     quality,
     diversity,
-    costDisplay: costDisplay(cost, opts.budget ?? schemeConfig.budget.startingBudget),
-    speedDisplay: speedDisplay(weeks),
     pool,
     fates: new Map(pool.map((p) => [p.id, fateOf(p)])),
     flow,
