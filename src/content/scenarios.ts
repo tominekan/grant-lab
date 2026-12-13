@@ -7,9 +7,11 @@ import type { ChartSpec } from '../game/views';
 import type { WorldState } from '../sim/world';
 import type { SchemeChange } from '../game/schemeChanges';
 import type { IdeaId } from './ideas';
+import { GOOD_NEWS } from './goodNews';
 import { YEAR_SCENARIOS } from './yearScenarios';
 
 const E = schemeConfig.story.eliteExpose;
+const G = schemeConfig.story.goodNews;
 
 export interface ChoiceText {
   label: string;
@@ -43,10 +45,14 @@ export interface StoryScenario extends ScenarioText {
   /** The earliest year it can fire. Each scenario fires at most once. */
   year: number;
   /**
-   * Whether the simulation's history makes this story true. Scenarios with a trigger come first
+   * Whether what has happened so far makes this story true. Scenarios with a trigger come first
    * when it holds; the others are drawn in a seeded order.
    */
-  trigger?: (world: WorldState) => boolean;
+  trigger?: (world: WorldState, promisesKept: number) => boolean;
+  /** Good news the fund has earned: only in some years, and only so many a game. */
+  good?: true;
+  /** Neither choice is a dodge. `answers` is then the one that teaches the idea. */
+  bothAnswer?: true;
   /** Headline, dek, prompt and chart built from the world, so the story matches what happened. */
   live?: (world: WorldState) => LiveClipping;
   /** The choice that really responds (0 = A, 1 = B). Used by balance tests and automated players. */
@@ -110,6 +116,7 @@ export const STORY_SCENARIOS: StoryScenario[] = [
     answers: 0,
     effects: [[{ kind: 'scheme', change: 'swapInUnderrepresented' }], []],
   },
+  ...GOOD_NEWS,
   ...YEAR_SCENARIOS,
 ];
 
@@ -137,14 +144,19 @@ function draw(seed: number, id: string): number {
 
 /**
  * The story scenario for this year, if any: due, not fired yet and, for triggered stories, true to the
- * history. A triggered story comes first; otherwise each game draws the rest in its own order.
+ * history. A triggered story comes first (the exposé, then good news); otherwise each game draws the
+ * rest in its own order.
  */
 export function storyScenarioFor(
   world: WorldState,
   fired: Partial<Record<string, number>>,
   seed = 0,
+  promisesKept = 0,
 ): StoryScenario | undefined {
-  const due = STORY_SCENARIOS.filter((s) => s.year <= world.year && !fired[s.id] && (s.trigger?.(world) ?? true));
+  const goodNewsOver = world.year > G.lastYear || GOOD_NEWS.filter((s) => fired[s.id]).length >= G.maxPerGame;
+  const due = STORY_SCENARIOS.filter(
+    (s) => s.year <= world.year && !fired[s.id] && !(s.good && goodNewsOver) && (s.trigger?.(world, promisesKept) ?? true),
+  );
   return due.find((s) => s.trigger) ?? due.sort((a, b) => draw(seed, a.id) - draw(seed, b.id))[0];
 }
 

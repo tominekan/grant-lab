@@ -105,7 +105,7 @@ function applyEffect(s: GameState, effect: ChoiceEffect, gift: number, promise?:
 
 function applyStoryChoice(s: GameState, story: StoryScenario, choice: 0 | 1): GameState {
   const year = playedYear(s);
-  const dodged = choice !== story.answers;
+  const dodged = choice !== story.answers && !story.bothAnswer;
   const scale = dodged ? dodgeScale(s.dodges) : 1;
   const promise = story.effects[choice].find((e) => e.kind === 'scheme')?.change;
   const applied: GameState = {
@@ -206,7 +206,8 @@ export function chooseOption(state: GameState, choice: 0 | 1): GameState {
 export function continueYear(state: GameState): GameState {
   if (state.screen !== 'review') return state;
   const story =
-    state.publicTrust > 0 && storyScenarioFor({ ...state.world, year: playedYear(state) }, state.firedScenarios, state.seed);
+    state.publicTrust > 0 &&
+    storyScenarioFor({ ...state.world, year: playedYear(state) }, state.firedScenarios, state.seed, state.promisesKept);
   return story ? { ...state, screen: 'scenario', current: { id: story.id } } : endYear(state);
 }
 

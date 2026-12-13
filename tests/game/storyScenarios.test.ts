@@ -112,14 +112,14 @@ const { triggerEliteShare } = schemeConfig.story.eliteExpose;
 describe('Elite-schools exposé comes from the simulation', () => {
   it('needs two years of history before it can fire', () => {
     expect(recentEliteShares(worldWith([year(1, 0.9)]))).toBeNull();
-    expect(expose.trigger(worldWith([year(1, 0.9)]))).toBe(false);
+    expect(expose.trigger(worldWith([year(1, 0.9)]), 0)).toBe(false);
   });
 
   it('fires only when elite schools took a clear majority of recent grants', () => {
-    expect(expose.trigger(worldWith([year(1, 0.75), year(2, 0.625)]))).toBe(true);
-    expect(expose.trigger(worldWith([year(1, 0.375), year(2, 0.5)]))).toBe(false);
+    expect(expose.trigger(worldWith([year(1, 0.75), year(2, 0.625)]), 0)).toBe(true);
+    expect(expose.trigger(worldWith([year(1, 0.375), year(2, 0.5)]), 0)).toBe(false);
     // Exactly at the threshold counts.
-    expect(expose.trigger(worldWith([year(1, triggerEliteShare), year(2, triggerEliteShare)]))).toBe(true);
+    expect(expose.trigger(worldWith([year(1, triggerEliteShare), year(2, triggerEliteShare)]), 0)).toBe(true);
   });
 
   it('weights each year by how many grants it funded', () => {

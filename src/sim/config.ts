@@ -99,7 +99,7 @@ export const schemeConfig = {
     // lower, and some players can't afford to keep their promises whatever they cut. The starting
     // balance leaves room for one scenario cost ($2–4k).
     startingBudget: 15_000,
-    yearlyIncome: 15_000,
+    yearlyIncome: 14_000,
   },
 
   trust: {
@@ -180,6 +180,21 @@ export const schemeConfig = {
      * earlier dodge (the third dodge's losses are 1 + 2 × this times as large).
      */
     dodgeEscalation: 0.28,
+    /** Stories earned by doing well (src/content/goodNews.ts). Each takes that year's news slot. */
+    goodNews: {
+      /** Early enough that there is still time to spend the reward. */
+      firstYear: 3,
+      lastYear: 7,
+      /** At most this many a game, so the other stories still get told. */
+      maxPerGame: 2,
+      /** Quality and diversity are averages over this many years. */
+      overYears: 2,
+      winnersQuality: 7.5,
+      winnersDiversity: 8.5,
+      openDoorsDiversity: 9.3,
+      /** Promises made by responding and kept to the end. */
+      promisesKept: 2,
+    },
     /** What some choices set the scheme's own controls to (src/game/schemeChanges.ts). */
     changes: {
       raisedBar: 0.8,

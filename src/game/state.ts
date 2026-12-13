@@ -38,6 +38,8 @@ export interface GameState {
   pending: PendingEffect[];
   /** Scheme changes the player has promised to keep. */
   promises: SchemePromise[];
+  /** Promises made by responding to the news and kept to the end. */
+  promisesKept: number;
   screen: Screen;
   /** True once the player has pressed New game; the title screen then offers Continue. */
   started: boolean;
@@ -71,6 +73,7 @@ export function newGame(seed = Date.now()): GameState {
     firedScenarios: {},
     pending: [],
     promises: [],
+    promisesKept: 0,
     trustHistory: [],
     current: null,
     lastYear: null,
@@ -165,7 +168,8 @@ export function loadGame(): GameState {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (looksLikeGameState(parsed)) return parsed;
+      // Games saved before kept promises were counted start from none.
+      if (looksLikeGameState(parsed)) return { ...parsed, promisesKept: parsed.promisesKept ?? 0 };
     }
   } catch {
     /* storage unavailable or corrupt: start fresh */

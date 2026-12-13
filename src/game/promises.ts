@@ -24,6 +24,7 @@ interface Slice {
   scheme: Scheme;
   pending: PendingEffect[];
   promises: SchemePromise[];
+  promisesKept: number;
   dodges: number;
 }
 
@@ -158,5 +159,11 @@ export function makePromise<S extends Slice>(s: S, change: SchemeChange, gift: n
 /** Start of year, before the reviews run: punish what the scheme breaks, and let go of promises in their last year. */
 export function settlePromises<S extends Slice>(s: S): S {
   const settled = punishBroken(s);
-  return { ...settled, promises: settled.promises.filter((p) => p.until > s.world.year) };
+  const over = settled.promises.filter((p) => p.until <= s.world.year);
+  return {
+    ...settled,
+    promises: settled.promises.filter((p) => !over.includes(p)),
+    // Keeping to a donor's or a politician's terms earns no credit with the public.
+    promisesKept: settled.promisesKept + over.filter((p) => story.promises.breakTrust[p.change].length > 0).length,
+  };
 }

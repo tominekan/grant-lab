@@ -143,7 +143,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
 - **Time (weeks):** the longest path from Application pool to Funded (parallel branches take the max).
 - **Quality (1–10):** how close the funded set comes to the best possible: 1 = no better than the pool average, 10 = the true best N.
 - **Diversity (1–10):** how representative the funded set is of the applicant pool, by non-elite share and novelty. 10 = as varied as the people who applied. Random selection lands near 10; biased Best pipelines land lower.
-- **Money** is stored in whole dollars and shown as "$32k". **Budget:** $15k start and $15k a year. That affords the starting scheme plus one or two promises from the news, but not all of them at once (~$17k).
+- **Money** is stored in whole dollars and shown as "$32k". **Budget:** $15k start and $14k a year. That affords the starting scheme plus one or two promises from the news, but not all of them at once (~$17k).
 
 ### Public trust
 Scenarios are the main driver. Delayed effects land when the next year starts; the reviews screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`lastYear.trustBefore`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
@@ -161,22 +161,22 @@ All 13 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 | # | Card | Plain-language idea | Unlocked by | Source in the course (developer reference only) |
 |---|---|---|---|---|
 | 01 | Values are part of the science | Deciding what counts as "good enough" evidence is always a choice about which mistakes matter most | falseAlarm | Douglas & Branch: argument from inductive risk, rejecting the value-free ideal |
-| 02 | The pipeline promise | "Basic research always pays off later" is a hopeful assumption with little systematic evidence | budgetCut | Douglas & Branch: critique of the linear model |
+| 02 | The pipeline promise | "Basic research always pays off later" is a hopeful assumption with little systematic evidence | budgetCut, pickingWinners | Douglas & Branch: critique of the linear model |
 | 03 | A fair lottery | When good proposals can't be reliably ranked, a random draw among those that clear a quality bar is honest | tieBreaker | Douglas & Branch, fn 16: modified lotteries |
 | 04 | Freedom with responsibility | Researchers are responsible for the harms they can see coming, even in "pure" research | dualUse | Douglas & Branch: dual-use research, freedom from vs. with responsibility |
 | 05 | What would change your mind? | A trustworthy expert can say what evidence would change their view | changeMind | Schipani, borrowing Douglas's test |
-| 06 | Prestige isn't expertise | A panel judges better when people with different backgrounds can challenge each other | eliteExpose, donor | Longino via Santana & Lopez-Huertas: tempered equality of intellectual authority |
+| 06 | Prestige isn't expertise | A panel judges better when people with different backgrounds can challenge each other | eliteExpose, donor, openDoors | Longino via Santana & Lopez-Huertas: tempered equality of intellectual authority |
 | 07 | Trust is earned by responding | Owning a mistake and explaining the fix builds trust that is deserved | auditError | Schipani: responsiveness model of trust |
 | 08 | Honest broker | Lay out the options instead of claiming the science dictates one policy | honestBroker | Schipani, citing Post & Bienzeisler |
 | 09 | A voice without a vote | Input that can't change outcomes is only a gesture | publicVote | Longino's responsiveness norm; tokenism (Santana & Lopez-Huertas) |
-| 10 | Shared standards | Criticism only works when both sides answer to some agreed standards | sharedStandards | Longino's norm of shared public standards |
+| 10 | Shared standards | Criticism only works when both sides answer to some agreed standards | sharedStandards, keptWord | Longino's norm of shared public standards |
 | 11 | Disagreement isn't failure | Reporting a split along with the evidence on each side can keep trust | splitPanel | Schipani: reporting disagreement |
 | 12 | Taking only what's useful | Using a community's knowledge selectively, on your own terms, is taking, not including | localKnowledge | Santana & Lopez-Huertas: extraction / bounded recognition |
 | 13 | Consensus isn't the only signal | Important science often has no consensus yet, so look at how experts respond to evidence, not only how many agree | consensus | Schipani: limits of the consensus model |
 
 ## Scenarios
 
-Every year brings one. Priority: a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
+Every year brings one. Priority: the exposé, then good news the fund has earned, then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed, promisesKept)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
 - `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded; a higher last bar; fewer or more grants; Few lines to Some; a lottery among the turned down; General Scientists as a last check, before a public vote if there is one).
 - `income`: a budget change for the next few years (budgetCut: −$3k for 2 years; honestBroker: +$2k for 2 years for taking the senator's terms).
 - `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
@@ -200,6 +200,15 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
 | How would you know you're wrong | changeMind |
 | Owning mistakes, answering critics | auditError, sharedStandards |
 
+### Good news (settled)
+Stories a fund earns by doing well (`src/content/goodNews.ts`, numbers in `schemeConfig.story.goodNews`). Each takes that year's news slot, only in **years 3 to 7**, at most 2 a game. Both choices pay, and all the money arrives at once, so it can still be spent; the choice is what to do with success.
+
+| Story | Earned by | Responds | Other choice |
+|---|---|---|---|
+| pickingWinners | Two-year average quality ≥ 7.5 and diversity ≥ 8.5 | Share your misses too: +$3k, trust +3 later (idea 02) | Star in the advert: +$5k, trust +2 now, −4 later (a dodge) |
+| openDoors | Two-year average diversity ≥ 9.3 | Spend half on outreach: +$2k, more applicants from outside the elite schools for 2 years (idea 06) | Bank the prize: +$4k (not a dodge) |
+| keptWord | Two promises made by responding and kept to the end (`promisesKept`) | Take less, and invite an outside check: +$3k, trust +3 later (idea 10) | Take the full bonus: +$5k (not a dodge) |
+
 ### Promises (settled)
 A choice that changes the scheme is a promise to keep it that way for the next 2 years of reviews (`src/game/promises.ts`, numbers in `schemeConfig.story`). The game makes the change itself, only with controls the editor already has; the player can undo it, at a price.
 
@@ -220,7 +229,7 @@ A choice that changes the scheme is a promise to keep it that way for the next 2
 - It is checked when the player presses Next, so trying things in the editor is free. Until then the hub shows an orange "Your scheme breaks a promise" card with the rule; it can't be dismissed, and Next still works. It names money at stake but never the trust loss.
 - The punishment comes once, then the promise is over. Breaking a trust promise also cancels the gains still to come, counts as a dodge and grows with earlier dodges. It must always end up worse than never having promised. Promises made by dodging cost only money, because undoing a bad deal shouldn't cost trust.
 - Only the gift can clash with other promises (redesign, public vote, outside check). Then the later choice breaks the earlier promise, and says so in orange. Any other clash is the game's job to avoid (`changeKeepingPromises`).
-- Keeping every promise must stay affordable once the rest of the scheme is cut back (tested). That is why income is $15k.
+- Keeping every promise must stay affordable once the rest of the scheme is cut back (tested). That is why income is $14k.
 - splitPanel, auditError and sharedStandards change no scheme on purpose: they are about how the fund answers for its decisions. localKnowledge changes who applies.
 
 ### The exposé (triggered)
