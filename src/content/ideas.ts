@@ -98,6 +98,6 @@ export const IDEAS: Record<IdeaId, IdeaCard> = {
     id: 'consensusNotOnlySignal',
     number: '13',
     title: "Consensus isn't the only signal",
-    text: 'Most science that matters for policy has no consensus yet. How scientists respond to the evidence matters too.',
+    text: 'Important science often has no consensus yet. Look at how experts respond to the evidence, not only at how many agree.',
   },
 };

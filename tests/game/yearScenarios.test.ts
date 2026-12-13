@@ -106,6 +106,22 @@ describe('scenario content', () => {
 });
 
 describe('what the choices do', () => {
+  it('the radio host quotes the year’s own numbers', () => {
+    const s = at('changeMind');
+    const { poolSize, funded } = s.world.history.at(-1)!;
+    expect(scenarioView(s).headline).toContain(`turned down ${poolSize - funded} of ${poolSize} applicants`);
+  });
+
+  it('the senator’s money arrives for two years, and only if you take her terms', () => {
+    const s = at('honestBroker');
+    const took = reducer(s, { type: 'choose', choice: 0 });
+    expect(took.pending.filter((p) => p.kind === 'budget').map((p) => [p.year, p.delta])).toEqual([
+      [s.world.year, 2000],
+      [s.world.year + 1, 2000],
+    ]);
+    expect(reducer(s, { type: 'choose', choice: 1 }).pending.some((p) => p.kind === 'budget')).toBe(false);
+  });
+
   it('a gift shows as money received, and adds to the budget', () => {
     const s = at('donor');
     expect(scenarioView(s).choices[0].costLabel).toBe('+$6k');

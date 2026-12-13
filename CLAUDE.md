@@ -179,16 +179,33 @@ All 13 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 | 10 | Shared standards | Criticism only works when both sides answer to some agreed standards | sharedStandards | Longino's norm of shared public standards |
 | 11 | Disagreement isn't failure | Reporting a split along with the evidence on each side can keep trust | splitPanel | Schipani: reporting disagreement |
 | 12 | Taking only what's useful | Using a community's knowledge selectively, on your own terms, is taking, not including | localKnowledge | Santana & Lopez-Huertas: extraction / bounded recognition |
-| 13 | Consensus isn't the only signal | Most science that matters for policy has no consensus yet | consensus | Schipani: limits of the consensus model |
+| 13 | Consensus isn't the only signal | Important science often has no consensus yet, so look at how experts respond to evidence, not only how many agree | consensus | Schipani: limits of the consensus model |
 
 ## Scenarios
 
 Every year brings one. Priority: a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
 - `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded).
-- `income`: a budget change for the next few years (budgetCut: −$3k for 2 years).
+- `income`: a budget change for the next few years (budgetCut: −$3k for 2 years; honestBroker: +$2k for 2 years for taking the senator's terms).
 - `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
 
 budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, honestBroker, localKnowledge, publicVote, sharedStandards, consensus, auditError.
+
+**Every scenario must be about the fund's own grants (settled):** who applies, what gets picked, who judges, or how the fund answers for it. Advising politicians or judging one lab's paper doesn't count. Between them they cover each judgement a funder makes:
+
+| Judgement | Scenario |
+|---|---|
+| Which questions get studied | honestBroker |
+| Must it be useful? | budgetCut |
+| Could it do harm? | dualUse |
+| Safe bets or bold ideas | consensus |
+| How good is good enough | falseAlarm |
+| Choosing between near-ties | tieBreaker |
+| Who judges, and does prestige count | donor, eliteExpose |
+| Does the public get a say | publicVote |
+| Whose knowledge counts | localKnowledge |
+| What to do when reviewers disagree | splitPanel |
+| How would you know you're wrong | changeMind |
+| Owning mistakes, answering critics | auditError, sharedStandards |
 
 ### Promises (settled)
 A choice that changes the scheme is a promise to keep it that way for the next 2 years of reviews (`src/game/promises.ts`, numbers in `schemeConfig.story.promises`). The game makes the change itself; the player can undo it, at a price.

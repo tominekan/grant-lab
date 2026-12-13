@@ -9,17 +9,22 @@ import type { StoryScenario } from './scenarios';
 
 const later = (...pairs: [number, number][]) => pairs;
 
+const CHANGE_MIND = {
+  dek: 'A radio host puts the fund on the spot, live on air.',
+  prompt: 'Callers want to know what would convince you that your way of choosing grants isn’t working.',
+};
+
 export const YEAR_SCENARIOS: StoryScenario[] = [
   {
     id: 'budgetCut',
     year: 2,
     answers: 1,
-    headline: 'Lawmakers threaten to cut the fund: “What has basic research ever paid back?”',
-    dek: 'A budget committee wants proof that every grant leads to cures, jobs or inventions.',
-    prompt: 'The committee is setting your budget for the next two years.',
+    headline: 'Lawmakers tell the fund: “Only pay for research that pays us back”',
+    dek: 'A budget committee wants every grant tied to a cure, a job or an invention.',
+    prompt: 'Some of your grants answer questions nobody has a use for yet. The committee is setting your budget for the next two years.',
     choices: [
-      { label: 'Promise it always pays off', description: 'Tell them every grant leads to cures and jobs, sooner or later.' },
-      { label: 'Admit you can’t promise that', description: 'Show what your grants have really done, and accept a smaller budget for two years.' },
+      { label: 'Promise every grant will pay off', description: 'Tell them each one leads to cures and jobs, sooner or later.' },
+      { label: 'Admit some never will', description: 'Show what your grants have really done, say why the rest are worth funding, and accept $3k less a year for two years.' },
     ],
     costs: [0, 0],
     trustNow: [2, 0],
@@ -99,12 +104,12 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     id: 'dualUse',
     year: 3,
     answers: 0,
-    headline: 'Experts warn a fund-backed virus study could be misused',
-    dek: 'The lab says it only wants to understand how viruses jump between species.',
-    prompt: 'The work is “pure” science, but it could also show someone how to make a virus more dangerous.',
+    headline: 'Should the fund pay for research that could make a virus more dangerous?',
+    dek: 'A proposal with top scores would show how viruses jump between species. Safety experts are worried.',
+    prompt: 'Your reviewers score how good the science is. Nobody asks them what harm it could do.',
     choices: [
-      { label: 'Pause it and add a risk check', description: 'Hold the paper, and ask every future grant what harm it could do.' },
-      { label: 'It isn’t our job', description: 'You fund knowledge. What others do with it is up to them.' },
+      { label: 'Count harm as well as quality', description: 'Hold this grant, and pay safety experts to check risky proposals from now on.' },
+      { label: 'Fund the best science', description: 'You pay for knowledge. What others do with it is up to them.' },
     ],
     costs: [2_000, 0],
     trustNow: [-1, 1],
@@ -116,12 +121,21 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     id: 'changeMind',
     year: 1,
     answers: 0,
-    headline: '“What would it take to change your mind?” Radio host puts the fund on the spot',
-    dek: 'Callers want to know whether the fund’s way of choosing grants could ever be wrong.',
-    prompt: 'You are live on air.',
+    // The numbers are the year's own.
+    live: (w) => {
+      const y = w.history[w.history.length - 1]!;
+      return {
+        headline: `“You turned down ${y.poolSize - y.funded} of ${y.poolSize} applicants. How would you know if you got it wrong?”`,
+        dek: CHANGE_MIND.dek,
+        prompt: CHANGE_MIND.prompt,
+        chart: null,
+      };
+    },
+    headline: '“How would you know if you turned down the wrong people?”',
+    ...CHANGE_MIND,
     choices: [
-      { label: 'Name what would change it', description: 'Commit to publishing the numbers that would tell you your scheme is failing.' },
-      { label: 'Trust the experts', description: 'Your reviewers are the best there are. The process works.' },
+      { label: 'Name what would prove you wrong', description: 'Follow the work you turned down, and name the result that would make you redo your scheme.' },
+      { label: 'Stand by your reviewers', description: 'They are the best there are. The process works.' },
     ],
     costs: [0, 0],
     trustNow: [0, 1],
@@ -133,18 +147,18 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     id: 'honestBroker',
     year: 3,
     answers: 1,
-    headline: 'Senator asks the fund to say the science demands her water bill',
-    dek: 'Fund-backed studies found farm runoff in drinking water. The bill would ban one fertiliser.',
-    prompt: 'The studies are real, but a ban, a tax and cleaner treatment plants would all reduce runoff, at different costs to different people.',
+    headline: 'Senator offers the fund a bigger budget to back the “right” water studies',
+    dek: 'Farm runoff is getting into drinking water. She wants research that supports her ban on one fertiliser.',
+    prompt: 'A ban, a tax and cleaner treatment plants might all work, at different costs to different people. Your grants decide which of them gets studied.',
     choices: [
-      { label: 'Back the bill', description: 'Say the science is clear. Her allies will remember it.' },
-      { label: 'Lay out the options', description: 'Explain what each option would do, and leave the choice to voters.' },
+      { label: 'Fund only studies of the ban', description: 'Her bill gets its evidence, and you get $2k more a year for two years.' },
+      { label: 'Fund studies of every option', description: 'Turn down the money, compare all three, and leave the choice to voters.' },
     ],
     costs: [0, 0],
-    trustNow: [2, 0],
+    trustNow: [1, 0],
     trustLater: [later([1, -5]), later([1, 3])],
     ideas: [null, 'honestBroker'],
-    effects: [[], []],
+    effects: [[{ kind: 'income', delta: 2_000, years: 2 }], []],
   },
   {
     id: 'localKnowledge',
@@ -201,16 +215,16 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     id: 'consensus',
     year: 4,
     answers: 1,
-    headline: 'Officials want to know: are microplastics making us sick?',
-    dek: 'Fund-backed teams disagree. There is no scientific consensus yet.',
-    prompt: 'New rules are due this spring, with or without the fund’s input.',
+    headline: 'Fund turned down the scientist who just proved her whole field wrong',
+    dek: 'Three years ago, reviewers called her idea “too far from what experts believe”.',
+    prompt: 'Now another long shot has applied. Its early evidence is good, but most experts doubt it.',
     choices: [
-      { label: 'Wait for a consensus', description: 'Say nothing until the scientists agree.' },
-      { label: 'Report what is known so far', description: 'Share the evidence, the open questions, and how they are being tested.' },
+      { label: 'Wait until experts agree', description: 'Fund ideas the field already accepts. Nobody gets blamed for a safe bet.' },
+      { label: 'Back the long shot', description: 'Go by its evidence, and say in public that it may fail.' },
     ],
     costs: [0, 0],
-    trustNow: [0, 0],
-    trustLater: [later([1, -4]), later([1, 3])],
+    trustNow: [1, -1],
+    trustLater: [later([1, -4]), later([1, 4])],
     ideas: [null, 'consensusNotOnlySignal'],
     effects: [[], []],
   },
