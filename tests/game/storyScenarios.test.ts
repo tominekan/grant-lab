@@ -91,9 +91,17 @@ describe('Elite-schools exposé', () => {
     const s = atExpose();
     const a = reducer(s, { type: 'choose', choice: 0 });
     const due = a.pending.filter((p) => p.year === a.world.year && p.kind === 'trust');
-    const y4 = applyPendingEffects(a);
+    const { state: y4, landed } = applyPendingEffects(a);
     expect(due.some((p) => p.kind === 'trust' && p.delta === 4)).toBe(true);
+    expect(landed).toEqual(due);
     expect(y4.publicTrust).toBe(a.publicTrust + due.reduce((t, p) => t + (p as { delta: number }).delta, 0));
+  });
+
+  it('say what they really changed when trust stops at 0 or 100', () => {
+    const at = (publicTrust: number, deltas: number[]) =>
+      applyPendingEffects({ world: { year: 4 }, publicTrust, budget: 0, pending: deltas.map((delta) => ({ year: 4, kind: 'trust' as const, delta })) });
+    expect(at(3, [-7]).landed.map((e) => e.delta)).toEqual([-3]);
+    expect(at(98, [4, -5])).toMatchObject({ state: { publicTrust: 95 }, landed: [{ delta: 2 }, { delta: -5 }] });
   });
 });
 

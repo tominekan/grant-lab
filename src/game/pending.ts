@@ -7,6 +7,8 @@ export interface PendingEffect {
   delta: number;
   /** The promise it came with. Breaking that promise cancels its gains. */
   promise?: SchemeChange;
+  /** The promise this is the punishment for breaking. */
+  broke?: SchemeChange;
 }
 
 interface Slice {
@@ -16,13 +18,16 @@ interface Slice {
   pending: PendingEffect[];
 }
 
-/** Start of year: apply the delayed effects that are due. */
-export function applyPendingEffects<S extends Slice>(s: S): S {
+/** Start of year of year: apply the delayed effects that are due, and say what each one really changed (trust stops at 0 and 100). */
+export function applyPendingEffects<S extends Slice>(s: S): { state: S; landed: PendingEffect[] } {
   const due = s.pending.filter((p) => p.year === s.world.year);
-  const next: S = { ...s, pending: s.pending.filter((p) => !due.includes(p)) };
-  for (const p of due) {
-    if (p.kind === 'trust') next.publicTrust = Math.min(100, Math.max(0, next.publicTrust + p.delta));
-    else next.budget += p.delta;
-  }
-  return next;
+  const state: S = { ...s, pending: s.pending.filter((p) => !due.includes(p)) };
+  const landed = due.map((p) => {
+    const key = p.kind === 'trust' ? 'publicTrust' : 'budget';
+    const before = state[key];
+    const after = before + p.delta;
+    state[key] = p.kind === 'trust' ? Math.min(100, Math.max(0, after)) : after;
+    return { ...p, delta: state[key] - before };
+  });
+  return { state, landed };
 }

@@ -83,9 +83,9 @@ export const STORY_SCENARIOS: StoryScenario[] = [
       const applications = Math.round(r.applications * 100);
       return {
         headline: `Five universities took ${grants}% of the Open Science Fund’s grants`,
-        dek: `They sent only ${applications}% of the applications. Critics say the fund’s reviewers favour people who look like themselves.`,
+        dek: `They sent only ${applications}% of the applications. Critics say the fund’s reviewers favor people who look like themselves.`,
         prompt:
-          'Nobody on your panel set out to favour anyone, but reviewers from the same few schools share the same blind spots. Reporters want a statement by Friday.',
+          'Nobody on your panel set out to favor anyone, but reviewers from the same few schools share the same blind spots. Reporters want a statement by Friday.',
         chart: {
           kind: 'bars',
           title: `FIVE ELITE SCHOOLS, LAST ${E.triggerYears} YEARS`,
@@ -97,7 +97,7 @@ export const STORY_SCENARIOS: StoryScenario[] = [
       };
     },
     headline: 'Five universities took most of the Open Science Fund’s grants',
-    dek: 'Critics say the fund’s reviewers favour people who look like themselves.',
+    dek: 'Critics say the fund’s reviewers favor people who look like themselves.',
     prompt: 'Reporters want a statement by Friday.',
     choices: [
       {

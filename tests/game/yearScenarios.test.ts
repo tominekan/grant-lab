@@ -13,7 +13,7 @@ import { runYear } from '../../src/sim/simulate';
 import { validateScheme } from '../../src/sim/validate';
 import { newWorld } from '../../src/sim/world';
 import { canAffordYear } from '../../src/game/loop';
-import { dodge, onlyPromises, playToEnd, respond, run, startGame, step } from './playHelpers';
+import { landed, dodge, onlyPromises, playToEnd, respond, run, startGame, step } from './playHelpers';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -43,7 +43,7 @@ describe('every year brings a scenario', () => {
     for (const seed of SEEDS.slice(0, 12))
       for (const pick of [respond, dodge]) {
         const seen = scenariosSeen(seed, pick);
-        // A foundation can close as earlier choices catch up, before that year's news breaks.
+        // A fund can close as earlier choices catch up, before that year's news breaks.
         expect(seen.length).toBeGreaterThanOrEqual(pick === respond ? seen.years : seen.years - 1);
         if (pick === respond) expect(seen.years).toBe(schemeConfig.game.totalYears);
         const story = seen.filter((id) => STORY_SCENARIOS.some((s) => s.id === id));
@@ -126,10 +126,22 @@ describe('what the choices do', () => {
 
   it('a gift shows as money received, and adds to the budget', () => {
     const s = at('donor');
-    expect(scenarioView(s).choices[0].costLabel).toBe('+$6k');
+    expect(scenarioView(s).choices[0].costs[0]).toBe('+$6k');
     const a = reducer(s, { type: 'choose', choice: 0 });
     expect(a.budget).toBe(s.budget + 6000);
     expect(a.scheme.reviewers.every((r) => r.type === 'relevantExperts')).toBe(true);
+  });
+
+  it('a choice shows what it does to the money each year, not only what it costs now', () => {
+    const costs = (id: string) => scenarioView({ ...at(id), scheme: DEFAULT_SCHEME, promises: [] }).choices.map((c) => c.costs);
+    expect(costs('consensus')).toEqual([['$0'], [expect.stringMatching(/^−\$\d\.?\d?k a year$/)]]);
+    expect(costs('budgetCut')[1]).toEqual(['−$3k a year']);
+    const expose = { ...at('consensus'), current: { id: 'eliteExpose' } };
+    expect(scenarioView(expose).choices[0].costs[0]).toBe('−$4k');
+    expect(costs('splitPanel')).toEqual([['$0'], ['$0']]);
+    // After the last reviews there is nothing left to pay for.
+    const last = at('consensus');
+    expect(scenarioView({ ...last, world: { ...last.world, year: 11 } }).choices[1].costs).toEqual(['$0']);
   });
 
   it('a budget cut lands over the next two years, and the reviews say where it came from', () => {
@@ -138,9 +150,9 @@ describe('what the choices do', () => {
     g = reducer(g, { type: 'next' });
     const y = g.lastYear!;
     expect(y.budgetBefore).toBe(before);
-    expect(y.carriedBudget).toBe(-3000);
+    expect(landed(g, 'budget')).toBe(-3000);
     expect(g.budget).toBe(before - 3000 - y.cost + schemeConfig.budget.yearlyIncome);
-    expect(yearReviewView(g).stats[3]!.note).toMatch(/−\$3k from an earlier decision/);
+    expect(yearReviewView(g).stats[3]!.note).toMatch(/−\$3k from earlier choices/);
   });
 
   it('delayed trust is shown with the next reviews as coming from earlier choices', () => {
@@ -208,13 +220,10 @@ describe('scheme changes', () => {
 describe('changes made with the editor’s own controls', () => {
   const avg = (change: SchemeChange | null, pick: (r: ReturnType<typeof runYear>) => number) =>
     averageOver(change ? changeScheme(DEFAULT_SCHEME, change) : DEFAULT_SCHEME, pick);
-  const weak = (r: ReturnType<typeof runYear>) => r.funded.filter((p) => p.trueQuality < schemeConfig.review.strong).length;
   const excellent = (r: ReturnType<typeof runYear>) => r.funded.filter((p) => p.trueQuality >= schemeConfig.review.excellent).length;
 
-  it('a higher bar funds less weak work, and leaves grants unspent', () => {
-    expect(avg('raiseBar', weak)).toBeLessThan(avg(null, weak));
-    expect(avg('raiseBar', (r) => r.funded.length)).toBeLessThan(8);
-    expect(avg('sureThings', (r) => r.funded.length)).toBeLessThan(avg('raiseBar', (r) => r.funded.length));
+  it('only sure things means fewer grants, and less excellent work', () => {
+    expect(avg('sureThings', (r) => r.funded.length)).toBe(schemeConfig.story.changes.sureThingsGrants);
     expect(avg('sureThings', excellent)).toBeLessThan(avg(null, excellent));
   });
 
@@ -223,14 +232,14 @@ describe('changes made with the editor’s own controls', () => {
     expect(avg('manySmallGrants', (r) => r.cost)).toBeGreaterThan(avg(null, (r) => r.cost));
   });
 
-  it('a longer list is better and dearer', () => {
+  it('a longer list is better and costs more', () => {
     expect(avg('longerShortlist', (r) => r.quality)).toBeGreaterThan(avg(null, (r) => r.quality));
     expect(avg('longerShortlist', (r) => r.cost)).toBeGreaterThan(avg(null, (r) => r.cost));
   });
 
   it('never loosen what the player already set further', () => {
-    const strict: Scheme = { ...DEFAULT_SCHEME, grantSlots: 2, reviewers: DEFAULT_SCHEME.reviewers.map((r) => ({ ...r, bar: 0.95 })) };
-    expect(changeScheme(strict, 'raiseBar')).toEqual(strict);
+    const strict: Scheme = { ...DEFAULT_SCHEME, grantSlots: 2 };
+    expect(changeScheme(strict, 'sureThings')).toEqual(strict);
     expect(changeScheme(strict, 'fewBigGrants')).toEqual(strict);
   });
 });
@@ -350,7 +359,7 @@ describe('core asymmetry across every scenario', () => {
     }
   });
 
-  it('dodging every time usually closes the foundation, but not always', () => {
+  it('dodging every time usually closes the fund, but not always', () => {
     const lost = dodging.filter((g) => g.ended === 'lost').length / dodging.length;
     expect(lost).toBeGreaterThan(0.3);
     expect(lost).toBeLessThan(1);

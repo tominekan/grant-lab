@@ -331,13 +331,13 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
             <div role="group" aria-label="Funded" data-block={FUNDED_ID} className={`se-block se-block--funded${wireClass(FUNDED_ID)}`}>
               <span className="se-block__name">Funded</span>
               <div className="se-slots">
-                <button type="button" aria-label="Decrease grant slots" disabled={scheme.grantSlots <= schemeConfig.editor.minGrantSlots} onClick={() => onGrantSlots(-1)}>
+                <button type="button" aria-label="Fewer grants" disabled={scheme.grantSlots <= schemeConfig.editor.minGrantSlots} onClick={() => onGrantSlots(-1)}>
                   −
                 </button>
                 <span className="se-slots__n">
-                  <b>{scheme.grantSlots}</b> {scheme.grantSlots === 1 ? 'slot' : 'slots'}
+                  <b>{scheme.grantSlots}</b> {scheme.grantSlots === 1 ? 'grant' : 'grants'}
                 </span>
-                <button type="button" aria-label="Increase grant slots" disabled={scheme.grantSlots >= schemeConfig.editor.maxGrantSlots} onClick={() => onGrantSlots(1)}>
+                <button type="button" aria-label="More grants" disabled={scheme.grantSlots >= schemeConfig.editor.maxGrantSlots} onClick={() => onGrantSlots(1)}>
                   +
                 </button>
               </div>

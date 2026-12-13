@@ -43,7 +43,8 @@ describe('Scenario screen', () => {
       expect(b).toHaveTextContent(c.letter);
       expect(b).toHaveTextContent(c.label);
       expect(b).toHaveTextContent(c.description);
-      expect(b).toHaveTextContent(c.costLabel);
+      for (const cost of c.costs) expect(b).toHaveTextContent(cost);
+      if (c.keep) expect(b).toHaveTextContent(c.keep);
     });
   });
 

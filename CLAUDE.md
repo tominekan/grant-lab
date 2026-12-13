@@ -23,7 +23,9 @@ Implications for the build:
 - **Visual style: "research journal" made to feel like a game.** Serif headlines, thin double lines, offset block shadows. Not cartoony, not dark mode.
 - **No author names or citations in the game.** It teaches ideas in plain language. The mapping from ideas to readings (below) is for the developer and the professor only.
 - **Stats shown to the player:** public trust (0–100) and budget left. **There is no "trustworthiness" meter** (it was removed on purpose). Speed, cost, grant quality and diversity of ideas appear only on the reviews page and in the final results.
-- **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars. **Budget left** is the money in hand minus the current scheme's yearly cost, shown as "$7k / $17k".
+- **Hub number sizes:** keep the stat numbers modest (~30px), with no explanatory text under the bars. **Budget left** is the money in hand minus the current scheme's yearly cost, shown as "$7.8k / $18.4k".
+- **Money on screen adds up.** Costs are counted to the nearest $100 and `formatMoney` shows the same precision, so never round further for display.
+- **Wording:** "the fund" (not foundation), "grants" (not slots), "Diversity", trust "out of 100" (no %), "Remove", American spelling, and text that sounds like a person wrote it.
 - **Each scenario has exactly two choices.** For example: redesign the process, or say nothing.
 - **Edit Scheme has no right sidebar.** Save scheme sits in the bottom-right corner. Pressing it saves and goes straight to the hub. The forecast dialog that showed each stat now vs. after was removed on purpose: players find out what a scheme does by running it. Only the yearly cost is shown while editing.
 - **A scheme the fund can't afford can't run.** If it costs more than the money left, the hub disables Next and says to make it cheaper in Edit Scheme (this is how budget cuts bite).
@@ -34,12 +36,12 @@ Implications for the build:
 
 The order is settled: **edit the scheme → the reviews run → a news event → back to edit.**
 
-1. Title screen → **New game** goes straight to the hub.
+1. Title screen → **New game** goes straight to the hub. **How to Play** opens that page first, then the hub.
 2. **Hub**: public trust, budget left, and three tiles: Edit Scheme (large), Idea Collection, How to Play. **Next** runs the year.
-3. **Reviews** (full page, `src/screens/YearReview.tsx`): the year's proposals flow through the player's scheme as dots (orange for the elite schools, navy for everyone else; Skip, and no motion with reduced-motion). Then the reveal: how many of the year's excellent proposals were funded (true quality ≥ `schemeConfig.review.excellent`), the funded list and the best missed ones with made-up titles (`src/content/proposals.ts`), a dot in the same colors for the school (no text; the key is under the diagram) and the reason each was missed (never read, scored below the bar, not picked, no grant left), plus Quality, Diversity, public trust and budget.
-4. **Scenario** (full page, every year): a newspaper clipping (fictional paper: "The Daily Ledger"), then "What do you do?" and two choices with their costs. Effects stay hidden until the player chooses.
+3. **Reviews** (full page, `src/screens/YearReview.tsx`): the year's proposals flow through the player's scheme as dots (orange for the elite schools, navy for everyone else; Skip, and no motion with reduced-motion). Then the reveal: how many of the year's excellent proposals were funded (true quality ≥ `schemeConfig.review.excellent`), the funded list and the best missed ones with made-up titles (`src/content/proposals.ts`), a dot in the same colors for the school (no text; the key is under the diagram) and the reason each was missed (never read, turned down, not picked, no grant left), plus Quality, Diversity, public trust and budget. The diagram runs left to right, or top to bottom at 720px and narrower so the text stays readable; a line that skips a column runs beside the blocks (`FlowDiagram.tsx`).
+4. **Scenario** (full page, every year): a newspaper clipping (fictional paper: "The Daily Ledger"), then "What do you do?" and two choices with their costs: the one-off amount, then the yearly difference if there is one ("−$4k", "−$300 a year"; `choiceYearly`). A choice that changes the scheme also says "You have to keep this change for two years." Other effects stay hidden until the player chooses.
 5. **Back on the hub** (there is no outcome page, removed on purpose): the public trust bar picks out what the choice changed, and a **New idea unlocked** card slides in under the stats if it unlocked one. The card stays until it is closed or the player leaves the hub. Nothing predicts later trust. In the final year the choice leads straight to the results, which list the idea.
-6. Repeat for 10 years, then show the final results: grade, rank, yearly averages, a public-trust chart over the 10 years, and the ideas found.
+6. Repeat for 10 years, then show the final results: grade, rank, yearly averages (Cost in dollars a year, the others out of 10), a public-trust chart over the 10 years, and the ideas found.
 
 Reviews are paid for, and the year's income arrives, before the news breaks, so a choice can only cost what is really left. `world.year` moves on as soon as the reviews have run; the year on the review and scenario screens is `lastYear.year`.
 
@@ -56,14 +58,14 @@ Don't add up fixed stat scores. Each year, run a small simulation: generate prop
 
 ### Editor vs. simulation, and the data format
 The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme()` (on Save) and `runYear()` only read it. Neither side knows about the other. A `Scheme` is plain JSON (`src/sim/types.ts`):
-- `reviewers: ReviewerNode[]`. Each node has `id`, `type` (one of the five block types), `column` (used only for layout) and `bar` (the quality bar, 0–1). Its stats come from `type` via config, not from the node.
+- `reviewers: ReviewerNode[]`. Each node has `id`, `type` (one of the five block types) and `column` (used only for layout). Its stats come from `type` via config, not from the node.
 - `lines: Line[]`. Each line has `id`, `from` and `to` (a reviewer id, or the fixed ids `'pool'` and `'funded'`), `port` (`'out'` for the pool, otherwise `'reviewed' | 'turnedDown'`), `kind` (`'best' | 'lottery' | 'everyone'`) and `size` (`'few' | 'some' | 'many'`, ignored unless `lineHasSize(line)`). Array order is the order lines were drawn.
 - `grantSlots: number`.
 - Application pool and Funded are never stored as nodes.
 
 **Everyone gets read (settled).** The starting scheme reads every application, as real funders do. The General Population block stands in for that first check. Skipping applications with a pool lottery is cheaper, but it has to be the player's choice, never the default.
 
-**Editing** goes through the pure functions in `src/game/schemeEditor.ts` (`applyEdit(scheme, action)` for the UI reducer). They refuse any line that breaks a rule, using the same `lineErrors()` that `validateScheme` uses. They clamp the quality bar to 0–1 and close empty columns. Ids are derived from what's on the board, so a removed block's id can be reused; the UI must clear selections that point at removed items.
+**Editing** goes through the pure functions in `src/game/schemeEditor.ts` (`applyEdit(scheme, action)` for the UI reducer). They refuse any line that breaks a rule, using the same `lineErrors()` that `validateScheme` uses. They close empty columns. Ids are derived from what's on the board, so a removed block's id can be reused; the UI must clear selections that point at removed items.
 
 ### Board layout (settled): column grid
 - Blocks snap into **columns**: Application pool on the far left, Funded on the far right, and any number of reviewer columns in between. A column can hold any number of blocks.
@@ -77,7 +79,7 @@ The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme
 ### Proposals (generated each year)
 - About 200 per year. Each has hidden `trueQuality`, `novelty`, and `elite` (from one of the five elite schools, ~40%). The distributions are in config.
 - `trueQuality` does NOT depend on `elite`. Any advantage elite proposals get comes from reviewer bias, not from merit.
-- `panelScore` = the average of every score a proposal has received so far. Selection lines and the quality bar always use it.
+- `panelScore` = the average of every score a proposal has received so far. Selection lines and the pass mark always use it.
 
 ### Blocks (reviewers)
 Each block has C, S, Q, D on a 1–10 scale.
@@ -107,14 +109,14 @@ The "Underrepresented" blocks are as accurate (Q) as their mainstream counterpar
 Because `panelScore` averages every block's score, mixing mainstream and underrepresented reviewers on the same proposals cancels part of the bias, lowers noise, and averages out two independent blind spots. Two blocks of the same type only average away noise. Don't hard-code a bonus. Result: a mixed panel wins on Quality, but it can't beat Underrepresented Relevant Experts alone on Diversity (the Diversity ratios cap at 1).
 
 ### The editor is deliberately small (settled)
-It was cut down so a new player can learn it in about a minute. Don't bring back the removed controls (four ports, two cut-offs, Second-chance, separate Random and Lottery, a claim-order field, the Try again next year line with its waiting list of resubmitted proposals, typing in how many a line takes) or hide them behind an "Advanced" toggle without asking.
+It was cut down so a new player can learn it in about a minute. Don't bring back the removed controls (four ports, two cut-offs, the quality bar slider, Second-chance, separate Random and Lottery, a claim-order field, the Try again next year line with its waiting list of resubmitted proposals, typing in how many a line takes) or hide them behind an "Advanced" toggle without asking.
 
 ### Outputs of a reviewer block
-Every reviewer block has two outputs and one slider, the **quality bar** (default 0.6). A high bar misses good work; a low one lets weak work through (idea 01).
-- **Passed**: proposals with `panelScore` at or above the bar.
+Every reviewer block has two outputs. The **pass mark** between them is fixed (`schemeConfig.passMark`, 0.6). Players can't change it and the game never shows the number; the quality bar slider that did was removed on purpose, because it often changed nothing.
+- **Passed**: proposals with `panelScore` at or above the pass mark.
 - **Turned down**: the ones below it.
 
-Each proposal leaves by exactly one of the two, so a high bar can leave grants unspent.
+Each proposal leaves by exactly one of the two, so grants can go unspent when too few pass.
 
 Sorting has NO cost, time or quality of its own. A block whose Passed output has no line shows a warning.
 
@@ -146,13 +148,13 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
 - **Money** is stored in whole dollars and shown as "$32k". **Budget:** $15k start and $14k a year. That affords the starting scheme plus one or two promises from the news, but not all of them at once (~$17k).
 
 ### Public trust
-Scenarios are the main driver. Delayed effects land when the next year starts; the reviews screen says how much came "from earlier choices" (and budget "from an earlier decision"), measured from the hub's numbers (`lastYear.trustBefore`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
+Scenarios are the main driver. Delayed effects land when the next year starts; the reviews screen says how much came "from earlier choices" or from breaking a promise, measured from the hub's numbers (`lastYear.trustBefore`). The scheme adds a small yearly drift from Quality and Diversity, capped at ±3 (`trustDrift()`).
 
 ### Edit Scheme UI
 - **Settings open as a small, squarish card in the board's bottom-left corner**, across from the zoom buttons (settled). They were tried in the left sidebar and made it too crowded; the sidebar holds only the block and line lists. On phones the card sits between the board and Save. On desktop the editor fills the window, and the board and sidebar scroll separately.
 - Block palette: only the five reviewer blocks above. Application pool and Funded are fixed on the board.
 - Clicking a line opens its settings: type, and Few / Some / Many (Best and Lottery lines that don't end at Funded).
-- Clicking a block opens its settings: type and the quality bar slider. No column picker and no explanatory text (both removed on purpose).
+- Clicking a block opens its settings: the type. No column picker and no explanatory text (both removed on purpose).
 
 ## Idea cards (13 total)
 
@@ -162,7 +164,7 @@ All 13 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 |---|---|---|---|---|
 | 01 | Values are part of the science | Deciding what counts as "good enough" evidence is always a choice about which mistakes matter most | falseAlarm | Douglas & Branch: argument from inductive risk, rejecting the value-free ideal |
 | 02 | The pipeline promise | "Basic research always pays off later" is a hopeful assumption with little systematic evidence | budgetCut, pickingWinners | Douglas & Branch: critique of the linear model |
-| 03 | A fair lottery | When good proposals can't be reliably ranked, a random draw among those that clear a quality bar is honest | tieBreaker | Douglas & Branch, fn 16: modified lotteries |
+| 03 | A fair lottery | When good proposals can't be reliably ranked, a random draw among the ones that pass is the honest choice | tieBreaker | Douglas & Branch, fn 16: modified lotteries |
 | 04 | Freedom with responsibility | Researchers are responsible for the harms they can see coming, even in "pure" research | dualUse | Douglas & Branch: dual-use research, freedom from vs. with responsibility |
 | 05 | What would change your mind? | A trustworthy expert can say what evidence would change their view | changeMind | Schipani, borrowing Douglas's test |
 | 06 | Prestige isn't expertise | A panel judges better when people with different backgrounds can challenge each other | eliteExpose, donor, openDoors | Longino via Santana & Lopez-Huertas: tempered equality of intellectual authority |
@@ -177,7 +179,7 @@ All 13 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 ## Scenarios
 
 Every year brings one. Priority: the exposé, then good news the fund has earned, then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed, promisesKept)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
-- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded; a higher last bar; fewer or more grants; Few lines to Some; a lottery among the turned down; General Scientists as a last check, before a public vote if there is one).
+- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded; fewer or more grants; Few lines to Some; a lottery among the turned down; General Scientists as a last check, before a public vote if there is one).
 - `income`: a budget change for the next few years (budgetCut: −$3k for 2 years; honestBroker: +$2k for 2 years for taking the senator's terms).
 - `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
 
@@ -215,10 +217,9 @@ A choice that changes the scheme is a promise to keep it that way for the next 2
 | Choice | Must keep | Breaking it |
 |---|---|---|
 | donor: take the money (dodge) | Every reviewer is Relevant Experts | The donor takes back the $6k |
-| budgetCut: promise every grant pays off (dodge) | Last quality bar ≥ 0.85 | Lawmakers cut the budget by $3k a year for 2 years |
+| budgetCut: promise every grant pays off (dodge) | At most 5 grants | Lawmakers cut the budget by $3k a year for 2 years |
 | honestBroker: a few big studies of the ban (dodge) | At most 4 grants | The senator's extra $2k a year stops |
 | honestBroker: many small studies | At least 10 grants | Trust −7 |
-| falseAlarm: raise the bar | Last quality bar ≥ 0.80 | Trust −7 |
 | consensus: a longer list | No line set to Few | Trust −7 |
 | changeMind: fund a few you turned down | A Lottery line from Turned down to Funded | Trust −7 |
 | dualUse: outsiders check for harm | A General Scientists block leads to Funded | Trust −7 |
@@ -226,11 +227,12 @@ A choice that changes the scheme is a promise to keep it that way for the next 2
 | publicVote: a real vote | Every line into Funded comes from a General Population block | Trust −7 |
 | eliteExpose: redesign | An underrepresented block leads to Funded | Trust −6 that year, −6 the next |
 
-- It is checked when the player presses Next, so trying things in the editor is free. Until then the hub shows an orange "Your scheme breaks a promise" card with the rule; it can't be dismissed, and Next still works. It names money at stake but never the trust loss.
+- It is checked when the player presses Next, so trying things in the editor is free. Until then the hub shows an orange "You’re breaking your promise to draw lots" card with the rule, one entry per promise; it can't be dismissed, and Next still works. It names money at stake but never the trust loss.
+- **A broken promise is always named** the same way on the hub, on choices that clash and on the reviews page ("−7 from breaking your promise to draw lots"), from one table (`promiseName`).
 - The punishment comes once, then the promise is over. Breaking a trust promise also cancels the gains still to come, counts as a dodge and grows with earlier dodges. It must always end up worse than never having promised. Promises made by dodging cost only money, because undoing a bad deal shouldn't cost trust.
-- Only the gift can clash with other promises (redesign, public vote, outside check). Then the later choice breaks the earlier promise, and says so in orange. Any other clash is the game's job to avoid (`changeKeepingPromises`).
+- Two dodges can clash with other promises: the gift (with redesign, public vote, outside check) and sure things (with many small studies). Then the later choice breaks the earlier promise, and says so in orange. Any other clash is the game's job to avoid (`changeKeepingPromises`).
 - Keeping every promise must stay affordable once the rest of the scheme is cut back (tested). That is why income is $14k.
-- splitPanel, auditError and sharedStandards change no scheme on purpose: they are about how the fund answers for its decisions. localKnowledge changes who applies.
+- splitPanel, auditError, sharedStandards and falseAlarm change no scheme on purpose: they are about how the fund answers for its decisions. localKnowledge changes who applies.
 
 ### The exposé (triggered)
 

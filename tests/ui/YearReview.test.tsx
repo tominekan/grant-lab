@@ -6,6 +6,8 @@ import { flowDuration } from '../../src/components/flowTiming';
 import { yearReviewView } from '../../src/game/selectors';
 import type { YearReviewView } from '../../src/game/views';
 import { YearReview } from '../../src/screens/YearReview';
+import { line, reviewer } from '../../src/sim/scheme';
+import { FUNDED_ID, POOL_ID, type Scheme } from '../../src/sim/types';
 import { startGame, step } from '../game/playHelpers';
 
 function view(over: Partial<YearReviewView> = {}): YearReviewView {
@@ -83,5 +85,42 @@ describe('YearReview', () => {
     const { scheme } = view();
     const long = { ...scheme, reviewers: Array.from({ length: 8 }, (_, i) => ({ ...scheme.reviewers[0]!, id: `r${i}`, column: i + 1 })) };
     expect(flowDuration(long)).toBeLessThan(7000);
+  });
+});
+
+describe('the diagram', () => {
+  const twoLinesAndASkip: Scheme = {
+    reviewers: [reviewer('r1', 'generalPopulation', 1), reviewer('r2', 'relevantExperts', 2)],
+    lines: [
+      line(POOL_ID, 'out', 'r1', 'everyone'),
+      line('r1', 'passed', 'r2', 'best', 'few'),
+      line('r1', 'turnedDown', FUNDED_ID, 'lottery'),
+      line('r2', 'passed', FUNDED_ID, 'best'),
+      line('r2', 'turnedDown', FUNDED_ID, 'lottery'),
+    ],
+    grantSlots: 8,
+  };
+  const size = () => document.querySelector('.flow svg')!.getAttribute('viewBox')!.split(' ').slice(2).map(Number) as [number, number];
+  const phone = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }));
+
+  it('runs left to right on a wide screen, and top to bottom on a phone', () => {
+    const wide = render(<YearReview view={view()} onNext={vi.fn()} />);
+    expect(size()[0]).toBeGreaterThan(size()[1]);
+    wide.unmount();
+    phone();
+    setup();
+    expect(size()[1]).toBeGreaterThan(size()[0]);
+    // Narrow enough to show at full size, so the text stays readable.
+    expect(size()[0]).toBeLessThan(340);
+  });
+
+  it.each([['wide', () => {}], ['phone', phone]])('%s: no two lines or counts cover each other', (_name, screenSize) => {
+    screenSize();
+    setup(view({ scheme: twoLinesAndASkip, flow: {} }));
+    const paths = [...document.querySelectorAll('.flow__line')].map((p) => p.getAttribute('d'));
+    const counts = [...document.querySelectorAll('.flow__count')].map((t) => `${t.getAttribute('x')},${t.getAttribute('y')}`);
+    expect(paths).toHaveLength(5);
+    expect(new Set(paths).size).toBe(5);
+    expect(new Set(counts).size).toBe(5);
   });
 });

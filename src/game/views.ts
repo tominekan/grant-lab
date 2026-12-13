@@ -33,8 +33,8 @@ export interface HubView {
   reviewerBlocks: number;
   /** The scheme costs more than the money left, so the year can't start until it is made cheaper. */
   cantAfford: boolean;
-  /** Promises the scheme breaks as it stands: what it must look like, and until when. */
-  brokenPromises: string[];
+  /** Promises the scheme breaks as it stands: which one, what the scheme must look like, and until when. */
+  brokenPromises: { name: string; rule: string }[];
 }
 
 export type ChartSpec =
@@ -55,8 +55,10 @@ export interface ChoiceView {
   letter: 'A' | 'B';
   label: string;
   description: string;
-  /** e.g. "−$4k" or "$0" */
-  costLabel: string;
+  /** One-off money, then the yearly difference, e.g. "−$4k" and "−$2.6k a year". Just "$0" if neither. */
+  costs: string[];
+  /** For a choice that changes the scheme: how long the change has to stay. */
+  keep?: string;
   /** Earlier promises this choice would break. */
   warnings?: string[];
   disabled: boolean;
@@ -134,7 +136,7 @@ export interface ResultsView {
   rank: string;
   /** Public trust at the end of each year played, starting with the opening value. */
   trustSeries: number[];
-  /** Averages over the years played, 1–10. */
-  averages: { label: string; value: number }[];
+  /** Averages over the years played, e.g. "7.4" "out of 10" or "$10.9k" "a year". */
+  averages: { label: string; value: string; unit: string }[];
   ideas: IdeaCardView[];
 }

@@ -19,7 +19,7 @@ const diversity = (w: WorldState) => average(w, (y) => y.diversity);
 const WINNERS = {
   headline: '“This fund keeps picking winners”',
   dek: 'Its grants have been some of the best around for two years running.',
-  prompt: 'A donor wants to reward you, and will pay more if you promise in an advert that your method always finds the best science.',
+  prompt: 'A donor wants to reward you, and will pay more if you promise in an ad that your method always finds the best science.',
 };
 const OPEN_DOORS = {
   headline: 'Fund wins a prize for opening its doors',
@@ -42,7 +42,7 @@ export const GOOD_NEWS: StoryScenario[] = [
     answers: 0,
     choices: [
       { label: 'Share your misses too', description: 'Take a smaller gift, and publish the excellent proposals you turned down.' },
-      { label: 'Star in the advert', description: 'Promise that your method always finds the best science.' },
+      { label: 'Star in the ad', description: 'Promise that your method always finds the best science.' },
     ],
     costs: [-3_000, -5_000],
     trustNow: [0, 2],

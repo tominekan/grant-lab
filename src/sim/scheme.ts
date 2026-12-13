@@ -2,12 +2,7 @@ import { schemeConfig, type ReviewerType } from './config';
 import { FUNDED_ID, POOL_ID, type Line, type LineKind, type LineSize, type Port, type ReviewerNode, type Scheme } from './types';
 
 export function reviewer(id: string, type: ReviewerType, column = 1): ReviewerNode {
-  return {
-    id,
-    type,
-    column,
-    bar: schemeConfig.defaults.bar,
-  };
+  return { id, type, column };
 }
 
 let lineSeq = 0;

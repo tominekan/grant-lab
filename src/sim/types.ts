@@ -20,13 +20,11 @@ export interface ReviewerNode {
   type: ReviewerType;
   /** Board column (1 = first reviewer column). Layout only; the simulation ignores it. */
   column: number;
-  /** Quality bar, 0–1: a panel score below it is turned down. */
-  bar: number;
 }
 
 /**
  * 'out' is the Application pool's only port. A reviewer block has two, and each proposal it scores
- * leaves by one of them: 'passed' at or above its quality bar, 'turnedDown' below it.
+ * leaves by one of them: 'passed' at or above the pass mark (config `passMark`), 'turnedDown' below it.
  */
 export type Port = 'out' | 'passed' | 'turnedDown';
 

@@ -4,10 +4,11 @@ import { IDEAS } from '../content/ideas';
 import { BOLD_NOVELTY, proposalTitle } from '../content/proposals';
 import { storyScenarioById } from '../content/scenarios';
 import { schemeConfig } from '../sim/config';
-import { costDisplay, speedDisplay, type Fate } from '../sim/simulate';
+import { speedDisplay, type Fate } from '../sim/simulate';
 import { gradeRun } from './grade';
-import { canAffordYear, choiceBreaks, choiceCost } from './loop';
-import { brokenPromises, clashWarning, promiseRule } from './promises';
+import { canAffordYear, choiceBreaks, choiceCost, choiceYearly } from './loop';
+import type { PendingEffect } from './pending';
+import { brokenPromises, clashWarning, promiseLength, promiseName, promiseRule } from './promises';
 import type { GameState } from './state';
 import type {
   HubView,
@@ -22,6 +23,7 @@ import type { ReviewedProposal, YearReview } from './yearReview';
 
 const { totalYears } = schemeConfig.game;
 
+const signed = (dollars: number) => `${dollars < 0 ? '−' : '+'}${formatMoney(Math.abs(dollars))}`;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 function ideaView(id: keyof typeof IDEAS, unlocked: boolean): IdeaCardView {
@@ -46,7 +48,7 @@ export function hubView(state: GameState): HubView {
     ideasTotal: Object.keys(IDEAS).length,
     reviewerBlocks: state.scheme.reviewers.length,
     cantAfford: !canAffordYear(state),
-    brokenPromises: brokenPromises(state).map(promiseRule),
+    brokenPromises: brokenPromises(state).map((p) => ({ name: promiseName(p.change), rule: promiseRule(p) })),
   };
 }
 
@@ -57,12 +59,16 @@ export function scenarioView(state: GameState): ScenarioView {
   const live = text.live?.(state.world);
   const choice = (i: 0 | 1) => {
     const cost = choiceCost(current, i);
+    const yearly = choiceYearly(state, current, i);
+    const costs = [...(cost ? [signed(-cost)] : []), ...(yearly ? [`${signed(yearly)} a year`] : [])];
+    const keep = text.effects[i].some((e) => e.kind === 'scheme') ? promiseLength(state.world.year) : undefined;
     const disabled = cost > state.budget;
     return {
       letter: (i === 0 ? 'A' : 'B') as 'A' | 'B',
       label: text.choices[i].label,
       description: text.choices[i].description,
-      costLabel: cost === 0 ? '$0' : cost < 0 ? `+${formatMoney(-cost)}` : `−${formatMoney(cost)}`,
+      costs: costs.length ? costs : ['$0'],
+      ...(keep ? { keep } : {}),
       warnings: choiceBreaks(state, current, i).map(clashWarning),
       disabled,
       ...(disabled ? { disabledReason: `Not enough budget (you have ${formatMoney(state.budget)})` } : {}),
@@ -83,10 +89,19 @@ export function scenarioView(state: GameState): ScenarioView {
 
 const tone = (n: number): StatChange['tone'] => (n > 0 ? 'good' : n < 0 ? 'bad' : 'neutral');
 
-const signed = (dollars: number) => `${dollars < 0 ? '−' : '+'}${formatMoney(Math.abs(dollars))}`;
+/** What landed this year from earlier choices. Broken promises are named; everything else is added up. */
+function landedNotes(landed: PendingEffect[], kind: PendingEffect['kind'], format: (n: number) => string): string[] {
+  const sums = new Map<string, number>();
+  for (const e of landed) {
+    if (e.kind !== kind) continue;
+    const cause = e.broke ? `breaking ${promiseName(e.broke)}` : 'earlier choices';
+    sums.set(cause, (sums.get(cause) ?? 0) + e.delta);
+  }
+  return [...sums].filter(([, sum]) => sum !== 0).map(([cause, sum]) => `${format(sum)} from ${cause}`);
+}
 
-function budgetChange(before: number, after: number, notes: (string | false)[] = []): StatChange {
-  const note = notes.filter(Boolean).join(', ');
+function budgetChange(before: number, after: number, notes: string[]): StatChange {
+  const note = notes.join(', ');
   return {
     label: 'Budget',
     detail: `${formatMoney(before)} → ${formatMoney(after)}`,
@@ -96,7 +111,8 @@ function budgetChange(before: number, after: number, notes: (string | false)[] =
   };
 }
 
-function trustChange(before: number, after: number, note: string | false): StatChange {
+function trustChange(before: number, after: number, notes: string[]): StatChange {
+  const note = notes.join(', ');
   return {
     label: 'Public trust',
     detail: `${before} → ${after}`,
@@ -116,8 +132,8 @@ function missedReason(p: ReviewedProposal): string {
   switch (p.fate) {
     case 'overCapacity':
       return p.score === null ? 'Reached Funded, no grant left' : `${scored}, no grant left`;
-    case 'belowBar':
-      return `${scored}, below the bar`;
+    case 'turnedDown':
+      return `${scored}, turned down`;
     case 'notPicked':
       return `${scored}, not picked`;
     default:
@@ -132,7 +148,7 @@ function missedLesson(r: YearReview): string {
   const reason: Record<Fate, string> = {
     funded: '',
     unread: `Most of the ones you missed were never read: your reviewers saw ${r.read} of ${r.applied} applications.`,
-    belowBar:
+    turnedDown:
       'Most of the ones you missed were read and scored too low. Every reviewer misjudges some work, and reviewers of the same kind misjudge the same work.',
     notPicked: 'Most of the ones you missed scored well but were not picked. Several good proposals were chasing the same spot.',
     overCapacity: 'Most of the ones you missed made it to the last step, and there were no grants left.',
@@ -180,12 +196,12 @@ export function yearReviewView(state: GameState): YearReviewView {
     moreMissed: r.missed - r.topMissed.length,
     stats: [
       stat('Quality', o.quality, o.prevQuality),
-      stat('Diversity of ideas', o.diversity, o.prevDiversity),
-      trustChange(o.trustBefore, o.trustAfter, o.carriedTrust !== 0 && `${formatDelta(o.carriedTrust)} from earlier choices`),
+      stat('Diversity', o.diversity, o.prevDiversity),
+      trustChange(o.trustBefore, o.trustAfter, landedNotes(o.landed, 'trust', formatDelta)),
       budgetChange(o.budgetBefore, o.budgetAfter, [
-        `${formatMoney(o.cost)} for reviews`,
-        `${formatMoney(schemeConfig.budget.yearlyIncome)} income`,
-        o.carriedBudget !== 0 && `${signed(o.carriedBudget)} from an earlier decision`,
+        `${signed(-o.cost)} for reviews`,
+        `${signed(schemeConfig.budget.yearlyIncome)} income`,
+        ...landedNotes(o.landed, 'budget', signed),
       ]),
     ],
     gameOver: state.publicTrust <= 0,
@@ -198,6 +214,7 @@ export function resultsView(state: GameState): ResultsView {
   const g = gradeRun(run);
   const hist = state.world.history;
   const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  const outOfTen = (label: string, n: number) => ({ label, value: `${round1(n)}`, unit: 'out of 10' });
   return {
     outcome: ended,
     yearsPlayed: hist.length,
@@ -206,10 +223,10 @@ export function resultsView(state: GameState): ResultsView {
     rank: g.rank,
     trustSeries: [schemeConfig.game.startingTrust, ...state.trustHistory],
     averages: [
-      { label: 'Speed', value: speedDisplay(mean(hist.map((r) => r.weeks))) },
-      { label: 'Cost', value: costDisplay(mean(hist.map((r) => r.cost)), schemeConfig.budget.yearlyIncome) },
-      { label: 'Quality', value: round1(mean(hist.map((r) => r.quality))) },
-      { label: 'Diversity of ideas', value: round1(mean(hist.map((r) => r.diversity))) },
+      outOfTen('Speed', speedDisplay(mean(hist.map((r) => r.weeks)))),
+      { label: 'Cost', value: formatMoney(mean(hist.map((r) => r.cost))), unit: 'a year' },
+      outOfTen('Quality', mean(hist.map((r) => r.quality))),
+      outOfTen('Diversity', mean(hist.map((r) => r.diversity))),
     ],
     ideas: ideaViews(state),
   };

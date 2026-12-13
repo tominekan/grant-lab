@@ -304,8 +304,18 @@
   color: var(--muted);
   line-height: 1.5;
 }
+.choice__keep {
+  color: var(--ink);
+}
 .choice__warning {
   color: var(--orange);
+}
+.choice__costs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
 }
 .choice__reason {
   font-size: 11px;
@@ -318,7 +328,6 @@
   font-weight: 600;
   font-size: 15px;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 .choice:focus-visible {
   outline: 3px solid var(--navy);
@@ -484,10 +493,7 @@
   font-weight: 500;
   color: var(--ink);
 }
-.avgs__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+.avgs .results__h2 {
   padding-bottom: 6px;
   border-bottom: 1.5px solid var(--ink);
 }
@@ -516,6 +522,12 @@
   font-size: 26px;
   font-weight: 500;
   color: var(--ink);
+}
+.avgs__value small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
 }
 .trustchart {
   display: flex;

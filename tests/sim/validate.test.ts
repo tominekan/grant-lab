@@ -47,13 +47,6 @@ describe('validateScheme', () => {
     expect(validateScheme(s).ok).toBe(false);
   });
 
-  it('rejects a quality bar outside 0–1', () => {
-    const base = series('generalScientists');
-    const withBar = (bar: number): Scheme => ({ ...base, reviewers: [{ ...base.reviewers[0], bar }] });
-    for (const bar of [0, 0.5, 1]) expect(validateScheme(withBar(bar)).ok).toBe(true);
-    for (const bar of [-0.1, 1.2, NaN]) expect(validateScheme(withBar(bar)).errors.join(' ')).toMatch(/quality bar/);
-  });
-
   it('requires ordinary lines to point to a later column', () => {
     const s: Scheme = {
       reviewers: [reviewer('r1', 'generalScientists', 1), reviewer('r2', 'relevantExperts', 1)],

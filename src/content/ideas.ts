@@ -38,7 +38,7 @@ export const IDEAS: Record<IdeaId, IdeaCard> = {
     id: 'fairLottery',
     number: '03',
     title: 'A fair lottery',
-    text: "When good proposals can't be reliably ranked, a random draw among those that clear a quality bar is honest.",
+    text: "When good proposals can't be reliably ranked, a random draw among the ones that pass is the honest choice.",
   },
   freedomWithResponsibility: {
     id: 'freedomWithResponsibility',

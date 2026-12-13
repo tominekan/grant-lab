@@ -69,7 +69,7 @@ describe('Hub numbers at the extremes', () => {
 
   it('a scheme that costs exactly the budget leaves nothing, and is not flagged as over', () => {
     const { container } = setup({ budget: 10000, schemeYearlyCost: 10000 });
-    expect(budgetRow()).toHaveTextContent('$0k / $10k');
+    expect(budgetRow()).toHaveTextContent('$0 / $10k');
     expect(container.querySelector('.bar--over')).toBeNull();
     expect(fill(container)).toBe('0%');
   });
@@ -82,7 +82,7 @@ describe('Hub numbers at the extremes', () => {
 
   it('an empty budget never breaks the bar', () => {
     const { container } = setup({ budget: 0, schemeYearlyCost: 0 });
-    expect(budgetRow()).toHaveTextContent('$0k / $0k');
+    expect(budgetRow()).toHaveTextContent('$0 / $0');
     expect(fill(container)).toBe('0%');
   });
 
@@ -168,7 +168,7 @@ describe('Hub restart dialog', () => {
 describe('Headings: one h1 per screen, no skipped levels', () => {
   const noop = () => {};
   const screens: [string, () => ReturnType<typeof render>][] = [
-    ['Title', () => render(<Title canContinue continueYear={2} onNewGame={noop} onContinue={noop} />)],
+    ['Title', () => render(<Title canContinue continueYear={2} onNewGame={noop} onContinue={noop} onHowTo={noop} />)],
     ['Hub', () => render(<Hub view={hubView()} onNext={noop} onOpen={noop} onRestart={noop} onCloseIdea={vi.fn()} />)],
     ['HowTo', () => render(<HowTo onBack={noop} />)],
     ['IdeaCollection (some found)', () => render(<IdeaCollection ideas={ideaViews()} total={14} onBack={noop} />)],

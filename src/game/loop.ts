@@ -6,7 +6,7 @@ import { makeRng } from '../sim/rng';
 import { trustDrift } from '../sim/simulate';
 import type { Scheme } from '../sim/types';
 import { playYear, type WorldState } from '../sim/world';
-import { applyPendingEffects } from './pending';
+import { applyPendingEffects, type PendingEffect } from './pending';
 import {
   brokenPromises,
   changeKeepingPromises,
@@ -36,8 +36,7 @@ export interface LastYear {
   trustBefore: number;
   trustAfter: number;
   /** Trust and budget changes from earlier choices that landed this year. */
-  carriedTrust: number;
-  carriedBudget: number;
+  landed: PendingEffect[];
   quality: number;
   diversity: number;
   prevQuality: number | null;
@@ -54,12 +53,15 @@ export interface LastOutcome {
   idea: IdeaId | null;
 }
 
+/** Money is shown to the nearest $100, so it is counted that way too and the numbers on screen add up. */
+const roundMoney = (dollars: number) => Math.round(dollars / 100) * 100;
+
 /** Average cost of one year of the scheme from a few seeded runs (for the hub and the editor). */
 export function estimateCost(world: WorldState, scheme: Scheme): number {
   const { runs, baseSeed } = schemeConfig.estimate;
   let total = 0;
   for (let i = 0; i < runs; i++) total += playYear(world, scheme, makeRng(baseSeed + i)).result.cost;
-  return Math.round(total / runs);
+  return roundMoney(total / runs);
 }
 
 const clampTrust = (t: number) => Math.min(100, Math.max(0, t));
@@ -139,6 +141,20 @@ export function choiceBreaks(s: GameState, current: CurrentScenario, choice: 0 |
   );
 }
 
+/**
+ * How much more (or, if negative, less) money a choice brings in each year: changes to the fund's income,
+ * and to what the reviews cost. 0 once there are no more reviews to run.
+ */
+export function choiceYearly(s: GameState, current: CurrentScenario, choice: 0 | 1): number {
+  if (s.world.year > totalYears) return 0;
+  const effects = storyScenarioById(current.id)?.effects[choice] ?? [];
+  return effects.reduce((sum, e) => {
+    if (e.kind === 'income') return sum + e.delta;
+    if (e.kind !== 'scheme') return sum;
+    return sum + s.schemeCost - estimateCost(s.world, changeKeepingPromises(s.scheme, e.change, s.promises));
+  }, 0);
+}
+
 /** The scheme must not cost more than the money left: a funder can't pay reviewers it can't afford. */
 export const canAffordYear = (s: GameState): boolean => s.schemeCost <= s.budget;
 
@@ -148,12 +164,13 @@ export const canAffordYear = (s: GameState): boolean => s.schemeCost <= s.budget
  */
 export function startYear(state: GameState): GameState {
   if (state.screen !== 'hub' || state.ended || !canAffordYear(state)) return state;
-  const s = applyPendingEffects(settlePromises(state));
+  const { state: s, landed } = applyPendingEffects(settlePromises(state));
   const { world, result } = playYear(s.world, s.scheme, yearRng(s));
   const record = world.history[world.history.length - 1]!;
   const prev = s.world.history[s.world.history.length - 1] ?? null;
-  const budget = Math.max(0, s.budget - result.cost + yearlyIncome);
-  // A foundation already at zero trust is closing: no drift can rescue it.
+  const cost = roundMoney(result.cost);
+  const budget = Math.max(0, s.budget - cost + yearlyIncome);
+  // A fund already at zero trust is closing: no drift can rescue it.
   const publicTrust = s.publicTrust <= 0 ? 0 : clampTrust(s.publicTrust + trustDrift(result.quality, result.diversity));
   return {
     ...s,
@@ -166,13 +183,12 @@ export function startYear(state: GameState): GameState {
     schemeCost: estimateCost(world, s.scheme),
     lastYear: {
       year: s.world.year,
-      cost: result.cost,
+      cost,
       budgetBefore: state.budget,
       budgetAfter: budget,
       trustBefore: state.publicTrust,
       trustAfter: publicTrust,
-      carriedTrust: s.publicTrust - state.publicTrust,
-      carriedBudget: s.budget - state.budget,
+      landed,
       quality: record.quality,
       diversity: record.diversity,
       prevQuality: prev?.quality ?? null,
@@ -202,7 +218,7 @@ export function chooseOption(state: GameState, choice: 0 | 1): GameState {
   });
 }
 
-/** Review → the year's news, if the foundation is still open. */
+/** Review → the year's news, if the fund is still open. */
 export function continueYear(state: GameState): GameState {
   if (state.screen !== 'review') return state;
   const story =

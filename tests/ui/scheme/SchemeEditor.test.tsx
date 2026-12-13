@@ -12,26 +12,26 @@
  *    schemeConfig label; the first of a type is plain, later ones get " 2", " 3" ... ("General Scientists 2").
  *  - Pool and Funded have no remove button.
  *  - each reviewer group has a button "<label> settings"; opens non-modal role="dialog" named "Block settings"
- *    containing: one range input "Quality bar", a select "Block type" (option labels = type
+ *    containing: a select "Block type" (option labels = type
  *    labels), button "Remove block". No explanatory text.
  *    Removing the block closes the panel.
  *  - ports: button "Connect from <label> · <Port>" with Port in Passed | Turned down;
  *    the pool's is "Connect from Application pool". It opens a list of buttons "Connect to <target label>"
  *    (only targets from connectTargets). Clicking one calls applyEdit connect and closes the list.
  *  - blockWarnings text is rendered inside the block's group.
- *  - Funded group: buttons "Decrease grant slots" / "Increase grant slots" and text showing the number of slots.
+ *  - Funded group: buttons "Fewer grants" / "More grants" and text showing the number of grants.
  * Lines
  *  - each line is a button named "Line: <from label> · <Port> → <to label>" (pool lines: "Line: Application pool → X";
  *    the accessible name may carry a suffix such as the kind).
  *  - activating a line opens non-modal role="dialog" named "Line settings": select "Line type" (option values are
  *    LineKind ids; labels Best, Lottery, Everyone; invalid kinds are
  *    disabled OR rejected with a role="alert" holding the applyEdit error), a radio group "How many" (Few, Some, Many; only
- *    on Best and Lottery lines that don't end at Funded), button "Delete line".
+ *    on Best and Lottery lines that don't end at Funded), button "Remove line".
  * Save
  *  - button "Save scheme". Invalid draft -> role="alert" listing validateScheme errors, no dialog, no onSave.
  *    Valid -> onSave at once, with no dialog, even over budget (the hub then blocks Next).
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SchemeEditor } from '../../../src/screens/scheme/SchemeEditor';
@@ -123,18 +123,6 @@ describe('adding and removing blocks', () => {
 });
 
 describe('block settings', () => {
-  it('has one slider, the quality bar, running from Low to High', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
-    const panel = screen.getByRole('dialog', { name: 'Block settings' });
-    expect(within(panel).getAllByRole('slider')).toHaveLength(1);
-    const bar = within(panel).getByRole('slider', { name: 'Quality bar' }) as HTMLInputElement;
-    expect(Number(bar.value)).toBeCloseTo(schemeConfig.defaults.bar);
-    expect((bar).parentElement).toHaveTextContent(/^LowHigh$/);
-    fireEvent.change(bar, { target: { value: '0.8' } });
-    expect(Number(bar.value)).toBeCloseTo(0.8);
-  });
-
   it('changes the block type through the select', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
@@ -211,20 +199,20 @@ describe('connecting and lines', () => {
   it('deletes a line', async () => {
     const { user } = setup();
     await user.click(lineBtn(/^Line: Relevant Experts · Passed → Funded/));
-    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('button', { name: 'Delete line' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Line settings' })).getByRole('button', { name: 'Remove line' }));
     expect(screen.queryByRole('button', { name: /^Line: Relevant Experts · Passed → Funded/ })).toBeNull();
   });
 });
 
-describe('grant slots', () => {
-  it('changes the number of slots on the Funded block', async () => {
+describe('the number of grants', () => {
+  it('changes the number of grants on the Funded block', async () => {
     const { user } = setup();
     const funded = group('Funded');
     expect(funded).toHaveTextContent(/8/);
-    await user.click(within(funded).getByRole('button', { name: 'Increase grant slots' }));
+    await user.click(within(funded).getByRole('button', { name: 'More grants' }));
     expect(funded).toHaveTextContent(/9/);
-    await user.click(within(funded).getByRole('button', { name: 'Decrease grant slots' }));
-    await user.click(within(funded).getByRole('button', { name: 'Decrease grant slots' }));
+    await user.click(within(funded).getByRole('button', { name: 'Fewer grants' }));
+    await user.click(within(funded).getByRole('button', { name: 'Fewer grants' }));
     expect(funded).toHaveTextContent(/7/);
   });
 });

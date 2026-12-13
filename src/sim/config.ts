@@ -57,9 +57,10 @@ export const schemeConfig = {
     blindSpotSD: 0.08, // shared per-type, per-proposal error
   },
 
+  /** A reviewer block passes proposals whose average score is at least this, and turns down the rest. */
+  passMark: 0.6,
+
   defaults: {
-    /** A new block's quality bar. */
-    bar: 0.6,
     grantSlots: 8,
   },
 
@@ -127,10 +128,10 @@ export const schemeConfig = {
     /** Speed score: 1 at bestWeeks or faster, 0 at worstWeeks or slower. */
     bestWeeks: 4,
     worstWeeks: 30,
-    /** Cost score: 1 at bestCost or cheaper, 0 at worstCost or dearer (dollars a year). */
+    /** Cost score: 1 at bestCost or cheaper, 0 at worstCost or above (dollars a year). */
     bestCost: 4_000,
     worstCost: 20_000,
-    /** A foundation that closed can't score above this (a "D"). */
+    /** A fund that closed can't score above this (a "D"). */
     lostMaxScore: 45,
     /** Minimum score for each letter, best first. Below the last is an F. */
     letters: [
@@ -154,7 +155,7 @@ export const schemeConfig = {
       [51, 'Steady Hand'],
       [0, 'Cautionary Tale'],
     ] as readonly (readonly [number, string])[],
-    lostRank: 'Closed Foundation',
+    lostRank: 'Shut Down',
   },
 
   /** Numbers for the hand-written story scenarios (src/content/scenarios.ts). */
@@ -197,8 +198,7 @@ export const schemeConfig = {
     },
     /** What some choices set the scheme's own controls to (src/game/schemeChanges.ts). */
     changes: {
-      raisedBar: 0.8,
-      sureThingsBar: 0.85,
+      sureThingsGrants: 5,
       fewGrants: 4,
       manyGrants: 10,
     },
@@ -216,7 +216,6 @@ export const schemeConfig = {
         sureThings: [],
         lotteryFinalPick: [-7],
         publicVote: [-7],
-        raiseBar: [-7],
         manySmallGrants: [-7],
         longerShortlist: [-7],
         fundSomeTurnedDown: [-7],

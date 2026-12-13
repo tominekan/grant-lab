@@ -4,7 +4,7 @@ import { gaussian, type Rng } from './rng';
 import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type Proposal, type Scheme } from './types';
 import { topoOrder } from './validate';
 
-const { mapping } = schemeConfig;
+const { mapping, passMark } = schemeConfig;
 
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -46,7 +46,7 @@ export interface YearResult {
  * What became of a proposal this year. 'overCapacity' reached Funded but found no slot left;
  * 'notPicked' cleared its last reviewer's bar but no line carried it on.
  */
-export type Fate = 'funded' | 'overCapacity' | 'belowBar' | 'notPicked' | 'unread';
+export type Fate = 'funded' | 'overCapacity' | 'turnedDown' | 'notPicked' | 'unread';
 
 /** Proposals one line carried this year. */
 export interface LineFlow {
@@ -120,11 +120,6 @@ export function diversityScore(funded: Proposal[], pool: Proposal[]): number {
   return 1 + 9 * (0.5 * instRatio + 0.5 * novRatio);
 }
 
-export function costDisplay(cost: number, budget: number): number {
-  if (budget <= 0) return 10;
-  return clamp(Math.round((cost / budget) * 10), 1, 10);
-}
-
 export function speedDisplay(weeks: number): number {
   const { speedOffsetWeeks, weeksPerDisplayPoint } = schemeConfig.display;
   return clamp(Math.round(10 - (weeks - speedOffsetWeeks) / weeksPerDisplayPoint), 1, 10);
@@ -151,8 +146,8 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng): YearRe
   const flow: Record<string, LineFlow> = {};
   /** By line into Funded: its candidates in order, past its own share, in case another line falls short. */
   const candidates = new Map<string, Proposal[]>();
-  /** Proposals below the bar of the last block that read them. */
-  const belowBar = new Set<number>();
+  /** Proposals the last block that read them turned down. */
+  const turnedDownIds = new Set<number>();
   let cost = 0;
 
   const linesFrom = (id: string, port: Port) => linesInPickOrder(scheme.lines, id, port);
@@ -211,10 +206,10 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng): YearRe
     const arrival = Math.max(0, ...linesInto(id).map((l) => finish.get(l.from) ?? 0));
     finish.set(id, arrival + stageWeeks(node.type, reviewed.length));
 
-    const turnedDown = reviewed.filter((p) => p.panelScore! < node.bar);
-    for (const p of reviewed) belowBar.delete(p.id);
-    for (const p of turnedDown) belowBar.add(p.id);
-    dispatch(id, 'passed', reviewed.filter((p) => p.panelScore! >= node.bar));
+    const turnedDown = reviewed.filter((p) => p.panelScore! < passMark);
+    for (const p of reviewed) turnedDownIds.delete(p.id);
+    for (const p of turnedDown) turnedDownIds.add(p.id);
+    dispatch(id, 'passed', reviewed.filter((p) => p.panelScore! >= passMark));
     dispatch(id, 'turnedDown', turnedDown);
   }
 
@@ -244,7 +239,7 @@ export function runYear(scheme: Scheme, inputPool: Proposal[], rng: Rng): YearRe
     if (fundedIds.has(p.id)) return 'funded';
     if (arrivedIds.has(p.id)) return 'overCapacity';
     if (p.panelScore === undefined) return 'unread';
-    return belowBar.has(p.id) ? 'belowBar' : 'notPicked';
+    return turnedDownIds.has(p.id) ? 'turnedDown' : 'notPicked';
   };
 
   const quality = qualityScore(funded, pool);

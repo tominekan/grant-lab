@@ -11,6 +11,7 @@ function setup(over: Partial<Parameters<typeof Title>[0]> = {}) {
     continueYear: 3,
     onNewGame: vi.fn(),
     onContinue: vi.fn(),
+    onHowTo: vi.fn(),
     ...over,
   };
   const utils = render(<Title {...props} />);
@@ -21,6 +22,13 @@ describe('Title', () => {
   it('shows the game name as a heading', () => {
     setup();
     expect(screen.getByRole('heading', { name: /grant lab/i })).toBeInTheDocument();
+  });
+
+  it('How to Play calls onHowTo, without starting a new game', async () => {
+    const { props } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'How to Play' }));
+    expect(props.onHowTo).toHaveBeenCalledTimes(1);
+    expect(props.onNewGame).not.toHaveBeenCalled();
   });
 
   it('New game calls onNewGame', async () => {

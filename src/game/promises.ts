@@ -34,9 +34,6 @@ export const dodgeScale = (dodges: number) => 1 + story.dodgeEscalation * dodges
 const leadsToFunded = (s: Scheme, id: string): boolean =>
   id === FUNDED_ID || s.lines.some((l) => l.from === id && leadsToFunded(s, l.to));
 
-const barIsAtLeast = (bar: number) => (s: Scheme) =>
-  s.reviewers.every((r) => r.bar >= bar || !s.lines.some((l) => l.from === r.id && l.port === 'passed' && l.to === FUNDED_ID));
-
 const KEPT: Record<SchemeChange, (s: Scheme) => boolean> = {
   expertsOnly: (s) => s.reviewers.every((r) => r.type === 'relevantExperts'),
   lotteryFinalPick: (s) => s.lines.every((l) => l.to !== FUNDED_ID || l.kind === 'lottery'),
@@ -45,8 +42,7 @@ const KEPT: Record<SchemeChange, (s: Scheme) => boolean> = {
     return s.lines.every((l) => l.to !== FUNDED_ID || isPublic(l.from));
   },
   swapInUnderrepresented: (s) => s.reviewers.some((r) => r.type.startsWith('underrep') && leadsToFunded(s, r.id)),
-  raiseBar: barIsAtLeast(story.changes.raisedBar),
-  sureThings: barIsAtLeast(story.changes.sureThingsBar),
+  sureThings: (s) => s.grantSlots <= story.changes.sureThingsGrants,
   fewBigGrants: (s) => s.grantSlots <= story.changes.fewGrants,
   manySmallGrants: (s) => s.grantSlots >= story.changes.manyGrants,
   longerShortlist: (s) => s.lines.every((l) => !lineHasSize(l) || l.size !== 'few'),
@@ -61,71 +57,80 @@ export const keepsPromise = (scheme: Scheme, change: SchemeChange): boolean => K
 export const brokenPromises = (s: Pick<Slice, 'scheme' | 'promises'>): SchemePromise[] =>
   s.promises.filter((p) => !keepsPromise(s.scheme, p.change));
 
+/** What the player agreed to, to follow "breaking" or "breaks". */
+const NAMES: Record<SchemeChange, string> = {
+  expertsOnly: 'your deal with the donor',
+  fewBigGrants: 'your deal with the senator',
+  sureThings: 'your deal with lawmakers',
+  lotteryFinalPick: 'your promise to draw lots',
+  publicVote: 'your promise to give the public a vote',
+  manySmallGrants: 'your promise to fund many small studies',
+  longerShortlist: 'your promise to send on a longer list',
+  fundSomeTurnedDown: 'your promise to fund a few you turned down',
+  outsideCheck: 'your promise to have outsiders check for harm',
+  swapInUnderrepresented: 'your promise to bring in reviewers from other schools',
+};
+
+export const promiseName = (change: SchemeChange): string => NAMES[change];
+
 /** The hub's warning: what the scheme must look like, and until when. */
 export function promiseRule(p: SchemePromise): string {
   const until = `until the end of year ${p.until}`;
   switch (p.change) {
     case 'expertsOnly':
-      return `Every reviewer must be Relevant Experts ${until}, or the donor takes back the ${formatMoney(p.gift)}.`;
+      return `Every reviewer has to be Relevant Experts ${until}, or the donor takes back the ${formatMoney(p.gift)}.`;
     case 'lotteryFinalPick':
-      return `Every line into Funded must be a Lottery ${until}.`;
+      return `Every line into Funded has to be a Lottery ${until}.`;
     case 'publicVote':
-      return `Every line into Funded must come from a General Population block ${until}.`;
+      return `Every line into Funded has to come from a General Population block ${until}.`;
     case 'swapInUnderrepresented':
-      return `At least one underrepresented block must lead to Funded ${until}.`;
-    case 'raiseBar':
-      return `The last quality bar must be at least ${story.changes.raisedBar.toFixed(2)} ${until}.`;
+      return `At least one underrepresented block has to lead to Funded ${until}.`;
     case 'sureThings':
-      return `The last quality bar must be at least ${story.changes.sureThingsBar.toFixed(2)} ${until}, or lawmakers cut your budget by ${formatMoney(-story.promises.sureThingsCut[0])} a year for two years.`;
+      return `You can give at most ${story.changes.sureThingsGrants} grants a year ${until}, or lawmakers cut your budget by ${formatMoney(-story.promises.sureThingsCut[0])} a year for two years.`;
     case 'fewBigGrants':
       return `You can give at most ${story.changes.fewGrants} grants a year ${until}, or the senator stops the extra money.`;
     case 'manySmallGrants':
-      return `You must give at least ${story.changes.manyGrants} grants a year ${until}.`;
+      return `You have to give at least ${story.changes.manyGrants} grants a year ${until}.`;
     case 'longerShortlist':
       return `No line can be set to Few ${until}.`;
     case 'fundSomeTurnedDown':
-      return `A Lottery line must go from Turned down to Funded ${until}.`;
+      return `A Lottery line has to go from Turned down to Funded ${until}.`;
     case 'outsideCheck':
-      return `A General Scientists block must lead to Funded ${until}.`;
+      return `A General Scientists block has to lead to Funded ${until}.`;
   }
 }
 
 /** Shown on a choice that can't be made without breaking an earlier promise. */
-export function clashWarning(p: SchemePromise): string {
-  switch (p.change) {
-    case 'expertsOnly':
-      return `Breaks your deal with the billionaire, who takes back the ${formatMoney(p.gift)}.`;
-    case 'lotteryFinalPick':
-      return 'Breaks your promise to draw lots for the last step.';
-    case 'publicVote':
-      return 'Breaks your promise to give the public a vote.';
-    case 'swapInUnderrepresented':
-      return 'Breaks your promise to bring in reviewers from other schools.';
-    case 'outsideCheck':
-      return 'Breaks your promise to have outsiders check for harm.';
-    default:
-      // The other promises never clash: changeKeepingPromises can always keep them.
-      return 'Breaks an earlier promise.';
-  }
+export const clashWarning = (p: SchemePromise): string =>
+  `Breaks ${promiseName(p.change)}${p.gift ? `, who takes back the ${formatMoney(p.gift)}` : ''}.`;
+
+/** The last year of a promise made now. `year` is the first one it covers. */
+const promiseUntil = (year: number) => Math.min(game.totalYears, year + story.promises.years - 1);
+
+/** Shown on a choice that changes the scheme. Nothing once there are no more reviews to run. */
+export function promiseLength(year: number): string | undefined {
+  const years = promiseUntil(year) - year + 1;
+  if (years < 1) return undefined;
+  return years === 1 ? 'You have to keep this change for a year.' : 'You have to keep this change for two years.';
 }
 
-/** Experts only leaves no room for these reviewers, so it really does break them. */
-const NEEDS_OTHER_REVIEWERS: SchemeChange[] = ['publicVote', 'outsideCheck', 'swapInUnderrepresented'];
-/** The order promises are put back in: the ones that add a step first, then the ones about lines, bars and grants. */
+/** The order promises are put back in: the ones that add a step first, then the ones about lines and grants. */
 const RESTORE: SchemeChange[] = [
   'outsideCheck', 'publicVote', 'longerShortlist', 'fundSomeTurnedDown', 'lotteryFinalPick',
-  'raiseBar', 'sureThings', 'manySmallGrants', 'fewBigGrants',
+  'sureThings', 'manySmallGrants', 'fewBigGrants',
 ];
 
 /**
  * A news choice's change to the scheme. Where it would undo an earlier promise only by accident
  * (say, a new last step replacing the lottery or the public vote), that promise is put back on top.
+ * A promise that can't live with the new change (say, at least 10 grants against at most 5) stays broken.
  */
 export function changeKeepingPromises(scheme: Scheme, change: SchemeChange, promises: SchemePromise[]): Scheme {
   let next = changeScheme(scheme, change);
   for (const c of RESTORE) {
-    if (change === 'expertsOnly' && NEEDS_OTHER_REVIEWERS.includes(c)) continue;
-    if (promises.some((p) => p.change === c) && !keepsPromise(next, c)) next = changeScheme(next, c);
+    if (!promises.some((p) => p.change === c) || keepsPromise(next, c)) continue;
+    const restored = changeScheme(next, c);
+    if (keepsPromise(restored, change) || !keepsPromise(next, change)) next = restored;
   }
   return next;
 }
@@ -141,8 +146,8 @@ function punish<S extends Slice>(s: S, p: SchemePromise): S {
     dodges: s.dodges + (losses.length ? 1 : 0),
     pending: [
       ...s.pending.filter((e) => !(e.promise === p.change && e.delta > 0)),
-      ...losses.map((delta, i) => ({ year: year + i, kind: 'trust' as const, delta: Math.round(delta * dodgeScale(s.dodges)) })),
-      ...cuts.map((delta, i) => ({ year: year + i, kind: 'budget' as const, delta })),
+      ...losses.map((delta, i) => ({ year: year + i, kind: 'trust' as const, delta: Math.round(delta * dodgeScale(s.dodges)), broke: p.change })),
+      ...cuts.map((delta, i) => ({ year: year + i, kind: 'budget' as const, delta, broke: p.change })),
     ],
   };
 }
@@ -152,7 +157,7 @@ const punishBroken = <S extends Slice>(s: S): S => brokenPromises(s).reduce(puni
 /** A news choice changes the scheme: earlier promises it can't keep are broken, and it becomes one itself. */
 export function makePromise<S extends Slice>(s: S, change: SchemeChange, gift: number): S {
   const changed = punishBroken({ ...s, scheme: changeKeepingPromises(s.scheme, change, s.promises) });
-  const until = Math.min(game.totalYears, s.world.year + story.promises.years - 1);
+  const until = promiseUntil(s.world.year);
   return { ...changed, promises: [...changed.promises, { change, until, gift }] };
 }
 

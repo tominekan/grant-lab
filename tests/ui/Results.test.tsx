@@ -15,7 +15,7 @@ function setup(over = {}) {
 const mainHeading = () => screen.getAllByRole('heading')[0].textContent ?? '';
 
 describe('Results screen', () => {
-  it('won and lost headlines differ; lost mentions the foundation closing', () => {
+  it('won and lost headlines differ; lost mentions the fund closing', () => {
     const won = setup();
     const wonText = won.container.textContent ?? '';
     const wonHeading = mainHeading();
@@ -24,8 +24,8 @@ describe('Results screen', () => {
     const lostText = lost.container.textContent ?? '';
     expect(mainHeading()).not.toBe(wonHeading);
     expect(lostText).toMatch(/clos(ed|es|ing|ure)/i);
-    expect(lostText).toMatch(/foundation/i);
-    expect(wonText).not.toMatch(/foundation (has )?closed|closed its doors/i);
+    expect(lostText).toMatch(/fund closed in year/i);
+    expect(wonText).not.toMatch(/fund closed/i);
   });
 
   it('shows grade and rank, and no mission', () => {

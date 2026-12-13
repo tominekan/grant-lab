@@ -13,7 +13,7 @@ export function Results({ view, onPlayAgain }: { view: ResultsView; onPlayAgain:
       </header>
       <main className="results__grid">
         <section className="results__left">
-          <h1 className="results__headline">{won ? 'You ran the fund for ten years.' : `The foundation closed in year ${view.yearsPlayed}.`}</h1>
+          <h1 className="results__headline">{won ? 'You ran the fund for ten years.' : `The fund closed in year ${view.yearsPlayed}.`}</h1>
           <div className="results__hero">
             <div className="grade-seal">
               <span className="grade-seal__grade">{view.grade}</span>
@@ -25,15 +25,14 @@ export function Results({ view, onPlayAgain }: { view: ResultsView; onPlayAgain:
           </div>
 
           <div className="avgs">
-            <div className="avgs__head">
-              <h2 className="results__h2">Yearly averages</h2>
-              <span className="label">Out of 10</span>
-            </div>
+            <h2 className="results__h2">Yearly averages</h2>
             <div className="avgs__grid">
               {view.averages.map((a) => (
                 <div className="avgs__cell" key={a.label}>
                   <span className="avgs__label">{a.label}</span>
-                  <span className="avgs__value">{a.value}</span>
+                  <span className="avgs__value">
+                    {a.value} <small>{a.unit}</small>
+                  </span>
                 </div>
               ))}
             </div>
@@ -44,11 +43,11 @@ export function Results({ view, onPlayAgain }: { view: ResultsView; onPlayAgain:
           <div className="trustchart">
             <h2 className="results__h2">Public trust, year by year</h2>
             <LineChart
-              floorLabel="0 = the foundation closes"
+              floorLabel="0 = the fund closes"
               spec={{
                 kind: 'line',
                 title: 'Public trust, year by year',
-                yFormat: 'percent',
+                yFormat: 'number',
                 points: view.trustSeries.map((v, i) => ({ x: i, y: v / 100 })),
               }}
             />

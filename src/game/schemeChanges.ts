@@ -8,7 +8,6 @@ export type SchemeChange =
   | 'expertsOnly'
   | 'lotteryFinalPick'
   | 'publicVote'
-  | 'raiseBar'
   | 'sureThings'
   | 'fewBigGrants'
   | 'manySmallGrants'
@@ -106,15 +105,7 @@ function outsideCheck(scheme: Scheme): Scheme {
   return done.ok ? done.scheme : scheme;
 }
 
-/** Every block whose Passed output goes to Funded has at least this quality bar. */
-const raiseBarTo =
-  (bar: number) =>
-  (scheme: Scheme): Scheme => ({
-    ...scheme,
-    reviewers: scheme.reviewers.map((r) =>
-      r.bar < bar && scheme.lines.some((l) => l.from === r.id && l.port === 'passed' && l.to === FUNDED_ID) ? { ...r, bar } : r,
-    ),
-  });
+const atMostGrants = (n: number) => (s: Scheme): Scheme => ({ ...s, grantSlots: Math.min(s.grantSlots, n) });
 
 /** Every Few line becomes Some. */
 const longerShortlist = (scheme: Scheme): Scheme => ({
@@ -137,9 +128,8 @@ const CHANGES: Record<SchemeChange, (s: Scheme) => Scheme> = {
   expertsOnly,
   lotteryFinalPick,
   publicVote,
-  raiseBar: raiseBarTo(C.raisedBar),
-  sureThings: raiseBarTo(C.sureThingsBar),
-  fewBigGrants: (s) => ({ ...s, grantSlots: Math.min(s.grantSlots, C.fewGrants) }),
+  sureThings: atMostGrants(C.sureThingsGrants),
+  fewBigGrants: atMostGrants(C.fewGrants),
   manySmallGrants: (s) => ({ ...s, grantSlots: Math.max(s.grantSlots, C.manyGrants) }),
   longerShortlist,
   fundSomeTurnedDown,

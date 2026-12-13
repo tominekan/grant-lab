@@ -124,7 +124,7 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-const SAVE_KEY = 'grant-lab-save-v10';
+const SAVE_KEY = 'grant-lab-save-v11';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -149,6 +149,7 @@ function looksLikeGameState(x: unknown): x is GameState {
     isObject(x.firedScenarios) &&
     Array.isArray(x.pending) &&
     Array.isArray(x.promises) &&
+    isNum(x.promisesKept) &&
     Array.isArray(x.trustHistory) &&
     'current' in x &&
     'lastYear' in x &&
@@ -168,8 +169,7 @@ export function loadGame(): GameState {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      // Games saved before kept promises were counted start from none.
-      if (looksLikeGameState(parsed)) return { ...parsed, promisesKept: parsed.promisesKept ?? 0 };
+      if (looksLikeGameState(parsed)) return parsed;
     }
   } catch {
     /* storage unavailable or corrupt: start fresh */

@@ -133,7 +133,7 @@ export function Hub({
 
       <main className="hub-grid">
         <section className="hub-left">
-          <h2 className="sr-only">Your foundation</h2>
+          <h2 className="sr-only">Your fund</h2>
 
           <div className="meter-block meter-block--strong">
             <div className="meter-block__row">
@@ -183,12 +183,14 @@ export function Hub({
           {view.brokenPromises.length > 0 && (
             <div className="hub-promise">
               <div role="status">
-                <h3 className="hub-promise__title">
-                  <WarningIcon />
-                  Your scheme breaks {view.brokenPromises.length === 1 ? 'a promise' : `${view.brokenPromises.length} promises`}
-                </h3>
-                {view.brokenPromises.map((rule) => (
-                  <p key={rule}>{rule}</p>
+                {view.brokenPromises.map(({ name, rule }) => (
+                  <div key={name} className="hub-promise__item">
+                    <h3 className="hub-promise__title">
+                      <WarningIcon />
+                      You’re breaking {name}
+                    </h3>
+                    <p>{rule}</p>
+                  </div>
                 ))}
               </div>
               <button type="button" className="btn btn--quiet" onClick={() => onOpen('scheme')}>

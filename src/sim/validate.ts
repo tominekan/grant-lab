@@ -58,7 +58,6 @@ export function validateScheme(scheme: Scheme): ValidationResult {
   for (const r of scheme.reviewers) {
     const name = blockLabel(scheme, r.id);
     if (!(r.column >= 1)) errors.push(`${name} must sit in a reviewer column.`);
-    if (!(r.bar >= 0 && r.bar <= 1)) errors.push(`${name}: the quality bar must be between 0 and 1.`);
   }
 
   for (const line of scheme.lines) errors.push(...lineErrors(scheme, line));

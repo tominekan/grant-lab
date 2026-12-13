@@ -48,7 +48,7 @@ describe('scenarioView', () => {
     expect(v.choices.map((c) => c.letter)).toEqual(['A', 'B']);
     expect(v.choices[0].label).toBe('Redesign the process');
     expect(v.choices[1].label).toBe('Say nothing');
-    expect(v.choices[1].costLabel).toBe('$0');
+    expect(v.choices[1].costs).toEqual(['$0']);
     expect(v.chart?.kind).toBe('bars');
     expect(v.headline.length).toBeGreaterThan(0);
     if (v.chart?.kind === 'bars') {

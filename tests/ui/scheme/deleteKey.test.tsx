@@ -95,17 +95,9 @@ describe('deleting with the keyboard', () => {
     expect(lineBtn(GS_TO_RE)).toBeNull();
   });
 
-  it('still deletes when focus is on a quality bar slider', async () => {
-    const user = setup();
-    await user.click(screen.getByRole('button', { name: 'Relevant Experts settings' }));
-    screen.getByRole('slider', { name: 'Quality bar' }).focus();
-    await user.keyboard('{Backspace}');
-    expect(group('Relevant Experts')).toBeNull();
-  });
-
   it('ignores the keys while the discard dialog is open', async () => {
     const user = setup();
-    await user.click(within(group('Funded')!).getByRole('button', { name: 'Increase grant slots' }));
+    await user.click(within(group('Funded')!).getByRole('button', { name: 'More grants' }));
     await user.click(lineBtn(/^Line: Relevant Experts · Passed → Funded/)!);
     await user.click(screen.getByRole('button', { name: 'Back to hub' }));
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
@@ -118,6 +110,6 @@ describe('deleting with the keyboard', () => {
     await user.click(screen.getByRole('button', { name: 'Relevant Experts settings' }));
     expect(screen.getByRole('button', { name: 'Remove block' })).toHaveAttribute('aria-keyshortcuts', 'Backspace Delete');
     await user.click(lineBtn(GS_TO_RE)!);
-    expect(screen.getByRole('button', { name: 'Delete line' })).toHaveAttribute('aria-keyshortcuts', 'Backspace Delete');
+    expect(screen.getByRole('button', { name: 'Remove line' })).toHaveAttribute('aria-keyshortcuts', 'Backspace Delete');
   });
 });

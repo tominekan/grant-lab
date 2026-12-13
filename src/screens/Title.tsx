@@ -5,6 +5,7 @@ export interface TitleProps {
   continueYear: number;
   onNewGame: () => void;
   onContinue: () => void;
+  onHowTo: () => void;
 }
 
 function PipelineIllustration() {
@@ -13,13 +14,13 @@ function PipelineIllustration() {
       <div className="title-art__flow">
         <div className="title-art__box">Applications</div>
         <span className="title-art__line" />
-        <i className="title-art__label">lottery</i>
+        <i className="title-art__label">everyone</i>
         <span className="title-art__line" />
-        <div className="title-art__box">Experts</div>
+        <div className="title-art__box">General Population</div>
         <span className="title-art__line" />
         <i className="title-art__label">best</i>
         <span className="title-art__line" />
-        <div className="title-art__box title-art__box--hot">Outside experts</div>
+        <div className="title-art__box title-art__box--hot">Relevant Experts</div>
         <span className="title-art__line title-art__line--dashed" />
         <i className="title-art__label">lottery</i>
         <span className="title-art__line title-art__line--dashed" />
@@ -33,7 +34,7 @@ function PipelineIllustration() {
   );
 }
 
-export function Title({ canContinue, continueYear, onNewGame, onContinue }: TitleProps) {
+export function Title({ canContinue, continueYear, onNewGame, onContinue, onHowTo }: TitleProps) {
   return (
     <div className="screen screen--title">
       <div className="title-body">
@@ -56,6 +57,9 @@ export function Title({ canContinue, continueYear, onNewGame, onContinue }: Titl
                 <small>Year {continueYear} of 10</small>
               </button>
             )}
+            <button type="button" className="title-menu__item" onClick={onHowTo}>
+              <span>How to Play</span>
+            </button>
           </nav>
         </section>
         <section className="title-aside">

@@ -8,7 +8,6 @@ import {
   disconnect,
   maxColumn,
   removeReviewer,
-  setBar,
   setGrantSlots,
   setLineKind,
   setLineSize,
@@ -83,10 +82,10 @@ describe('maxColumn', () => {
 });
 
 describe('addReviewer', () => {
-  it('adds a block with the default quality bar and a fresh id', () => {
+  it('adds a block with a fresh id', () => {
     const [s, id] = okId(addReviewer(EMPTY, 'relevantExperts', 1));
     expect(s.reviewers).toEqual([
-      { id, type: 'relevantExperts', column: 1, bar: schemeConfig.defaults.bar },
+      { id, type: 'relevantExperts', column: 1 },
     ]);
   });
 
@@ -174,28 +173,15 @@ describe('removeReviewer', () => {
 });
 
 describe('setReviewerType', () => {
-  it('changes the type but keeps lines, column and quality bar', () => {
-    let s = ok(setBar(twoBlocks(), 'r1', 0.7));
-    const before = s;
-    s = ok(setReviewerType(s, 'r1', 'underrepGeneralScientists'));
+  it('changes the type but keeps lines and column', () => {
+    const before = twoBlocks();
+    const s = ok(setReviewerType(before, 'r1', 'underrepGeneralScientists'));
     expect(node(s, 'r1')).toEqual({ ...node(before, 'r1'), type: 'underrepGeneralScientists' });
     expect(s.lines).toEqual(before.lines);
   });
 
   it('reports an unknown id', () => {
     fails(setReviewerType(EMPTY, 'r9', 'generalPopulation'));
-  });
-});
-
-describe('setBar', () => {
-  it('clamps to 0–1 and rounds to two decimals, on that block only', () => {
-    const bar = (v: number) => node(ok(setBar(twoBlocks(), 'r1', v)), 'r1').bar;
-    expect([bar(1.7), bar(-0.3), bar(0.6666)]).toEqual([1, 0, 0.67]);
-    expect(node(ok(setBar(twoBlocks(), 'r1', 0.9)), 'r2').bar).toBe(schemeConfig.defaults.bar);
-  });
-
-  it('reports an unknown id', () => {
-    fails(setBar(EMPTY, 'r1', 0.5));
   });
 });
 
@@ -300,10 +286,10 @@ describe('setLineSize', () => {
     }
   });
 
-  it('refuses a size on a line into Funded, which fills the grant slots', () => {
+  it('refuses a size on a line into Funded, which fills its share of the grants', () => {
     const s = twoBlocks();
     const id = s.lines[2]!.id;
-    for (const kind of ['best', 'lottery'] as const) fails(setLineSize(ok(setLineKind(s, id, kind)), id, 'few'), /grant slots/);
+    for (const kind of ['best', 'lottery'] as const) fails(setLineSize(ok(setLineKind(s, id, kind)), id, 'few'), /share of the grants/);
   });
 
   it('refuses a size on an Everyone line', () => {
@@ -375,9 +361,9 @@ describe('applyEdit', () => {
     s = ok(applyEdit(s, { type: 'connect', from: POOL_ID, port: 'out', to: 'r1' }));
     s = ok(applyEdit(s, { type: 'connect', from: 'r1', port: 'passed', to: FUNDED_ID, kind: 'best' }));
     s = ok(applyEdit(s, { type: 'setGrantSlots', n: 8 }));
-    s = ok(applyEdit(s, { type: 'setBar', id: 'r1', value: 0.7 }));
+    s = ok(applyEdit(s, { type: 'setReviewerType', id: 'r1', reviewerType: 'relevantExperts' }));
     expect(validateScheme(s).ok).toBe(true);
-    expect(node(s, 'r1').bar).toBe(0.7);
+    expect(node(s, 'r1').type).toBe('relevantExperts');
   });
 
   it('passes errors through', () => {

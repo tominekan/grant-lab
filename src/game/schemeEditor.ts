@@ -22,7 +22,6 @@ const E = schemeConfig.editor;
 const done = (scheme: Scheme, id?: string): EditResult => ({ ok: true, scheme, id });
 const fail = (error: string): EditResult => ({ ok: false, error });
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
-const round2 = (x: number) => Math.round(x * 100) / 100;
 
 const findReviewer = (s: Scheme, id: string) => s.reviewers.find((r) => r.id === id);
 const findLine = (s: Scheme, id: string) => s.lines.find((l) => l.id === id);
@@ -71,12 +70,7 @@ export function addReviewer(s: Scheme, type: ReviewerType, column: number, inser
   const shifted = insertColumn
     ? s.reviewers.map((r) => (r.column >= col ? { ...r, column: r.column + 1 } : r))
     : s.reviewers;
-  const node: ReviewerNode = {
-    id,
-    type,
-    column: col,
-    bar: schemeConfig.defaults.bar,
-  };
+  const node: ReviewerNode = { id, type, column: col };
   return done({ ...s, reviewers: [...shifted, node] }, id);
 }
 
@@ -92,11 +86,6 @@ export function removeReviewer(s: Scheme, id: string): EditResult {
 
 export function setReviewerType(s: Scheme, id: string, type: ReviewerType): EditResult {
   return updateReviewer(s, id, (r) => ({ ...r, type }));
-}
-
-export function setBar(s: Scheme, id: string, value: number): EditResult {
-  const bar = round2(clamp(value, 0, 1));
-  return updateReviewer(s, id, (r) => ({ ...r, bar }));
 }
 
 export function connect(s: Scheme, req: ConnectRequest): EditResult {
@@ -129,7 +118,7 @@ export function setLineSize(s: Scheme, lineId: string, size: LineSize): EditResu
   return updateLine(s, lineId, (l) => {
     if (lineHasSize(l)) return { ...l, size };
     return l.to === FUNDED_ID && l.kind !== 'everyone'
-      ? 'A line into Funded always fills the grant slots, so it has no size.'
+      ? 'A line into Funded always fills its share of the grants, so it has no size.'
       : 'This line takes everyone, so it has no size.';
   });
 }
@@ -149,7 +138,7 @@ export function blockWarnings(s: Scheme): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const r of s.reviewers) {
     const attached = (port: Port) => s.lines.some((l) => l.from === r.id && l.port === port);
-    out[r.id] = attached('passed') ? [] : ['Passed has no line, so proposals over the bar go nowhere.'];
+    out[r.id] = attached('passed') ? [] : ['Passed has no line, so the proposals that pass go nowhere.'];
   }
   return out;
 }
@@ -158,7 +147,6 @@ export type EditAction =
   | { type: 'addReviewer'; reviewerType: ReviewerType; column: number; insertColumn?: boolean }
   | { type: 'removeReviewer'; id: string }
   | { type: 'setReviewerType'; id: string; reviewerType: ReviewerType }
-  | { type: 'setBar'; id: string; value: number }
   | ({ type: 'connect' } & ConnectRequest)
   | { type: 'disconnect'; lineId: string }
   | { type: 'setLineKind'; lineId: string; kind: LineKind }
@@ -174,8 +162,6 @@ export function applyEdit(s: Scheme, a: EditAction): EditResult {
       return removeReviewer(s, a.id);
     case 'setReviewerType':
       return setReviewerType(s, a.id, a.reviewerType);
-    case 'setBar':
-      return setBar(s, a.id, a.value);
     case 'connect':
       return connect(s, a);
     case 'disconnect':

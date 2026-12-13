@@ -31,16 +31,16 @@ describe('what became of each proposal', () => {
     expect(r.fates.size).toBe(200);
     expect(count(SKIM, 'funded')).toBe(8);
     expect(count(SKIM, 'unread')).toBe(150);
-    expect(count(SKIM, 'belowBar') + count(SKIM, 'notPicked')).toBe(42);
+    expect(count(SKIM, 'turnedDown') + count(SKIM, 'notPicked')).toBe(42);
   });
 
   it('counts proposals that reached Funded with no grant left', () => {
     const s = expertsThen(line('r1', 'passed', FUNDED_ID, 'everyone'));
     const r = yearOf(s);
-    const passed = r.pool.filter((p) => p.panelScore !== undefined && p.panelScore >= 0.6).length;
+    const passed = r.pool.filter((p) => p.panelScore !== undefined && p.panelScore >= schemeConfig.passMark).length;
     expect(passed).toBeGreaterThan(8);
     expect(count(s, 'overCapacity')).toBe(passed - 8);
-    expect(count(s, 'belowBar')).toBe(50 - passed);
+    expect(count(s, 'turnedDown')).toBe(50 - passed);
   });
 
   it('records how many proposals each line carried', () => {
@@ -104,7 +104,7 @@ describe('yearReviewView', () => {
     expect(v.missed.every((p) => p.reason && p.worth === 'Excellent')).toBe(true);
     expect(v.title).toMatch(/^You funded \d+ of the \d+ excellent proposals\.$/);
     expect(v.gameOver).toBe(false);
-    expect(v.stats.map((c) => c.label)).toEqual(['Quality', 'Diversity of ideas', 'Public trust', 'Budget']);
+    expect(v.stats.map((c) => c.label)).toEqual(['Quality', 'Diversity', 'Public trust', 'Budget']);
   });
 
   it('says why most of the excellent ones were missed', () => {

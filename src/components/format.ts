@@ -1,9 +1,8 @@
-/** "$32k", "$4.5k", "−$4k". Money is whole dollars. */
+/** "$32k", "$10.6k", "$300", "−$4k": to the nearest $100, so amounts shown next to each other add up. */
 export function formatMoney(dollars: number): string {
   const sign = dollars < 0 ? '−' : '';
-  const k = Math.abs(dollars) / 1000;
-  const rounded = k >= 10 || Number.isInteger(k) ? Math.round(k) : Math.round(k * 10) / 10;
-  return `${sign}$${rounded}k`;
+  const hundreds = Math.round(Math.abs(dollars) / 100);
+  return hundreds < 10 ? `${sign}$${hundreds * 100}` : `${sign}$${hundreds / 10}k`;
 }
 
 /** Signed delta with a real minus sign: "+3", "−2", "0". */

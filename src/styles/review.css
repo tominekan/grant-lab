@@ -15,6 +15,11 @@
   width: 100%;
   margin: 0 auto;
 }
+@media (max-width: 720px) {
+  .flow {
+    padding: 12px 8px;
+  }
+}
 .flow__line {
   fill: none;
   stroke: #9ca3af;

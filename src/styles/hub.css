@@ -197,10 +197,14 @@
   align-items: center;
   gap: 8px;
   font-size: 20px;
+  line-height: 1.25;
   color: var(--orange);
 }
 .hub-promise__title svg {
   flex-shrink: 0;
+}
+.hub-promise__item + .hub-promise__item {
+  margin-top: 14px;
 }
 .hub-promise p {
   margin: 6px 0 0;
@@ -540,7 +544,7 @@
 .howto__steps,
 .howto__rules,
 .howto__rules dd,
-.howto__rules ul {
+.howto__terms ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -574,10 +578,13 @@
   font-size: 17px;
   color: var(--ink);
 }
-.howto__rules ul {
-  margin-top: 6px;
+.howto__terms ul {
+  margin-top: 8px;
 }
-.howto__rules b {
+.howto__terms li {
+  padding: 3px 0;
+}
+.howto__terms b {
   font-weight: 500;
   color: var(--ink);
 }

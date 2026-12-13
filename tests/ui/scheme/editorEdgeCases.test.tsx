@@ -121,14 +121,6 @@ describe('settings panels', () => {
     expect(lineBtn(/^Line: Application pool → General Scientists/)).toHaveTextContent('Lottery · Many');
   });
 
-  it('shows slider values as text', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
-    const panel = screen.getByRole('dialog', { name: 'Block settings' });
-    expect(within(panel).getByLabelText('Quality bar')).toHaveAttribute('aria-valuetext', '0.60');
-    expect(panel).toHaveTextContent('0.60');
-  });
-
   it('has panel headings, and moves focus into the panel then back to the trigger', async () => {
     const { user } = setup();
     const gear = screen.getByRole('button', { name: 'General Scientists settings' });
@@ -141,12 +133,12 @@ describe('settings panels', () => {
     expect(document.activeElement).toBe(gear);
   });
 
-  it('block settings have a type and a quality bar, and no column', async () => {
+  it('block settings have a type and nothing else', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'General Scientists settings' }));
     const panel = within(screen.getByRole('dialog', { name: 'Block settings' }));
     expect(panel.getAllByRole('combobox')).toEqual([panel.getByLabelText('Block type')]);
-    expect(panel.getByRole('slider', { name: 'Quality bar' })).toBeInTheDocument();
+    expect(panel.queryByRole('slider')).toBeNull();
   });
 
   it('says Everyone lines split what is left, only when two of them share an output', async () => {
@@ -195,19 +187,19 @@ describe('connect list', () => {
   });
 });
 
-describe('grant slots bounds', () => {
+describe('limits on the number of grants', () => {
   it('stops at the minimum and maximum', async () => {
     const lo = setup({ ...defaultScheme(), grantSlots: minGrantSlots });
     const funded = group('Funded');
-    expect(within(funded).getByRole('button', { name: 'Decrease grant slots' })).toBeDisabled();
-    expect(funded).toHaveTextContent(/1\s+slot\b/);
+    expect(within(funded).getByRole('button', { name: 'Fewer grants' })).toBeDisabled();
+    expect(funded).toHaveTextContent(/1\s+grant\b/);
     expect(lo.user).toBeTruthy();
   });
 
   it('disables + at the maximum', () => {
     setup({ ...defaultScheme(), grantSlots: maxGrantSlots });
-    expect(within(group('Funded')).getByRole('button', { name: 'Increase grant slots' })).toBeDisabled();
-    expect(within(group('Funded')).getByRole('button', { name: 'Decrease grant slots' })).toBeEnabled();
+    expect(within(group('Funded')).getByRole('button', { name: 'More grants' })).toBeDisabled();
+    expect(within(group('Funded')).getByRole('button', { name: 'Fewer grants' })).toBeEnabled();
   });
 });
 
@@ -221,7 +213,7 @@ describe('leaving with unsaved changes', () => {
 
   it('asks before discarding; Keep editing stays, Discard leaves', async () => {
     const { user, onBack } = setup();
-    await user.click(within(group('Funded')).getByRole('button', { name: 'Increase grant slots' }));
+    await user.click(within(group('Funded')).getByRole('button', { name: 'More grants' }));
     await user.click(screen.getByRole('button', { name: 'Back to hub' }));
     const dlg = screen.getByRole('alertdialog', { name: /Discard changes/ });
     expect(dlg).toHaveAttribute('aria-modal', 'true');
@@ -241,8 +233,8 @@ describe('leaving with unsaved changes', () => {
   it('an edit undone by hand is not unsaved', async () => {
     const { user, onBack } = setup();
     const funded = group('Funded');
-    await user.click(within(funded).getByRole('button', { name: 'Increase grant slots' }));
-    await user.click(within(funded).getByRole('button', { name: 'Decrease grant slots' }));
+    await user.click(within(funded).getByRole('button', { name: 'More grants' }));
+    await user.click(within(funded).getByRole('button', { name: 'Fewer grants' }));
     await user.click(screen.getByRole('button', { name: 'Back to hub' }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });

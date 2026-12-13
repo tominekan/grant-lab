@@ -18,10 +18,10 @@ describe('HowTo', () => {
     expect(screen.getByRole('heading', { level: 1, name: /how to play/i })).toBeInTheDocument();
   });
 
-  it('explains that each year a batch of applications runs through the scheme', () => {
+  it('says how many people apply each year, and what the player decides', () => {
     const { container } = setup();
     const text = container.textContent ?? '';
-    expect(text).toContain(`${schemeConfig.proposals.basePerYear} applications`);
+    expect(text).toContain(`${schemeConfig.proposals.basePerYear} people apply`);
     expect(text).toMatch(/how the winners are picked/i);
   });
 
@@ -40,6 +40,14 @@ describe('HowTo', () => {
     expect(text).toMatch(/trust reaches zero/i);
     expect(text).toMatch(/money/i);
     expect(text).toMatch(/\$14k a year/i);
+  });
+
+  it('explains the two outputs, the kinds of line, and promises', () => {
+    const { container } = setup();
+    for (const term of ['Passed', 'Turned down', 'Best', 'Lottery', 'Everyone', 'Few, Some or Many'])
+      expect(screen.getByText(`${term}:`)).toBeInTheDocument();
+    expect(container.textContent).toMatch(/keep that change for two years/);
+    expect(schemeConfig.story.promises.years).toBe(2);
   });
 
   it('never mentions a trustworthiness stat', () => {

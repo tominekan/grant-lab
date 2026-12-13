@@ -82,26 +82,6 @@ export function BlockSettings(props: { scheme: Scheme; id: string; dispatch: Dis
             ))}
           </select>
         </div>
-        <div className="se-field">
-          <label className="label" htmlFor={`${uid}-bar`}>
-            Quality bar <b aria-hidden="true">{node.bar.toFixed(2)}</b>
-          </label>
-          <div className="se-slider">
-            <span aria-hidden="true">Low</span>
-            <input
-              id={`${uid}-bar`}
-              type="range"
-              aria-label="Quality bar"
-              min={0}
-              max={1}
-              step={0.05}
-              value={node.bar}
-              aria-valuetext={node.bar.toFixed(2)}
-              onChange={(e) => dispatch({ type: 'setBar', id, value: Number(e.target.value) })}
-            />
-            <span aria-hidden="true">High</span>
-          </div>
-        </div>
         <div className="se-panel__actions">
           <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'removeReviewer', id })}>
             Remove block
@@ -169,7 +149,7 @@ export function LineSettings(props: { scheme: Scheme; id: string; dispatch: Disp
         )}
         <div className="se-panel__actions">
           <button type="button" className="se-btn se-btn--danger" aria-keyshortcuts="Backspace Delete" title="Shortcut: Backspace or Delete" onClick={() => dispatch({ type: 'disconnect', lineId: id })}>
-            Delete line
+            Remove line
           </button>
         </div>
       </div>

@@ -77,7 +77,7 @@ describe('what good news does', () => {
       expect(gain(respond(s.id))).toBeGreaterThan(0);
       expect(gain(dodge(s.id))).toBeGreaterThan(gain(respond(s.id)));
       expect(s.effects.flat().some((e) => e.kind === 'income')).toBe(false);
-      expect(scenarioView(g).choices[0].costLabel).toMatch(/^\+\$/);
+      expect(scenarioView(g).choices[0].costs).toEqual([expect.stringMatching(/^\+\$\dk$/)]);
     }
   });
 
@@ -101,17 +101,15 @@ describe('what good news does', () => {
 });
 
 describe('keeping promises', () => {
-  const promised = (change: 'raiseBar' | 'fewBigGrants', keep: boolean) => {
+  const promised = (change: 'manySmallGrants' | 'fewBigGrants', keep: boolean) => {
     const g = startGame(1);
-    const scheme = change === 'raiseBar' && keep
-      ? { ...DEFAULT_SCHEME, reviewers: DEFAULT_SCHEME.reviewers.map((r) => ({ ...r, bar: 0.9 })) }
-      : { ...DEFAULT_SCHEME, grantSlots: keep ? 4 : 8 };
+    const scheme = { ...DEFAULT_SCHEME, grantSlots: !keep ? 8 : change === 'manySmallGrants' ? 10 : 4 };
     return reducer({ ...g, scheme, promises: [{ change, until: g.world.year, gift: 0 }] }, { type: 'next' }).promisesKept;
   };
 
   it('counts a promise kept to the end, but not a broken one or a politician’s terms', () => {
-    expect(promised('raiseBar', true)).toBe(1);
-    expect(promised('raiseBar', false)).toBe(0);
+    expect(promised('manySmallGrants', true)).toBe(1);
+    expect(promised('manySmallGrants', false)).toBe(0);
     expect(promised('fewBigGrants', true)).toBe(0);
   });
 });

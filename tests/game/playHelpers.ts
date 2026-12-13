@@ -80,3 +80,7 @@ export function playToScenario(s: GameState, id: string, maxSteps = 100): GameSt
   }
   return null;
 }
+
+/** Trust or money from earlier choices that landed in the last reviews. */
+export const landed = (g: GameState, kind: 'trust' | 'budget') =>
+  g.lastYear!.landed.filter((e) => e.kind === kind).reduce((sum, e) => sum + e.delta, 0);

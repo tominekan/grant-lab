@@ -44,6 +44,10 @@ export default function App() {
           continueYear={state.world.year}
           onNewGame={newGame}
           onContinue={toHub}
+          onHowTo={() => {
+            dispatch({ type: 'start' });
+            dispatch({ type: 'goTo', screen: 'howTo' });
+          }}
         />
       );
     case 'hub':
