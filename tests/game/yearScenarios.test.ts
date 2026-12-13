@@ -90,12 +90,12 @@ describe('scenario content', () => {
     }
   });
 
-  it('all 14 ideas can be found, and nothing unlocks an unknown idea', () => {
-    expect(Object.keys(IDEAS)).toHaveLength(14);
+  it('all 13 ideas can be found, and nothing unlocks an unknown idea', () => {
+    expect(Object.keys(IDEAS)).toHaveLength(13);
     const reachable = new Set<IdeaId>(STORY_SCENARIOS.flatMap((s) => s.ideas.filter((i): i is IdeaId => i !== null)));
     expect([...reachable].sort()).toEqual(Object.keys(IDEAS).sort());
     const numbers = Object.values(IDEAS).map((i) => i.number);
-    expect(new Set(numbers).size).toBe(14);
+    expect(new Set(numbers).size).toBe(13);
   });
 
   it('never names an author or uses an emoji', () => {

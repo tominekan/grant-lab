@@ -13,7 +13,6 @@ export type IdeaId =
   | 'trustByResponding'
   | 'voiceWithoutVote'
   | 'disagreementNotFailure'
-  | 'feedbackBeatsFlatNo'
   | 'pipelinePromise'
   | 'freedomWithResponsibility'
   | 'whatWouldChangeMind'
@@ -100,11 +99,5 @@ export const IDEAS: Record<IdeaId, IdeaCard> = {
     number: '13',
     title: "Consensus isn't the only signal",
     text: 'Most science that matters for policy has no consensus yet. How scientists respond to the evidence matters too.',
-  },
-  feedbackBeatsFlatNo: {
-    id: 'feedbackBeatsFlatNo',
-    number: '14',
-    title: 'Feedback beats a flat no',
-    text: 'Telling applicants why they were turned down helps good ideas come back stronger.',
   },
 };

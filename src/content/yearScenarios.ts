@@ -231,21 +231,4 @@ export const YEAR_SCENARIOS: StoryScenario[] = [
     ideas: [null, 'trustByResponding'],
     effects: [[], []],
   },
-  {
-    id: 'flatNo',
-    year: 2,
-    answers: 0,
-    headline: 'Rejected in one line: “Nobody told us what was wrong”',
-    dek: 'Almost everyone who applies to the fund gets the same form letter back.',
-    prompt: 'Your reviewers wrote comments on every proposal they read. Applicants never see them.',
-    choices: [
-      { label: 'Send the reviewers’ comments', description: 'Tell applicants what was weak, and invite them to apply again.' },
-      { label: 'Keep the form letter', description: 'It’s quick, and nobody can argue with it.' },
-    ],
-    costs: [1_000, 0],
-    trustNow: [0, 1],
-    trustLater: [later([1, 3], [2, 1]), later([1, -4])],
-    ideas: ['feedbackBeatsFlatNo', null],
-    effects: [[{ kind: 'applicants', nonElite: 1.1, years: 2 }], []],
-  },
 ];

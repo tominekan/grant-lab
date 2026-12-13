@@ -161,9 +161,9 @@ Scenarios are the main driver. Delayed effects land when the next year starts; t
 - Clicking a line opens its settings: type, and Few / Some / Many (Best and Lottery lines that don't end at Funded).
 - Clicking a block opens its settings: type and the quality bar slider. No column picker and no explanatory text (both removed on purpose).
 
-## Idea cards (14 total)
+## Idea cards (13 total)
 
-All 14 are in `src/content/ideas.ts`. Card text stays plain language with no author names. Each yearly scenario unlocks one card from the choice that responds. "The messenger's dilemma" was dropped to keep 14.
+All 13 are in `src/content/ideas.ts`. Card text stays plain language with no author names. Each yearly scenario unlocks one card from the choice that responds. "Feedback beats a flat no" and its scenario were removed on purpose: they had no source in the course and weren't about the project's core ideas.
 
 | # | Card | Plain-language idea | Unlocked by | Source in the course (developer reference only) |
 |---|---|---|---|---|
@@ -180,16 +180,15 @@ All 14 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 | 11 | Disagreement isn't failure | Reporting a split along with the evidence on each side can keep trust | splitPanel | Schipani: reporting disagreement |
 | 12 | Taking only what's useful | Using a community's knowledge selectively, on your own terms, is taking, not including | localKnowledge | Santana & Lopez-Huertas: extraction / bounded recognition |
 | 13 | Consensus isn't the only signal | Most science that matters for policy has no consensus yet | consensus | Schipani: limits of the consensus model |
-| 14 | Feedback beats a flat no | Telling applicants why they were turned down helps good ideas come back stronger | flatNo | — |
 
 ## Scenarios
 
-Every year brings one. Priority: a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 14 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
+Every year brings one. Priority: a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
 - `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded).
 - `income`: a budget change for the next few years (budgetCut: −$3k for 2 years).
 - `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
 
-budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, honestBroker, localKnowledge, publicVote, sharedStandards, consensus, auditError, flatNo.
+budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, honestBroker, localKnowledge, publicVote, sharedStandards, consensus, auditError.
 
 ### Promises (settled)
 A choice that changes the scheme is a promise to keep it that way for the next 2 years of reviews (`src/game/promises.ts`, numbers in `schemeConfig.story.promises`). The game makes the change itself; the player can undo it, at a price.

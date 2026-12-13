@@ -212,13 +212,10 @@ describe('saved games', () => {
     vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) });
   };
 
-  it('remember promises, and load if they were saved before promises existed', () => {
+  it('remember promises', () => {
     store();
     const g = choose('publicVote');
     saveGame(g);
     expect(loadGame()).toEqual(g);
-    const { promises: _, ...old } = g;
-    saveGame(old as GameState);
-    expect(loadGame()).toEqual({ ...g, promises: [] });
   });
 });
