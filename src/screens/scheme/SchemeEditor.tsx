@@ -29,6 +29,8 @@ function isTyping(t: EventTarget | null): boolean {
 
 export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
   const [draft, setDraft] = useState<Scheme>(scheme);
+  /** Earlier versions of the draft, newest last, and the ones undone since the last edit, next one last. */
+  const [history, setHistory] = useState<{ past: Scheme[]; undone: Scheme[] }>({ past: [], undone: [] });
   const [selection, setSelection] = useState<Selection>({});
   const [messages, setMessages] = useState<string[]>([]);
   const [askDiscard, setAskDiscard] = useState(false);
@@ -57,6 +59,7 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
       setMessages([res.error]);
       return;
     }
+    if (JSON.stringify(res.scheme) !== JSON.stringify(draft)) setHistory({ past: [...history.past, draft], undone: [] });
     setDraft(res.scheme);
     setMessages([]);
     switch (action.type) {
@@ -75,6 +78,37 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
         break;
     }
   };
+
+  const undo = () => {
+    const to = history.past.at(-1);
+    if (to) step(to, { past: history.past.slice(0, -1), undone: [...history.undone, draft] });
+  };
+  const redo = () => {
+    const to = history.undone.at(-1);
+    if (to) step(to, { past: [...history.past, draft], undone: history.undone.slice(0, -1) });
+  };
+  const step = (to: Scheme, next: typeof history) => {
+    setDraft(to);
+    setHistory(next);
+    setMessages([]);
+    // Ids get reused, so the same id may now be a different block or line.
+    setSelection({});
+  };
+
+  // Ctrl/Cmd + Z undoes the last edit; with Shift, or Ctrl + Y, it is redone.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (askDiscard || !(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || isTyping(e.target)) return;
+      const key = e.key.toLowerCase();
+      const redoing = (key === 'z' && e.shiftKey) || (key === 'y' && e.ctrlKey);
+      if (key !== 'z' && !redoing) return;
+      e.preventDefault();
+      if (redoing) redo();
+      else undo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   // Backspace / Delete removes the selected block or line, wherever focus is.
   const toDelete: EditAction | null = askDiscard
