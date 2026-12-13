@@ -214,17 +214,23 @@
   padding: 0 4px 60px 0;
   transform-origin: 0 0;
 }
-/* Zoom buttons, in the board's bottom right corner. */
-.se-zoom {
+/* Undo, redo and zoom buttons, in the board's bottom right corner. */
+.se-tools {
   position: absolute;
   right: 20px;
   bottom: 10px;
   z-index: 4;
   display: flex;
+  gap: 10px;
+}
+.se-tools__group {
+  display: flex;
   background: var(--white);
   border: 1px solid var(--ink);
 }
-.se-zoom button {
+.se-tools button {
+  display: grid;
+  place-items: center;
   min-width: 32px;
   height: 32px;
   padding: 0;
@@ -233,16 +239,16 @@
   color: var(--ink);
   font-size: 16px;
 }
-.se-zoom .se-zoom__level {
+.se-tools .se-tools__level {
   width: 56px;
   border: solid var(--rule);
   border-width: 0 1px;
   font-size: 12px;
 }
-.se-zoom button:hover:not(:disabled) {
+.se-tools button:hover:not(:disabled) {
   background: var(--navy-tint);
 }
-.se-zoom button:disabled {
+.se-tools button:disabled {
   color: #9ca3af;
   cursor: default;
 }
@@ -912,7 +918,7 @@
   .se-board__inner {
     --col-gap: 64px;
   }
-  .se-zoom {
+  .se-tools {
     position: static;
     align-self: flex-end;
     margin: 8px 16px 0;
@@ -966,7 +972,7 @@
     width: 40px;
     height: 40px;
   }
-  .se-zoom button {
+  .se-tools button {
     min-width: 40px;
     height: 40px;
   }

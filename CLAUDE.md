@@ -73,7 +73,7 @@ The Edit Scheme screen only creates and edits a `Scheme` object. `validateScheme
 - The app does the layout; nothing is dragged freely. Lines are hand-drawn SVG curves between port dots.
 - A line that skips a column goes around the blocks there (above, below or between them), never through one, and each line gets its own lane (`src/screens/scheme/route.ts`).
 - Connecting works by dragging from a port to a block, by dragging a line type from the sidebar onto a port, or by clicking a port and picking a target from a list (keyboard- and phone-friendly).
-- Blocks are dragged from the sidebar into a column or a gap (clicking adds one at the end). Backspace/Delete removes the selected block or line. Ctrl/Cmd + Z undoes the last edit and Ctrl/Cmd + Shift + Z (or Ctrl + Y) redoes it, only within the current visit to Edit Scheme; news choices and finished years can't be undone.
+- Blocks are dragged from the sidebar into a column or a gap (clicking adds one at the end). Backspace/Delete removes the selected block or line. Ctrl/Cmd + Z undoes the last edit and Ctrl/Cmd + Shift + Z (or Ctrl + Y) redoes it, as do the Undo and Redo buttons beside the zoom buttons; only within the current visit to Edit Scheme; news choices and finished years can't be undone.
 - The board zooms from 50% to 200% (`src/screens/scheme/useZoom.ts`): pinch on a trackpad or Ctrl/Cmd + scroll, toward the pointer, or the − / 100% / + buttons in its bottom-right corner. Positions on the board are measured in unzoomed pixels.
 
 ### Proposals (generated each year)

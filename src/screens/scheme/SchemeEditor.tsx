@@ -213,6 +213,8 @@ export function SchemeEditor({ scheme, world, budget, onSave, onBack }: Props) {
               }
               onWire={(from, port, to) => dispatch({ type: 'connect', from, port, to })}
               onGrantSlots={(d) => dispatch({ type: 'setGrantSlots', n: draft.grantSlots + d })}
+              onUndo={history.past.length ? undo : undefined}
+              onRedo={history.undone.length ? redo : undefined}
             />
             {panel && (
               <div className="se-panel-strip">

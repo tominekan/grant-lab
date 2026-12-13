@@ -17,6 +17,21 @@ export function ArrowLeft({ color = 'currentColor', size = 16 }: { color?: strin
   );
 }
 
+/** A curved arrow: back for undo, mirrored for redo. */
+export function UndoIcon({ redo = false }: { redo?: boolean }) {
+  return (
+    <svg {...common} width="16" height="16" viewBox="0 0 16 16">
+      <path
+        d="M5.5 2.5L2 6l3.5 3.5M2 6h7.5a4 4 0 0 1 0 8H6"
+        transform={redo ? 'matrix(-1 0 0 1 16 0)' : undefined}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
 export function CloseIcon() {
   return (
     <svg {...common} width="12" height="12" viewBox="0 0 12 12">

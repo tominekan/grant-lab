@@ -3,6 +3,7 @@ import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
 import { connectTargets, maxColumn, setLineKind } from '../../game/schemeEditor';
 import { LANE, routeLine, type Box, type Pt } from './route';
+import { UndoIcon } from '../../components/Icons';
 import { MAX_ZOOM, MIN_ZOOM, useZoom } from './useZoom';
 import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName } from './labels';
 
@@ -32,6 +33,9 @@ interface Props {
   /** A line drawn by dragging from a port and releasing over block `to`. */
   onWire: (from: string, port: Port, to: string) => void;
   onGrantSlots: (delta: number) => void;
+  /** Missing when there is nothing to undo or redo. */
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 interface Geometry {
@@ -82,7 +86,7 @@ const DASH: Partial<Record<LineKind, string>> = {
   lottery: '2 4',
 };
 
-export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots }: Props) {
+export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine, warnings, selection, onSelectBlock, onSelectLine, onConnect, onWire, onGrantSlots, onUndo, onRedo }: Props) {
   const innerRef = useRef<HTMLDivElement>(null);
   const { scroller, zoom, shown, zoomIn, zoomOut, reset } = useZoom(innerRef);
   const [geo, setGeo] = useState<Geometry>(EMPTY);
@@ -345,16 +349,26 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
           </section>
         </div>
       </div>
-      <div role="group" aria-label="Zoom" className="se-zoom">
-        <button type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={zoomOut}>
-          −
-        </button>
-        <button type="button" className="se-zoom__level" aria-label={`Zoom ${Math.round(zoom * 100)}%, reset to 100%`} title="Reset to 100%" onClick={reset}>
-          {Math.round(zoom * 100)}%
-        </button>
-        <button type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={zoomIn}>
-          +
-        </button>
+      <div className="se-tools">
+        <div role="group" aria-label="Undo and redo" className="se-tools__group">
+          <button type="button" aria-label="Undo" title="Undo (Ctrl or Cmd + Z)" disabled={!onUndo} onClick={onUndo}>
+            <UndoIcon />
+          </button>
+          <button type="button" aria-label="Redo" title="Redo (Ctrl or Cmd + Shift + Z)" disabled={!onRedo} onClick={onRedo}>
+            <UndoIcon redo />
+          </button>
+        </div>
+        <div role="group" aria-label="Zoom" className="se-tools__group">
+          <button type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={zoomOut}>
+            −
+          </button>
+          <button type="button" className="se-tools__level" aria-label={`Zoom ${Math.round(zoom * 100)}%, reset to 100%`} title="Reset to 100%" onClick={reset}>
+            {Math.round(zoom * 100)}%
+          </button>
+          <button type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={zoomIn}>
+            +
+          </button>
+        </div>
       </div>
     </>
   );

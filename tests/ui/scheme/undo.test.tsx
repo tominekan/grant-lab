@@ -79,6 +79,22 @@ describe('undo and redo', () => {
     expect(await saved()).toEqual(start);
   });
 
+  it('has Undo and Redo buttons, which only work when there is something to undo or redo', async () => {
+    const { start, click, saved } = setup();
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    const redo = screen.getByRole('button', { name: 'Redo' });
+    expect(undo).toBeDisabled();
+    expect(redo).toBeDisabled();
+    await click('More grants');
+    expect(undo).toBeEnabled();
+    await click('Undo');
+    expect(undo).toBeDisabled();
+    expect(await saved()).toEqual(start);
+    await click('Redo');
+    expect(redo).toBeDisabled();
+    expect((await saved()).grantSlots).toBe(start.grantSlots + 1);
+  });
+
   it('leaving after undoing everything does not ask about unsaved changes', async () => {
     const { user, onBack, click } = setup();
     await click('More grants');
