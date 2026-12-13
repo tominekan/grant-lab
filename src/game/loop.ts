@@ -16,6 +16,7 @@ import {
   type SchemePromise,
 } from './promises';
 import type { GameState } from './state';
+import type { SchemeChange } from './schemeChanges';
 import { reviewYear, type YearReview } from './yearReview';
 
 const { totalYears } = schemeConfig.game;
@@ -75,7 +76,7 @@ function unlock(ideas: IdeaId[], id: IdeaId | null): IdeaId[] {
   return id && !ideas.includes(id) ? [...ideas, id] : ideas;
 }
 
-function applyEffect(s: GameState, effect: ChoiceEffect, gift: number): GameState {
+function applyEffect(s: GameState, effect: ChoiceEffect, gift: number, promise?: SchemeChange): GameState {
   // The reviews have already run, so the world is in the year this starts.
   const next = s.world.year;
   switch (effect.kind) {
@@ -86,7 +87,12 @@ function applyEffect(s: GameState, effect: ChoiceEffect, gift: number): GameStat
         ...s,
         pending: [
           ...s.pending,
-          ...Array.from({ length: effect.years }, (_, i) => ({ year: next + i, kind: 'budget' as const, delta: effect.delta })),
+          ...Array.from({ length: effect.years }, (_, i) => ({
+            year: next + i,
+            kind: 'budget' as const,
+            delta: effect.delta,
+            ...(promise ? { promise } : {}),
+          })),
         ],
       };
     case 'applicants':
@@ -120,7 +126,7 @@ function applyStoryChoice(s: GameState, story: StoryScenario, choice: 0 | 1): Ga
     ],
   };
   const gift = Math.max(0, -story.costs[choice]);
-  return story.effects[choice].reduce((g, effect) => applyEffect(g, effect, gift), applied);
+  return story.effects[choice].reduce((g, effect) => applyEffect(g, effect, gift, promise), applied);
 }
 
 /** Earlier promises this choice can't be made without breaking. */

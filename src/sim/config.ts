@@ -95,10 +95,11 @@ export const schemeConfig = {
 
   budget: {
     // Income covers the starting scheme (~$10.6k: everyone gets read once, experts read a short
-    // shortlist) with a little left over. A longer expert shortlist (~$13–14k, Q≈7.8) takes saving
-    // up. The starting balance leaves room for one scenario cost ($2–4k).
+    // shortlist) and one or two promises from the news, but not all of them at once (~$17k). Any
+    // lower, and some players can't afford to keep their promises whatever they cut. The starting
+    // balance leaves room for one scenario cost ($2–4k).
     startingBudget: 15_000,
-    yearlyIncome: 13_000,
+    yearlyIncome: 15_000,
   },
 
   trust: {
@@ -184,20 +185,36 @@ export const schemeConfig = {
      * earlier dodge (the third dodge's losses are 1 + 2 × this times as large).
      */
     dodgeEscalation: 0.28,
+    /** What some choices set the scheme's own controls to (src/game/schemeChanges.ts). */
+    changes: {
+      raisedBar: 0.8,
+      sureThingsBar: 0.85,
+      fewGrants: 4,
+      manyGrants: 10,
+    },
     /** A choice that changes the scheme is a promise to keep it that way (src/game/promises.ts). */
     promises: {
       /** How many years of reviews it covers. */
       years: 2,
       /**
        * Trust lost for breaking it: that year, then each year after. Always worse in total than never
-       * having promised. The donor takes the gift back instead.
+       * having promised. Promises to a donor or politicians cost their money instead.
        */
       breakTrust: {
         expertsOnly: [],
+        fewBigGrants: [],
+        sureThings: [],
         lotteryFinalPick: [-7],
         publicVote: [-7],
+        raiseBar: [-7],
+        manySmallGrants: [-7],
+        longerShortlist: [-7],
+        fundSomeTurnedDown: [-7],
+        outsideCheck: [-7],
         swapInUnderrepresented: [-6, -6],
-      } as Record<'expertsOnly' | 'lotteryFinalPick' | 'publicVote' | 'swapInUnderrepresented', readonly number[]>,
+      },
+      /** Lawmakers who were promised sure things cut the budget: that year, then the next. */
+      sureThingsCut: [-3_000, -3_000],
     },
   },
 } as const;

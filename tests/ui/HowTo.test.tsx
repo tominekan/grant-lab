@@ -39,7 +39,7 @@ describe('HowTo', () => {
     expect(text).toMatch(/losing/i);
     expect(text).toMatch(/trust reaches zero/i);
     expect(text).toMatch(/money/i);
-    expect(text).toMatch(/\$13k a year/i);
+    expect(text).toMatch(/\$15k a year/i);
   });
 
   it('never mentions a trustworthiness stat', () => {

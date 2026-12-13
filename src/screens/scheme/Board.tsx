@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { schemeConfig, type ReviewerType } from '../../sim/config';
 import { FUNDED_ID, POOL_ID, type Line, type LineKind, type Port, type ReviewerNode, type Scheme } from '../../sim/types';
 import { connectTargets, maxColumn, setLineKind } from '../../game/schemeEditor';
-import { routeLine, type Box, type Pt } from './route';
+import { LANE, routeLine, type Box, type Pt } from './route';
 import { MAX_ZOOM, MIN_ZOOM, useZoom } from './useZoom';
 import { REVIEWER_PORTS, PORT_LABEL, blockLabels, lineCaption, lineName } from './labels';
 
@@ -239,7 +239,10 @@ export function Board({ scheme, dragging, onDropBlock, onRetypeLine, onStartLine
     const between = [columnOf(l.from), columnOf(l.to) - 1] as const;
     // A column just added has no measurements until the next pass, so there is nothing to steer around yet.
     if (columnBoxes.slice(...between).some((boxes) => boxes.length === 0)) continue;
-    const to = { x: box.left, y: (box.top + box.bottom) / 2 };
+    // A block's two outputs can feed the same block: arrive side by side, so the labels don't overlap.
+    const paired = scheme.lines.some((o) => o !== l && o.from === l.from && o.to === l.to);
+    const shift = paired ? (l.port === 'passed' ? -LANE / 2 : LANE / 2) : 0;
+    const to = { x: box.left, y: (box.top + box.bottom) / 2 + shift };
     drawn.push({ line: l, ...routeLine(from, to, columnBoxes.slice(...between), taken.slice(...between)) });
   }
 

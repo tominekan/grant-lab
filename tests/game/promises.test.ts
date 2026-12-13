@@ -10,13 +10,16 @@ import { FUNDED_ID, POOL_ID, type ReviewerType, type Scheme } from '../../src/si
 import { validateScheme } from '../../src/sim/validate';
 import { run, startGame } from './playHelpers';
 
-const CHANGES: SchemeChange[] = ['expertsOnly', 'lotteryFinalPick', 'publicVote', 'swapInUnderrepresented'];
-const { breakTrust, years } = schemeConfig.story.promises;
+const { years, sureThingsCut } = schemeConfig.story.promises;
+const breakTrust: Record<SchemeChange, readonly number[]> = schemeConfig.story.promises.breakTrust;
+const CHANGES = Object.keys(breakTrust) as SchemeChange[];
+/** Promises that cost trust to break; the others cost money. */
+const TRUST = CHANGES.filter((c) => breakTrust[c].length > 0);
 
 /** The scenario that makes each promise, and the choice that does. */
 const source = (change: SchemeChange) => {
   const story = STORY_SCENARIOS.find((s) => s.effects.some((e) => e.some((x) => x.kind === 'scheme' && x.change === change)))!;
-  const choice = story.effects[0].some((e) => e.kind === 'scheme') ? 0 : 1;
+  const choice = story.effects[0].some((e) => e.kind === 'scheme' && e.change === change) ? 0 : 1;
   return { story, choice: choice as 0 | 1 };
 };
 
@@ -44,10 +47,12 @@ describe('making a promise', () => {
     expect(quietNext(toHub(after1)).promises).toEqual([]);
   });
 
-  it('the other choice promises nothing', () => {
+  it('a choice that leaves the scheme alone promises nothing', () => {
     for (const change of CHANGES) {
       const { story, choice } = source(change);
-      expect(reducer(at(story.id), { type: 'choose', choice: choice === 0 ? 1 : 0 }).promises).toEqual([]);
+      const other = choice === 0 ? 1 : 0;
+      const promises = story.effects[other].filter((e) => e.kind === 'scheme').length;
+      expect(reducer(at(story.id), { type: 'choose', choice: other }).promises).toHaveLength(promises);
     }
   });
 
@@ -66,7 +71,7 @@ describe('breaking a promise', () => {
     expect(hubView(save(undone, g.scheme)).brokenPromises).toEqual([]);
   });
 
-  it.each(CHANGES.filter((c) => c !== 'expertsOnly'))('%s: costs trust once, cancels the gains to come, and counts as a dodge', (change) => {
+  it.each(TRUST)('%s: costs trust once, cancels the gains to come, and counts as a dodge', (change) => {
     const g = choose(change);
     const next = quietNext(save(g, DEFAULT_SCHEME));
     expect(next.lastYear!.carriedTrust).toBe(breakTrust[change][0]);
@@ -108,6 +113,24 @@ describe('breaking a promise', () => {
     expect(next.budget).toBeGreaterThan(0);
   });
 
+  it('lawmakers promised sure things cut the budget for two years instead', () => {
+    const g = choose('sureThings');
+    const next = quietNext(save(g, DEFAULT_SCHEME));
+    expect(next.lastYear!.carriedBudget).toBe(sureThingsCut[0]);
+    expect(next.pending.filter((p) => p.kind === 'budget').map((p) => p.delta)).toEqual([sureThingsCut[1]]);
+    expect(next.dodges).toBe(g.dodges);
+  });
+
+  it('the senator’s money comes only in years you keep to her terms', () => {
+    const g = choose('fewBigGrants');
+    expect(quietNext(save(g, DEFAULT_SCHEME)).lastYear!.carriedBudget).toBe(0);
+    const kept = quietNext(g);
+    expect(kept.lastYear!.carriedBudget).toBe(2000);
+    const broken = quietNext(save(toHub(kept), DEFAULT_SCHEME));
+    expect(broken.lastYear!.carriedBudget).toBe(0);
+    expect(broken.pending.some((p) => p.kind === 'budget')).toBe(false);
+  });
+
   it('is free once the promise has run out', () => {
     const g = quietNext(toHub(quietNext(choose('lotteryFinalPick'))));
     const later = quietNext(save(toHub(g), DEFAULT_SCHEME));
@@ -117,7 +140,7 @@ describe('breaking a promise', () => {
 
   it('always ends up worse than never having promised', () => {
     const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
-    for (const change of CHANGES.filter((c) => c !== 'expertsOnly')) {
+    for (const change of TRUST) {
       const { story, choice } = source(change);
       const other = choice === 0 ? 1 : 0;
       const never = story.trustNow[other] + sum(story.trustLater[other].map(([, d]) => d));
@@ -159,7 +182,11 @@ describe('what keeps a promise', () => {
 
 describe('promises that meet', () => {
   const promise = (change: SchemeChange): SchemePromise => ({ change, until: 9, gift: 0 });
-  const CLASH = new Set(['expertsOnly>publicVote', 'expertsOnly>swapInUnderrepresented', 'publicVote>expertsOnly', 'swapInUnderrepresented>expertsOnly']);
+  // The gift allows only experts. The senator's two choices are never both made.
+  const CLASH = new Set(
+    ['publicVote', 'swapInUnderrepresented', 'outsideCheck'].flatMap((c) => [`expertsOnly>${c}`, `${c}>expertsOnly`]),
+  );
+  const SENATOR = ['fewBigGrants', 'manySmallGrants'];
   const publicOnly: Scheme = {
     reviewers: [reviewer('r1', 'generalPopulation')],
     lines: [line(POOL_ID, 'out', 'r1', 'everyone'), line('r1', 'passed', FUNDED_ID, 'best')],
@@ -169,7 +196,7 @@ describe('promises that meet', () => {
   it('only real conflicts break an earlier one; the game never does it by accident', () => {
     for (const start of [DEFAULT_SCHEME, publicOnly])
       for (const first of CHANGES)
-        for (const second of CHANGES.filter((c) => c !== first)) {
+        for (const second of CHANGES.filter((c) => c !== first && !(SENATOR.includes(c) && SENATOR.includes(first)))) {
           const s = changeKeepingPromises(changeScheme(start, first), second, [promise(first)]);
           const name = `${first}>${second}`;
           expect(validateScheme(s).errors, name).toEqual([]);
@@ -185,6 +212,29 @@ describe('promises that meet', () => {
     s = changeKeepingPromises(s, 'swapInUnderrepresented', both);
     expect(validateScheme(s).errors).toEqual([]);
     expect(brokenPromises({ scheme: s, promises: [...both, promise('swapInUnderrepresented')] })).toEqual([]);
+  });
+
+  it('every promise but the gift can be kept at once, in any order', () => {
+    const rest = CHANGES.filter((c) => c !== 'expertsOnly' && c !== 'fewBigGrants');
+    for (const start of [DEFAULT_SCHEME, publicOnly])
+      for (let turn = 0; turn < rest.length; turn++)
+        for (const order of [[...rest.slice(turn), ...rest.slice(0, turn)], [...rest.slice(turn), ...rest.slice(0, turn)].reverse()]) {
+          let s = start;
+          const made: SchemePromise[] = [];
+          for (const c of order) {
+            s = changeKeepingPromises(s, c, made);
+            made.push(promise(c));
+            expect(validateScheme(s).errors, order.join()).toEqual([]);
+            expect(brokenPromises({ scheme: s, promises: made }).map((p) => p.change), order.join()).toEqual([]);
+          }
+        }
+  });
+
+  it('outside checkers come before a public vote, so the public keeps the last word', () => {
+    const s = changeKeepingPromises(changeScheme(DEFAULT_SCHEME, 'publicVote'), 'outsideCheck', [promise('publicVote')]);
+    expect([...s.reviewers].sort((a, b) => a.column - b.column).map((r) => r.type)).toEqual([
+      'generalPopulation', 'relevantExperts', 'generalScientists', 'generalPopulation',
+    ]);
   });
 
   it('a choice that clashes says so, and breaks the old promise for good', () => {

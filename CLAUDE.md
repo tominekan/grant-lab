@@ -143,7 +143,7 @@ Lines have NO stats of their own: no cost, no time, no quality. There are three 
 - **Time (weeks):** the longest path from Application pool to Funded (parallel branches take the max).
 - **Quality (1–10):** how close the funded set comes to the best possible: 1 = no better than the pool average, 10 = the true best N.
 - **Diversity (1–10):** how representative the funded set is of the applicant pool, by non-elite share and novelty. 10 = as varied as the people who applied. Random selection lands near 10; biased Best pipelines land lower.
-- **Money** is stored in whole dollars and shown as "$32k". **Budget:** $15k start, $13k a year. That affords the starting scheme with a little left over; a longer expert shortlist (~$13–14k, Q ≈ 7.8) takes saving up.
+- **Money** is stored in whole dollars and shown as "$32k". **Budget:** $15k start and $15k a year. That affords the starting scheme plus one or two promises from the news, but not all of them at once (~$17k).
 
 ### Forecast dialog
 When the player presses Save scheme:
@@ -184,7 +184,7 @@ All 13 are in `src/content/ideas.ts`. Card text stays plain language with no aut
 ## Scenarios
 
 Every year brings one. Priority: a triggered story (the exposé), then the next yearly scenario in this game's seeded order (`storyScenarioFor(world, fired, seed)`). Each fires at most once. The 13 yearly scenarios live in `src/content/yearScenarios.ts`, each with an earliest year, costs, trust now and later, an idea, `answers` (which choice really responds: A in about half, B in the rest) and `effects`:
-- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded).
+- `scheme`: a change to the player's scheme (`src/game/schemeChanges.ts`: swap in underrepresented reviewers, or add them as a last step if there are no mainstream experts or scientists to swap; experts only (who then read a "Some" lottery, since they can't afford to read everyone); a lottery on every line into Funded; a public vote before Funded; a higher last bar; fewer or more grants; Few lines to Some; a lottery among the turned down; General Scientists as a last check, before a public vote if there is one).
 - `income`: a budget change for the next few years (budgetCut: −$3k for 2 years; honestBroker: +$2k for 2 years for taking the senator's terms).
 - `applicants`: more applicants from outside the elite schools for a few years (localKnowledge).
 
@@ -197,7 +197,7 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
 | Which questions get studied | honestBroker |
 | Must it be useful? | budgetCut |
 | Could it do harm? | dualUse |
-| Safe bets or bold ideas | consensus |
+| Safe bets or ideas that split reviewers | consensus |
 | How good is good enough | falseAlarm |
 | Choosing between near-ties | tieBreaker |
 | Who judges, and does prestige count | donor, eliteExpose |
@@ -208,18 +208,27 @@ budgetCut, donor, splitPanel, tieBreaker, falseAlarm, dualUse, changeMind, hones
 | Owning mistakes, answering critics | auditError, sharedStandards |
 
 ### Promises (settled)
-A choice that changes the scheme is a promise to keep it that way for the next 2 years of reviews (`src/game/promises.ts`, numbers in `schemeConfig.story.promises`). The game makes the change itself; the player can undo it, at a price.
+A choice that changes the scheme is a promise to keep it that way for the next 2 years of reviews (`src/game/promises.ts`, numbers in `schemeConfig.story`). The game makes the change itself, only with controls the editor already has; the player can undo it, at a price.
 
 | Choice | Must keep | Breaking it |
 |---|---|---|
-| donor: take the money | Every reviewer is Relevant Experts | The donor takes back the $6k (no extra trust loss: fairer reviewers shouldn't cost trust) |
+| donor: take the money (dodge) | Every reviewer is Relevant Experts | The donor takes back the $6k |
+| budgetCut: promise every grant pays off (dodge) | Last quality bar ≥ 0.85 | Lawmakers cut the budget by $3k a year for 2 years |
+| honestBroker: a few big studies of the ban (dodge) | At most 4 grants | The senator's extra $2k a year stops |
+| honestBroker: many small studies | At least 10 grants | Trust −7 |
+| falseAlarm: raise the bar | Last quality bar ≥ 0.80 | Trust −7 |
+| consensus: a longer list | No line set to Few | Trust −7 |
+| changeMind: fund a few you turned down | A Lottery line from Turned down to Funded | Trust −7 |
+| dualUse: outsiders check for harm | A General Scientists block leads to Funded | Trust −7 |
 | tieBreaker: draw lots | Every line into Funded is a Lottery | Trust −7 |
 | publicVote: a real vote | Every line into Funded comes from a General Population block | Trust −7 |
 | eliteExpose: redesign | An underrepresented block leads to Funded | Trust −6 that year, −6 the next |
 
-- It is checked when the player presses Next, so trying things in the editor is free. Until then the hub shows an orange "Your scheme breaks a promise" card with the rule; it can't be dismissed, and Next still works. It names the donor's $6k but never the trust loss.
-- The punishment comes once, then the promise is over. Breaking a trust promise also cancels the gains still to come, counts as a dodge and grows with earlier dodges. It must always end up worse than never having promised.
-- Earlier promises a later choice can't keep (the gift vs. the redesign or the public vote) are broken by it, and the choice says so in orange. Any other clash is the game's job to avoid (`changeKeepingPromises`).
+- It is checked when the player presses Next, so trying things in the editor is free. Until then the hub shows an orange "Your scheme breaks a promise" card with the rule; it can't be dismissed, and Next still works. It names money at stake but never the trust loss.
+- The punishment comes once, then the promise is over. Breaking a trust promise also cancels the gains still to come, counts as a dodge and grows with earlier dodges. It must always end up worse than never having promised. Promises made by dodging cost only money, because undoing a bad deal shouldn't cost trust.
+- Only the gift can clash with other promises (redesign, public vote, outside check). Then the later choice breaks the earlier promise, and says so in orange. Any other clash is the game's job to avoid (`changeKeepingPromises`).
+- Keeping every promise must stay affordable once the rest of the scheme is cut back (tested). That is why income is $15k.
+- splitPanel, auditError and sharedStandards change no scheme on purpose: they are about how the fund answers for its decisions. localKnowledge changes who applies.
 
 ### The exposé (triggered)
 

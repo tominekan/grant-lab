@@ -1,12 +1,13 @@
 /**
  * Promises about the scheme. A choice that changes the scheme is a promise to keep it that way for a
- * few years; undoing it costs trust, or the donor's money. Pure TypeScript, no React.
+ * few years; undoing it costs trust, or the money that came with it. Pure TypeScript, no React.
  */
 import { formatMoney } from '../components/format';
 import { schemeConfig } from '../sim/config';
 import { FUNDED_ID, type Scheme } from '../sim/types';
 import type { PendingEffect } from './pending';
 import { changeScheme, type SchemeChange } from './schemeChanges';
+import { lineHasSize } from './schemeEditor';
 
 const { story, game } = schemeConfig;
 
@@ -32,6 +33,9 @@ export const dodgeScale = (dodges: number) => 1 + story.dodgeEscalation * dodges
 const leadsToFunded = (s: Scheme, id: string): boolean =>
   id === FUNDED_ID || s.lines.some((l) => l.from === id && leadsToFunded(s, l.to));
 
+const barIsAtLeast = (bar: number) => (s: Scheme) =>
+  s.reviewers.every((r) => r.bar >= bar || !s.lines.some((l) => l.from === r.id && l.port === 'passed' && l.to === FUNDED_ID));
+
 const KEPT: Record<SchemeChange, (s: Scheme) => boolean> = {
   expertsOnly: (s) => s.reviewers.every((r) => r.type === 'relevantExperts'),
   lotteryFinalPick: (s) => s.lines.every((l) => l.to !== FUNDED_ID || l.kind === 'lottery'),
@@ -40,6 +44,15 @@ const KEPT: Record<SchemeChange, (s: Scheme) => boolean> = {
     return s.lines.every((l) => l.to !== FUNDED_ID || isPublic(l.from));
   },
   swapInUnderrepresented: (s) => s.reviewers.some((r) => r.type.startsWith('underrep') && leadsToFunded(s, r.id)),
+  raiseBar: barIsAtLeast(story.changes.raisedBar),
+  sureThings: barIsAtLeast(story.changes.sureThingsBar),
+  fewBigGrants: (s) => s.grantSlots <= story.changes.fewGrants,
+  manySmallGrants: (s) => s.grantSlots >= story.changes.manyGrants,
+  longerShortlist: (s) => s.lines.every((l) => !lineHasSize(l) || l.size !== 'few'),
+  // With no reviewers, nobody is turned down.
+  fundSomeTurnedDown: (s) =>
+    s.reviewers.length === 0 || s.lines.some((l) => l.port === 'turnedDown' && l.to === FUNDED_ID && l.kind === 'lottery'),
+  outsideCheck: (s) => s.reviewers.some((r) => r.type === 'generalScientists' && leadsToFunded(s, r.id)),
 };
 
 export const keepsPromise = (scheme: Scheme, change: SchemeChange): boolean => KEPT[change](scheme);
@@ -59,6 +72,20 @@ export function promiseRule(p: SchemePromise): string {
       return `Every line into Funded must come from a General Population block ${until}.`;
     case 'swapInUnderrepresented':
       return `At least one underrepresented block must lead to Funded ${until}.`;
+    case 'raiseBar':
+      return `The last quality bar must be at least ${story.changes.raisedBar.toFixed(2)} ${until}.`;
+    case 'sureThings':
+      return `The last quality bar must be at least ${story.changes.sureThingsBar.toFixed(2)} ${until}, or lawmakers cut your budget by ${formatMoney(-story.promises.sureThingsCut[0])} a year for two years.`;
+    case 'fewBigGrants':
+      return `You can give at most ${story.changes.fewGrants} grants a year ${until}, or the senator stops the extra money.`;
+    case 'manySmallGrants':
+      return `You must give at least ${story.changes.manyGrants} grants a year ${until}.`;
+    case 'longerShortlist':
+      return `No line can be set to Few ${until}.`;
+    case 'fundSomeTurnedDown':
+      return `A Lottery line must go from Turned down to Funded ${until}.`;
+    case 'outsideCheck':
+      return `A General Scientists block must lead to Funded ${until}.`;
   }
 }
 
@@ -73,25 +100,39 @@ export function clashWarning(p: SchemePromise): string {
       return 'Breaks your promise to give the public a vote.';
     case 'swapInUnderrepresented':
       return 'Breaks your promise to bring in reviewers from other schools.';
+    case 'outsideCheck':
+      return 'Breaks your promise to have outsiders check for harm.';
+    default:
+      // The other promises never clash: changeKeepingPromises can always keep them.
+      return 'Breaks an earlier promise.';
   }
 }
 
+/** Experts only leaves no room for these reviewers, so it really does break them. */
+const NEEDS_OTHER_REVIEWERS: SchemeChange[] = ['publicVote', 'outsideCheck', 'swapInUnderrepresented'];
+/** The order promises are put back in: the ones that add a step first, then the ones about lines, bars and grants. */
+const RESTORE: SchemeChange[] = [
+  'outsideCheck', 'publicVote', 'longerShortlist', 'fundSomeTurnedDown', 'lotteryFinalPick',
+  'raiseBar', 'sureThings', 'manySmallGrants', 'fewBigGrants',
+];
+
 /**
  * A news choice's change to the scheme. Where it would undo an earlier promise only by accident
- * (a new last step replacing the lottery or the public vote), that promise is put back on top.
+ * (say, a new last step replacing the lottery or the public vote), that promise is put back on top.
  */
 export function changeKeepingPromises(scheme: Scheme, change: SchemeChange, promises: SchemePromise[]): Scheme {
   let next = changeScheme(scheme, change);
-  // Experts only leaves no room for the public. The lottery goes last: the vote adds a last step.
-  if (change === 'expertsOnly') return next;
-  for (const c of ['publicVote', 'lotteryFinalPick'] as const)
+  for (const c of RESTORE) {
+    if (change === 'expertsOnly' && NEEDS_OTHER_REVIEWERS.includes(c)) continue;
     if (promises.some((p) => p.change === c) && !keepsPromise(next, c)) next = changeScheme(next, c);
+  }
   return next;
 }
 
 /** The punishment, once: gains still to come are lost, and the losses start with the coming year. */
 function punish<S extends Slice>(s: S, p: SchemePromise): S {
-  const losses = story.promises.breakTrust[p.change];
+  const losses: readonly number[] = story.promises.breakTrust[p.change];
+  const cuts = p.change === 'sureThings' ? story.promises.sureThingsCut : p.gift ? [-p.gift] : [];
   const { year } = s.world;
   return {
     ...s,
@@ -100,7 +141,7 @@ function punish<S extends Slice>(s: S, p: SchemePromise): S {
     pending: [
       ...s.pending.filter((e) => !(e.promise === p.change && e.delta > 0)),
       ...losses.map((delta, i) => ({ year: year + i, kind: 'trust' as const, delta: Math.round(delta * dodgeScale(s.dodges)) })),
-      ...(p.gift ? [{ year, kind: 'budget' as const, delta: -p.gift }] : []),
+      ...cuts.map((delta, i) => ({ year: year + i, kind: 'budget' as const, delta })),
     ],
   };
 }

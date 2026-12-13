@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { IDEAS, type IdeaId } from '../../src/content/ideas';
 import { STORY_SCENARIOS, storyScenarioFor } from '../../src/content/scenarios';
 import { YEAR_SCENARIOS } from '../../src/content/yearScenarios';
-import { changeScheme } from '../../src/game/schemeChanges';
+import { changeScheme, type SchemeChange } from '../../src/game/schemeChanges';
 import { hubView, scenarioView, yearReviewView } from '../../src/game/selectors';
 import { reducer, type GameState } from '../../src/game/state';
 import { schemeConfig } from '../../src/sim/config';
 import { DEFAULT_SCHEME, line, reviewer } from '../../src/sim/scheme';
 import { FUNDED_ID, POOL_ID, type LineKind, type ReviewerType, type Scheme } from '../../src/sim/types';
 import { averageOver } from '../helpers';
+import { runYear } from '../../src/sim/simulate';
 import { validateScheme } from '../../src/sim/validate';
 import { newWorld } from '../../src/sim/world';
-import { dodge, playToEnd, respond, run, startGame, step } from './playHelpers';
+import { canAffordYear } from '../../src/game/loop';
+import { dodge, onlyPromises, playToEnd, respond, run, startGame, step } from './playHelpers';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -184,7 +186,7 @@ describe('scheme changes', () => {
   };
 
   it('always leave a valid scheme', () => {
-    for (const change of ['swapInUnderrepresented', 'expertsOnly', 'lotteryFinalPick', 'publicVote'] as const)
+    for (const change of Object.keys(schemeConfig.story.promises.breakTrust) as SchemeChange[])
       for (const s of [DEFAULT_SCHEME, twoStage]) expect(validateScheme(changeScheme(s, change)).errors).toEqual([]);
   });
 
@@ -200,6 +202,36 @@ describe('scheme changes', () => {
     expect(s.lines.find((l) => l.from === 'r2')).toMatchObject({ to: pub.id, kind: 'best', size: 'many' });
     expect(s.lines.find((l) => l.from === pub.id)).toMatchObject({ to: FUNDED_ID, kind: 'best' });
     expect(s.lines.filter((l) => l.to === FUNDED_ID)).toHaveLength(1);
+  });
+});
+
+describe('changes made with the editor’s own controls', () => {
+  const avg = (change: SchemeChange | null, pick: (r: ReturnType<typeof runYear>) => number) =>
+    averageOver(change ? changeScheme(DEFAULT_SCHEME, change) : DEFAULT_SCHEME, pick);
+  const weak = (r: ReturnType<typeof runYear>) => r.funded.filter((p) => p.trueQuality < schemeConfig.review.strong).length;
+  const excellent = (r: ReturnType<typeof runYear>) => r.funded.filter((p) => p.trueQuality >= schemeConfig.review.excellent).length;
+
+  it('a higher bar funds less weak work, and leaves grants unspent', () => {
+    expect(avg('raiseBar', weak)).toBeLessThan(avg(null, weak));
+    expect(avg('raiseBar', (r) => r.funded.length)).toBeLessThan(8);
+    expect(avg('sureThings', (r) => r.funded.length)).toBeLessThan(avg('raiseBar', (r) => r.funded.length));
+    expect(avg('sureThings', excellent)).toBeLessThan(avg(null, excellent));
+  });
+
+  it('more, smaller grants find more excellent work than a few big ones, at a higher cost', () => {
+    expect(avg('manySmallGrants', excellent)).toBeGreaterThan(avg('fewBigGrants', excellent));
+    expect(avg('manySmallGrants', (r) => r.cost)).toBeGreaterThan(avg(null, (r) => r.cost));
+  });
+
+  it('a longer list is better and dearer', () => {
+    expect(avg('longerShortlist', (r) => r.quality)).toBeGreaterThan(avg(null, (r) => r.quality));
+    expect(avg('longerShortlist', (r) => r.cost)).toBeGreaterThan(avg(null, (r) => r.cost));
+  });
+
+  it('never loosen what the player already set further', () => {
+    const strict: Scheme = { ...DEFAULT_SCHEME, grantSlots: 2, reviewers: DEFAULT_SCHEME.reviewers.map((r) => ({ ...r, bar: 0.95 })) };
+    expect(changeScheme(strict, 'raiseBar')).toEqual(strict);
+    expect(changeScheme(strict, 'fewBigGrants')).toEqual(strict);
   });
 });
 
@@ -272,12 +304,12 @@ describe('the starting scheme and budget', () => {
     expect(averageOver(DEFAULT_SCHEME, (r) => r.cost)).toBeLessThan(yearlyIncome);
   });
 
-  it('a longer expert shortlist is better, but costs more than a year brings in', () => {
+  it('a longer expert shortlist is better; reading many takes more than a year brings in', () => {
     const cost = (s: Scheme) => averageOver(s, (r) => r.cost);
     const quality = (s: Scheme) => averageOver(s, (r) => r.quality);
     expect(quality(shortlist('some'))).toBeGreaterThan(quality(DEFAULT_SCHEME));
-    expect(cost(shortlist('some'))).toBeGreaterThan(yearlyIncome);
-    expect(cost(shortlist('many'))).toBeGreaterThan(startingBudget);
+    expect(cost(shortlist('some'))).toBeGreaterThan(cost(DEFAULT_SCHEME));
+    expect(cost(shortlist('many'))).toBeGreaterThan(Math.max(yearlyIncome, startingBudget));
   });
 });
 
@@ -302,6 +334,20 @@ describe('core asymmetry across every scenario', () => {
   it('responding ends far ahead, and every responding game survives', () => {
     expect(mean(responding.map((g) => g.publicTrust))).toBeGreaterThan(mean(dodging.map((g) => g.publicTrust)) + 20);
     expect(responding.every((g) => g.ended === 'won')).toBe(true);
+  });
+
+  it('keeping every promise is always affordable, if the rest of the scheme is cut back', () => {
+    for (const seed of SEEDS) {
+      let g = startGame(seed);
+      for (let i = 0; i < 80 && g.screen !== 'results'; i++) {
+        if (g.screen === 'hub' && !canAffordYear(g)) {
+          g = onlyPromises(g);
+          expect(canAffordYear(g), `seed ${seed}, year ${g.world.year}`).toBe(true);
+          expect(hubView(g).brokenPromises).toEqual([]);
+        }
+        g = step(g, respond);
+      }
+    }
   });
 
   it('dodging every time usually closes the foundation, but not always', () => {
